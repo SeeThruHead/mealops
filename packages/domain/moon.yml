@@ -4,3 +4,6 @@ tasks:
   typecheck:
     command: 'pnpm run typecheck'
     inputs: ['src/**/*', 'tsconfig.json']
+  test:
+    command: 'pnpm run test'
+    inputs: ['src/**/*']
