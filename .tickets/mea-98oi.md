@@ -1,6 +1,6 @@
 ---
 id: mea-98oi
-status: open
+status: closed
 deps: [mea-v5vf]
 links: []
 created: 2026-07-16T05:49:20Z

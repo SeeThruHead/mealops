@@ -1,0 +1,58 @@
+import { Context, Data, Effect, Layer } from "effect"
+import type { StockItem } from "@mealops/domain/entities"
+import type { StockItemId } from "@mealops/domain/primitives"
+
+/**
+ * Repository interfaces are derived from what services need — nothing more.
+ * In-memory implementations live here for service tests; SQLite
+ * implementations arrive in packages/persistence and must pass the same
+ * contract tests.
+ */
+
+export class StockNotFound extends Data.TaggedError("StockNotFound")<{
+  readonly id: StockItemId
+}> {}
+
+export interface StockRepoApi {
+  readonly all: () => Effect.Effect<ReadonlyArray<StockItem>>
+  readonly get: (id: StockItemId) => Effect.Effect<StockItem, StockNotFound>
+  readonly upsert: (item: StockItem) => Effect.Effect<StockItem>
+  readonly remove: (id: StockItemId) => Effect.Effect<void, StockNotFound>
+  readonly replaceAll: (items: ReadonlyArray<StockItem>) => Effect.Effect<void>
+}
+
+export class StockRepo extends Context.Service<StockRepo, StockRepoApi>()("mealops/StockRepo") {}
+
+/** In-memory StockRepo for tests and prototyping. */
+export const stockRepoInMemory = (
+  initial: ReadonlyArray<StockItem> = []
+): Layer.Layer<StockRepo> =>
+  Layer.effect(StockRepo)(
+    Effect.sync(() => {
+      const items = new Map<StockItemId, StockItem>(initial.map((i) => [i.id, i]))
+      return {
+        all: () => Effect.sync(() => [...items.values()]),
+        get: (id) =>
+          Effect.suspend(() => {
+            const item = items.get(id)
+            return item ? Effect.succeed(item) : Effect.fail(new StockNotFound({ id }))
+          }),
+        upsert: (item) =>
+          Effect.sync(() => {
+            items.set(item.id, item)
+            return item
+          }),
+        remove: (id) =>
+          Effect.suspend(() => {
+            if (!items.has(id)) return Effect.fail(new StockNotFound({ id }))
+            items.delete(id)
+            return Effect.void
+          }),
+        replaceAll: (next) =>
+          Effect.sync(() => {
+            items.clear()
+            for (const item of next) items.set(item.id, item)
+          })
+      } satisfies StockRepoApi
+    })
+  )
