@@ -11,7 +11,8 @@
     "./planning": "./src/planning.ts",
     "./procurement": "./src/procurement.ts",
     "./catalog": "./src/catalog.ts",
-    "./guidance": "./src/guidance.ts"
+    "./guidance": "./src/guidance.ts",
+    "./rpc": "./src/rpc.ts"
   },
   "scripts": {
     "test": "vitest run",

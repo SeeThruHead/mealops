@@ -1,15 +1,50 @@
 import { Layer } from "effect"
+import { Effect } from "effect"
 import { HttpRouter } from "effect/unstable/http"
-import { layer as dbLayer } from "@mealops/db"
-import { ApiRoutes } from "./routes.ts"
+import { RpcSerialization, RpcServer } from "effect/unstable/rpc"
+import { sqliteClient, sqliteRepos } from "@mealops/persistence"
+import {
+  MealOpsRpcs,
+  rpcHandlers,
+  pantryLive,
+  planningLive,
+  kitchenLive,
+  procurementLive,
+  recipeCatalogLive,
+  journalLive,
+  householdLive
+} from "@mealops/services"
+import { guidanceLive } from "@mealops/services/guidance"
 
 const DB_PATH = process.env.MEALOPS_DB ?? "mealops.db"
 const PORT = Number(process.env.PORT ?? 8484)
 const STATIC_DIR = process.env.MEALOPS_STATIC ?? new URL("../../web/dist", import.meta.url).pathname
 
-const appLayer = ApiRoutes.pipe(Layer.provide(dbLayer(DB_PATH)))
+const services = Layer.mergeAll(
+  pantryLive,
+  planningLive,
+  kitchenLive,
+  procurementLive,
+  recipeCatalogLive,
+  journalLive,
+  householdLive,
+  guidanceLive
+)
 
-const { handler } = HttpRouter.toWebHandler(appLayer)
+const appLayer = rpcHandlers.pipe(
+  Layer.provide(services),
+  Layer.provide(sqliteRepos),
+  Layer.provide(sqliteClient(DB_PATH))
+)
+
+const RpcRoute = HttpRouter.use((router) =>
+  Effect.gen(function* () {
+    const httpEffect = yield* RpcServer.toHttpEffect(MealOpsRpcs)
+    yield* router.add("POST", "/rpc", httpEffect)
+  })
+).pipe(Layer.provide(appLayer), Layer.provide(RpcSerialization.layerNdjson))
+
+const { handler } = HttpRouter.toWebHandler(RpcRoute)
 
 const staticFile = async (pathname: string): Promise<Response | null> => {
   const rel = pathname === "/" ? "/index.html" : pathname
@@ -22,13 +57,20 @@ Bun.serve({
   port: PORT,
   fetch: async (request) => {
     const url = new URL(request.url)
-    if (url.pathname.startsWith("/api/")) return handler(request)
+    if (url.pathname === "/rpc" || url.pathname === "/rpc/") {
+      // RpcClient posts to "<base>/" — normalize before routing
+      const normalized =
+        url.pathname === "/rpc"
+          ? request
+          : new Request(new URL("/rpc", url.origin), request)
+      return handler(normalized)
+    }
+    if (url.pathname === "/api/health") return Response.json({ ok: true })
     const file = await staticFile(url.pathname)
     if (file) return file
-    // SPA fallback
     const index = await staticFile("/")
     return index ?? new Response("not found", { status: 404 })
   }
 })
 
-console.log(`mealops server on :${PORT} (db: ${DB_PATH})`)
+console.log(`mealops server on :${PORT} (db: ${DB_PATH}, rpc: /rpc)`)

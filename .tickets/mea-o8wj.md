@@ -1,6 +1,6 @@
 ---
 id: mea-o8wj
-status: open
+status: closed
 deps: [mea-ku0f]
 links: []
 created: 2026-07-16T05:36:48Z

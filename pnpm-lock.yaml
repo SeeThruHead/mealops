@@ -14,12 +14,15 @@ importers:
 
   apps/server:
     dependencies:
-      '@mealops/db':
-        specifier: workspace:*
-        version: link:../../packages/db
       '@mealops/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@mealops/persistence':
+        specifier: workspace:*
+        version: link:../../packages/persistence
+      '@mealops/services':
+        specifier: workspace:*
+        version: link:../../packages/services
       effect:
         specifier: 4.0.0-beta.98
         version: 4.0.0-beta.98

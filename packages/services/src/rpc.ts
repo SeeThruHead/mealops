@@ -1,0 +1,166 @@
+import { Effect, Schema } from "effect"
+import { Rpc, RpcGroup } from "effect/unstable/rpc"
+import {
+  Household as HouseholdSchema,
+  Ingredient as IngredientSchema,
+  JournalNote as JournalNoteSchema,
+  PlanningGuidance as GuidanceSchema,
+  Recipe as RecipeSchema,
+  StockItem as StockItemSchema,
+  WeekPlan as WeekPlanSchema,
+  Vendor
+} from "@mealops/domain/entities"
+import {
+  DateISO,
+  LeadTimeDays,
+  MealId,
+  OrderId,
+  PlanId,
+  StockItemId,
+  TaskId
+} from "@mealops/domain/primitives"
+import { RecipeCatalog, HouseholdService, Journal } from "./catalog.ts"
+import { Guidance } from "./guidance.ts"
+import { Kitchen } from "./kitchen.ts"
+import { Pantry } from "./pantry.ts"
+import { Planning } from "./planning.ts"
+import { Procurement } from "./procurement.ts"
+
+/**
+ * The wire contract — used identically by the web containers and the
+ * planning agent. v1 flattens typed domain errors into a tagged string
+ * (`RpcFailure`); revisit with schema'd tagged errors when it matters.
+ */
+export class RpcFailure extends Schema.ErrorClass<RpcFailure>("mealops/RpcFailure")({
+  _tag: Schema.tag("RpcFailure"),
+  reason: Schema.String
+}) {}
+
+const failWith = (error: { _tag: string }) =>
+  Effect.fail(new RpcFailure({ reason: error._tag }))
+
+const VendorLeads = Schema.Record(Vendor, LeadTimeDays)
+
+export const MealOpsRpcs = RpcGroup.make(
+  // guidance — the agent's memory
+  Rpc.make("guidanceRead", { success: GuidanceSchema }),
+  Rpc.make("guidanceUpdate", { payload: { value: GuidanceSchema }, success: GuidanceSchema }),
+
+  // planning
+  Rpc.make("planDraft", { payload: { plan: WeekPlanSchema }, success: WeekPlanSchema, error: RpcFailure }),
+  Rpc.make("planActivate", { payload: { planId: PlanId }, success: WeekPlanSchema, error: RpcFailure }),
+  Rpc.make("planFor", { payload: { date: DateISO }, success: WeekPlanSchema, error: RpcFailure }),
+  Rpc.make("planAll", { success: Schema.Array(WeekPlanSchema) }),
+
+  // pantry
+  Rpc.make("pantryAll", { success: Schema.Array(StockItemSchema) }),
+  Rpc.make("pantryArrived", { payload: { item: StockItemSchema }, success: StockItemSchema }),
+  Rpc.make("pantryTransform", {
+    payload: { sourceId: StockItemId, products: Schema.Array(StockItemSchema) },
+    success: Schema.Array(StockItemSchema),
+    error: RpcFailure
+  }),
+  Rpc.make("pantryTakeLeftover", {
+    payload: { id: StockItemId },
+    success: Schema.NullOr(StockItemSchema),
+    error: RpcFailure
+  }),
+
+  // kitchen
+  Rpc.make("kitchenCook", {
+    payload: { planId: PlanId, mealId: MealId, date: DateISO },
+    success: WeekPlanSchema,
+    error: RpcFailure
+  }),
+  Rpc.make("kitchenCompleteTask", {
+    payload: { planId: PlanId, taskId: TaskId },
+    success: WeekPlanSchema,
+    error: RpcFailure
+  }),
+
+  // procurement
+  Rpc.make("ordersPropose", {
+    payload: { planId: PlanId, today: DateISO, leads: VendorLeads },
+    success: WeekPlanSchema,
+    error: RpcFailure
+  }),
+  Rpc.make("orderPlaced", {
+    payload: { planId: PlanId, orderId: OrderId, eta: Schema.optionalKey(DateISO) },
+    success: WeekPlanSchema,
+    error: RpcFailure
+  }),
+  Rpc.make("orderArrived", {
+    payload: { planId: PlanId, orderId: OrderId },
+    success: WeekPlanSchema,
+    error: RpcFailure
+  }),
+
+  // catalog
+  Rpc.make("recipesAll", { success: Schema.Array(RecipeSchema) }),
+  Rpc.make("recipeSave", { payload: { recipe: RecipeSchema }, success: RecipeSchema }),
+  Rpc.make("ingredientsAll", { success: Schema.Array(IngredientSchema) }),
+  Rpc.make("ingredientSave", { payload: { ingredient: IngredientSchema }, success: IngredientSchema }),
+
+  // journal
+  Rpc.make("journalLog", { payload: { note: JournalNoteSchema }, success: JournalNoteSchema }),
+  Rpc.make("journalTimeline", { success: Schema.Array(JournalNoteSchema) }),
+
+  // household
+  Rpc.make("householdRead", { success: HouseholdSchema, error: RpcFailure }),
+  Rpc.make("householdSave", { payload: { household: HouseholdSchema }, success: HouseholdSchema })
+)
+
+export const rpcHandlers = MealOpsRpcs.toLayer(
+  Effect.gen(function* () {
+    const guidance = yield* Guidance
+    const planning = yield* Planning
+    const pantry = yield* Pantry
+    const kitchen = yield* Kitchen
+    const procurement = yield* Procurement
+    const catalog = yield* RecipeCatalog
+    const journal = yield* Journal
+    const household = yield* HouseholdService
+
+    return {
+      guidanceRead: () => guidance.read(),
+      guidanceUpdate: ({ value }) => guidance.update(value),
+
+      planDraft: ({ plan }) => planning.draftWeek(plan).pipe(Effect.catch(failWith)),
+      planActivate: ({ planId }) => planning.activateWeek(planId).pipe(Effect.catch(failWith)),
+      planFor: ({ date }) => planning.planFor(date).pipe(Effect.catch(failWith)),
+      planAll: () => planning.allPlans(),
+
+      pantryAll: () => pantry.wholePantry(),
+      pantryArrived: ({ item }) => pantry.stockArrived(item),
+      pantryTransform: ({ sourceId, products }) =>
+        pantry.transformStock(sourceId, products).pipe(Effect.catch(failWith)),
+      pantryTakeLeftover: ({ id }) => pantry.takeLeftover(id).pipe(Effect.catch(failWith)),
+
+      kitchenCook: ({ planId, mealId, date }) =>
+        kitchen.cookMeal(planId, mealId, date).pipe(
+          Effect.map((report) => report.plan),
+          Effect.catch(failWith)
+        ),
+      kitchenCompleteTask: ({ planId, taskId }) =>
+        kitchen.completeTask(planId, taskId).pipe(Effect.catch(failWith)),
+
+      ordersPropose: ({ planId, today, leads }) =>
+        procurement.proposeOrders(planId, today, leads).pipe(Effect.catch(failWith)),
+      orderPlaced: ({ planId, orderId, eta }) =>
+        procurement.markPlaced(planId, orderId, eta).pipe(Effect.catch(failWith)),
+      orderArrived: ({ planId, orderId }) =>
+        procurement.recordArrival(planId, orderId).pipe(Effect.catch(failWith)),
+
+      recipesAll: () => catalog.recipes(),
+      recipeSave: ({ recipe }) => catalog.saveRecipe(recipe),
+      ingredientsAll: () => catalog.ingredients(),
+      ingredientSave: ({ ingredient }) => catalog.saveIngredient(ingredient),
+
+      journalLog: ({ note }) => journal.log(note),
+      journalTimeline: () => journal.timeline(),
+
+      householdRead: () => household.household().pipe(Effect.catch(failWith)),
+      householdSave: ({ household: h }) => household.saveHousehold(h)
+    }
+  })
+)
