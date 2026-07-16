@@ -1,12 +1,13 @@
 import { Badge } from "@mantine/core"
+import { tokens } from "../theme.ts"
 
-export type CookType = "cook" | "reheat" | "no-cook" | "prep"
+export type CookType = keyof typeof tokens.cookType
 
-const config: Record<CookType, { color: string; label: string }> = {
-  cook: { color: "orange", label: "Cook" },
-  reheat: { color: "teal", label: "Reheat" },
-  "no-cook": { color: "gray", label: "No cook" },
-  prep: { color: "indigo", label: "Prep" }
+const labels: Record<CookType, string> = {
+  cook: "Cook",
+  reheat: "Reheat",
+  "no-cook": "No cook",
+  prep: "Prep"
 }
 
 export interface CookTypeBadgeProps {
@@ -14,10 +15,5 @@ export interface CookTypeBadgeProps {
 }
 
 export function CookTypeBadge({ cookType }: CookTypeBadgeProps) {
-  const { color, label } = config[cookType]
-  return (
-    <Badge color={color} variant="light">
-      {label}
-    </Badge>
-  )
+  return <Badge color={tokens.cookType[cookType]}>{labels[cookType]}</Badge>
 }
