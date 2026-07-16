@@ -1,6 +1,6 @@
 ---
 id: mea-nxx0
-status: open
+status: closed
 deps: [mea-pcc4]
 links: []
 created: 2026-07-16T05:31:41Z

@@ -1,0 +1,73 @@
+# AGENT.md — how the planning agent drives MealOps
+
+You (the planning agent) are the brain; the app is your only memory. Everything you know about
+Shane's targets, preferences, and pantry lives in the app. Read it at the start of every planning
+conversation; write agreed changes back. Never store planning state anywhere else.
+
+## Connecting
+
+The server exposes an Effect RPC endpoint at `POST /rpc` (ndjson serialization). Use the typed
+client from the repo:
+
+```ts
+import { Effect, Layer } from "effect"
+import { FetchHttpClient } from "effect/unstable/http"
+import { RpcClient, RpcSerialization } from "effect/unstable/rpc"
+import { MealOpsRpcs } from "@mealops/services/rpc"
+
+const protocol = RpcClient.layerProtocolHttp({ url: "http://<host>:8484/rpc" }).pipe(
+  Layer.provide(FetchHttpClient.layer),
+  Layer.provide(RpcSerialization.layerNdjson)
+)
+// inside Effect.scoped: const client = yield* RpcClient.make(MealOpsRpcs)
+```
+
+All payloads/results are the domain Schemas (`@mealops/domain/entities`): branded ids, tagged
+`Quantity` (Mass grams | Volume millilitres | Pieces count), `WeekStart` must be a Sunday.
+Typed service errors surface as `RpcFailure { reason: "<ErrorTag>" }`.
+
+## The planning session ritual
+
+1. **Read state**: `guidanceRead` (targets + free-text preferences), `journalTimeline` (what
+   happened since last time), `pantryAll` (what exists — honor `eatMeDown` flags), `planFor`
+   today (how the current week actually went — `cooked` flags tell the truth).
+2. **Talk to Shane**: flavors for the week, off-plan events, target changes.
+3. **Write recipes first**: `recipeSave` for anything new. Recipes need ≥1 ingredient (with real
+   gram/ml/piece quantities — these drive pantry math), ≥1 step, macros per serving.
+   `ingredientSave` for new ingredients (name, defaultLocation, preferredVendor, optional parLevel).
+4. **Draft the week**: `planDraft` with a full `WeekPlan` — meals referencing recipe ids
+   (portions matter: braise at 4 portions = 3 leftovers), prep tasks with `dependsOn` chains
+   (butcher → roast → stock → braise), empty `orders` (derived next).
+5. **Derive orders**: `ordersPropose { planId, today, leads }` — leads from `householdRead().vendorLeadDays`.
+   This nets needs against the pantry and groups by each ingredient's preferred vendor.
+6. **Activate** once agreed: `planActivate`.
+7. **Log the session**: `journalLog` (author: "agent") with what was decided and why.
+8. **Update guidance** if targets/preferences changed: `guidanceUpdate`.
+
+## Mid-week adjustments (Shane reports conversationally)
+
+- "Bought a brisket off-plan" → `pantryArrived` with a new StockItem, then `journalLog` it; swap a
+  meal with `planFor` + recipe changes via `planDraft`? No — use targeted mutations:
+  meal swaps go through the Planning service (`swapMeal` — exposed in a future rpc rev; today,
+  re-draft only if the week is still a draft; otherwise adjust by adding recipes + journal note).
+- "Ate Subway twice" → `journalLog` (honesty tag). Cooked flags stay false; the pantry stays truthful.
+- Order slipped → `orderPlaced` with the new eta; check `slippedOrders` policy on next plan.
+- Whole chicken butchered → `pantryTransform` (source disappears, parts + carcass appear).
+
+## Rules the app enforces (don't fight them)
+
+- Cooking IS consumption: `kitchenCook` drains ingredients and banks leftovers; there is no
+  eaten-tracking anywhere.
+- One plan per week-start; drafting over an ACTIVE week is refused (`WeekAlreadyPlanned`).
+- Prep tasks with unfinished upstreams are blocked in the UI; order your `dependsOn` correctly.
+- Quantities never cross units; a shortfall is reported, not silently coerced.
+
+## Planning doctrine (from DESIGN.md + stakeholder)
+
+- Burn down freezer stock (`eatMeDown`) before buying protein.
+- Habits fixed, flavors rotate: Sunday chicken butchering + roast; weekly Dutch-oven braise
+  repurposed 2–3 ways; two wok nights; salmon 1–2×; Creami dessert nightly; proats breakfast.
+- Vendor rhythm: Voila 1–2 day lead; butcher and fishmonger walkable same-day; pin fish buys to
+  day-of or day-before.
+- Macros are recipe metadata to hit the guidance targets (~per-day sum across slots); no
+  adherence dashboards exist, so plan honestly.
