@@ -10,7 +10,8 @@
     "./kitchen": "./src/kitchen.ts",
     "./planning": "./src/planning.ts",
     "./procurement": "./src/procurement.ts",
-    "./catalog": "./src/catalog.ts"
+    "./catalog": "./src/catalog.ts",
+    "./guidance": "./src/guidance.ts"
   },
   "scripts": {
     "test": "vitest run",
