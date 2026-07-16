@@ -1,6 +1,6 @@
 ---
 id: mea-tavn
-status: open
+status: closed
 deps: [mea-c41s]
 links: []
 created: 2026-07-16T05:36:19Z
