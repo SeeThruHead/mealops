@@ -1,0 +1,14 @@
+type: 'application'
+language: 'typescript'
+dependsOn: ['domain']
+tasks:
+  dev:
+    command: 'pnpm run dev'
+    local: true
+  build:
+    command: 'pnpm run build'
+    inputs: ['src/**/*', 'index.html', 'vite.config.ts', 'tsconfig.json']
+    outputs: ['dist']
+  typecheck:
+    command: 'pnpm run typecheck'
+    inputs: ['src/**/*', 'tsconfig.json']

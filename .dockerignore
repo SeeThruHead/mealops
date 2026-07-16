@@ -1,0 +1,8 @@
+**/node_modules
+**/dist
+.git
+.moon/cache
+*.db
+*.db-wal
+*.db-shm
+.tickets

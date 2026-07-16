@@ -1,0 +1,10 @@
+type: 'application'
+language: 'typescript'
+dependsOn: ['domain', 'db']
+tasks:
+  dev:
+    command: 'pnpm run dev'
+    local: true
+  typecheck:
+    command: 'pnpm run typecheck'
+    inputs: ['src/**/*', 'tsconfig.json']

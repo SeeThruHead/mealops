@@ -1,0 +1,6 @@
+type: 'library'
+language: 'typescript'
+tasks:
+  typecheck:
+    command: 'pnpm run typecheck'
+    inputs: ['src/**/*', 'tsconfig.json']

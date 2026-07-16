@@ -1,0 +1,17 @@
+{
+  "name": "@mealops/server",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "bun run --watch src/main.ts",
+    "start": "bun run src/main.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "effect": "4.0.0-beta.98",
+    "@mealops/domain": "workspace:*",
+    "@mealops/db": "workspace:*"
+  },
+  "devDependencies": { "typescript": "^5.9.0", "@types/bun": "^1.3.14" }
+}

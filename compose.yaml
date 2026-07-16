@@ -1,0 +1,11 @@
+services:
+  mealops:
+    build: .
+    container_name: mealops
+    restart: unless-stopped
+    ports:
+      - "8484:8484"
+    volumes:
+      - mealops-data:/data
+volumes:
+  mealops-data:
