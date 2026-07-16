@@ -9,6 +9,11 @@ planning agent (Claude), which reads and writes the app via API. The app is **no
 tracker, fitness app, or weight-loss dashboard. Macros are metadata on recipes, not a tracking
 feature.
 
+The agent keeps **no state outside the app**: calorie/protein targets, food likes/dislikes, flavor
+guidance, and planning notes all live in the app ("Planning Guidance") as agent-readable inputs.
+The agent reads them at the start of every planning conversation and writes updates back. They
+inform plan generation; they are never surfaced as adherence/tracking UI.
+
 ## Actors
 
 - **Shane** — cook, eater, shopper. Devices: desktop + phone in kitchen. Wants "brain-dead mode".
@@ -100,7 +105,7 @@ Pocket ID / TinyAuth in front; app trusts identity header, keeps a users table f
   `Count`, `DateISO`, `WeekStart`, `PortionCount`, `LeadTimeDays`…); entities: Household, Member,
   Recipe, Ingredient, StockItem (location: fridge|freezer|pantry), WeekPlan, PlannedMeal, PrepTask,
   VendorOrder, JournalNote. Business rules as pure typed functions.
-- `packages/services` — **PlanningService, ProcurementService, PantryService, KitchenService
+- `packages/services` — **PlanningService, PlanningGuidanceService (targets+prefs, agent inputs), ProcurementService, PantryService, KitchenService
   (prep chains), RecipeCatalogService, JournalService, HouseholdService**. Typed errors, tested
   against in-memory repos. (AuthN is forward-auth; no AuthService beyond identity resolution.)
 - `packages/repos` — interfaces derived from services; in-memory impls for tests.
