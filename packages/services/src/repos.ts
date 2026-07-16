@@ -172,3 +172,64 @@ export const ingredientRepoInMemory = (
       } satisfies IngredientRepoApi
     })
   )
+
+// ---------- journal ----------
+
+import type { Household, JournalNote } from "@mealops/domain/entities"
+
+export interface JournalRepoApi {
+  readonly append: (note: JournalNote) => Effect.Effect<JournalNote>
+  readonly newestFirst: () => Effect.Effect<ReadonlyArray<JournalNote>>
+}
+
+export class JournalRepo extends Context.Service<JournalRepo, JournalRepoApi>()(
+  "mealops/JournalRepo"
+) {}
+
+export const journalRepoInMemory = (
+  initial: ReadonlyArray<JournalNote> = []
+): Layer.Layer<JournalRepo> =>
+  Layer.effect(JournalRepo)(
+    Effect.sync(() => {
+      const notes: Array<JournalNote> = [...initial]
+      return {
+        append: (note) =>
+          Effect.sync(() => {
+            notes.push(note)
+            return note
+          }),
+        newestFirst: () => Effect.sync(() => [...notes].sort((a, b) => (a.at < b.at ? 1 : -1)))
+      } satisfies JournalRepoApi
+    })
+  )
+
+// ---------- household (single row) ----------
+
+export class NoHousehold extends Data.TaggedError("NoHousehold") {}
+
+export interface HouseholdRepoApi {
+  readonly get: () => Effect.Effect<Household, NoHousehold>
+  readonly save: (household: Household) => Effect.Effect<Household>
+}
+
+export class HouseholdRepo extends Context.Service<HouseholdRepo, HouseholdRepoApi>()(
+  "mealops/HouseholdRepo"
+) {}
+
+export const householdRepoInMemory = (initial?: Household): Layer.Layer<HouseholdRepo> =>
+  Layer.effect(HouseholdRepo)(
+    Effect.sync(() => {
+      let household: Household | undefined = initial
+      return {
+        get: () =>
+          Effect.suspend(() =>
+            household ? Effect.succeed(household) : Effect.fail(new NoHousehold())
+          ),
+        save: (h) =>
+          Effect.sync(() => {
+            household = h
+            return h
+          })
+      } satisfies HouseholdRepoApi
+    })
+  )

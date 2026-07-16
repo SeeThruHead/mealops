@@ -9,7 +9,8 @@
     "./repos": "./src/repos.ts",
     "./kitchen": "./src/kitchen.ts",
     "./planning": "./src/planning.ts",
-    "./procurement": "./src/procurement.ts"
+    "./procurement": "./src/procurement.ts",
+    "./catalog": "./src/catalog.ts"
   },
   "scripts": {
     "test": "vitest run",

@@ -1,0 +1,94 @@
+import { Context, Effect, Layer } from "effect"
+import type { Household, Ingredient, JournalNote, Recipe } from "@mealops/domain/entities"
+import type { IngredientId, RecipeId } from "@mealops/domain/primitives"
+import {
+  HouseholdRepo,
+  IngredientNotFound,
+  IngredientRepo,
+  JournalRepo,
+  NoHousehold,
+  RecipeNotFound,
+  RecipeRepo
+} from "./repos.ts"
+
+/** RecipeCatalogService — the cookbook and the ingredient dictionary. */
+export interface RecipeCatalogApi {
+  readonly recipes: () => Effect.Effect<ReadonlyArray<Recipe>>
+  readonly recipe: (id: RecipeId) => Effect.Effect<Recipe, RecipeNotFound>
+  readonly saveRecipe: (recipe: Recipe) => Effect.Effect<Recipe>
+  readonly searchRecipes: (query: string) => Effect.Effect<ReadonlyArray<Recipe>>
+  readonly ingredients: () => Effect.Effect<ReadonlyArray<Ingredient>>
+  readonly ingredient: (id: IngredientId) => Effect.Effect<Ingredient, IngredientNotFound>
+  readonly saveIngredient: (ingredient: Ingredient) => Effect.Effect<Ingredient>
+}
+
+export class RecipeCatalog extends Context.Service<RecipeCatalog, RecipeCatalogApi>()(
+  "mealops/RecipeCatalog"
+) {}
+
+export const recipeCatalogLive: Layer.Layer<RecipeCatalog, never, RecipeRepo | IngredientRepo> =
+  Layer.effect(RecipeCatalog)(
+    Effect.gen(function* () {
+      const recipes = yield* RecipeRepo
+      const ingredients = yield* IngredientRepo
+      return {
+        recipes: () => recipes.all(),
+        recipe: (id) => recipes.get(id),
+        saveRecipe: (r) => recipes.upsert(r),
+        searchRecipes: (query) =>
+          recipes.all().pipe(
+            Effect.map((all) => {
+              const q = query.toLowerCase()
+              return all.filter(
+                (r) =>
+                  r.name.toLowerCase().includes(q) ||
+                  r.tags.some((t) => t.toLowerCase().includes(q))
+              )
+            })
+          ),
+        ingredients: () => ingredients.all(),
+        ingredient: (id) => ingredients.get(id),
+        saveIngredient: (i) => ingredients.upsert(i)
+      } satisfies RecipeCatalogApi
+    })
+  )
+
+/** JournalService — the shared memory between Shane and the agent. */
+export interface JournalApi {
+  readonly log: (note: JournalNote) => Effect.Effect<JournalNote>
+  readonly timeline: () => Effect.Effect<ReadonlyArray<JournalNote>>
+}
+
+export class Journal extends Context.Service<Journal, JournalApi>()("mealops/Journal") {}
+
+export const journalLive: Layer.Layer<Journal, never, JournalRepo> = Layer.effect(Journal)(
+  Effect.gen(function* () {
+    const repo = yield* JournalRepo
+    return {
+      log: (note) => repo.append(note),
+      timeline: () => repo.newestFirst()
+    } satisfies JournalApi
+  })
+)
+
+/** HouseholdService — who eats here and how vendors behave. */
+export interface HouseholdApi {
+  readonly household: () => Effect.Effect<Household, NoHousehold>
+  readonly saveHousehold: (household: Household) => Effect.Effect<Household>
+}
+
+export class HouseholdService extends Context.Service<HouseholdService, HouseholdApi>()(
+  "mealops/HouseholdService"
+) {}
+
+export const householdLive: Layer.Layer<HouseholdService, never, HouseholdRepo> = Layer.effect(
+  HouseholdService
+)(
+  Effect.gen(function* () {
+    const repo = yield* HouseholdRepo
+    return {
+      household: () => repo.get(),
+      saveHousehold: (h) => repo.save(h)
+    } satisfies HouseholdApi
+  })
+)
