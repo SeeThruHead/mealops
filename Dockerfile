@@ -1,27 +1,27 @@
-# ---- build web ----
-FROM oven/bun:1.3-alpine AS webbuild
+# ---- deps + web build (node + pnpm, hoisted so the runtime stage can copy node_modules) ----
+FROM node:22-alpine AS build
+RUN corepack enable
 WORKDIR /app
-COPY package.json pnpm-workspace.yaml ./
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json ./
 COPY packages/domain/package.json packages/domain/
-COPY packages/db/package.json packages/db/
-COPY apps/web/package.json apps/web/
+COPY packages/services/package.json packages/services/
+COPY packages/persistence/package.json packages/persistence/
+COPY packages/ui/package.json packages/ui/
 COPY apps/server/package.json apps/server/
-RUN bun install --no-save
+COPY apps/web/package.json apps/web/
+RUN pnpm install --frozen-lockfile --config.node-linker=hoisted
 COPY packages packages
-COPY apps/web apps/web
-RUN cd apps/web && bun run build
+COPY apps apps
+RUN cd apps/web && pnpm run build
 
-# ---- runtime ----
+# ---- runtime (bun) ----
 FROM oven/bun:1.3-alpine
 WORKDIR /app
-COPY package.json pnpm-workspace.yaml ./
-COPY packages/domain/package.json packages/domain/
-COPY packages/db/package.json packages/db/
-COPY apps/server/package.json apps/server/
-RUN bun install --no-save --production
-COPY packages packages
-COPY apps/server apps/server
-COPY --from=webbuild /app/apps/web/dist apps/web/dist
+COPY --from=build /app/package.json /app/pnpm-workspace.yaml ./
+COPY --from=build /app/node_modules node_modules
+COPY --from=build /app/packages packages
+COPY --from=build /app/apps/server apps/server
+COPY --from=build /app/apps/web/dist apps/web/dist
 ENV MEALOPS_DB=/data/mealops.db
 ENV MEALOPS_STATIC=/app/apps/web/dist
 ENV PORT=8484
