@@ -1,6 +1,6 @@
 ---
 id: mea-tejs
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-07-16T05:36:48Z

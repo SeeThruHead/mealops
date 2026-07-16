@@ -1,0 +1,10 @@
+type: 'library'
+language: 'typescript'
+dependsOn: ['domain', 'services']
+tasks:
+  test:
+    command: 'pnpm run test'
+    inputs: ['src/**/*']
+  typecheck:
+    command: 'pnpm run typecheck'
+    inputs: ['src/**/*', 'tsconfig.json']
