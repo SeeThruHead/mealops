@@ -1,0 +1,16 @@
+type: 'library'
+language: 'typescript'
+tasks:
+  storybook:
+    command: 'pnpm run storybook'
+    local: true
+  build-storybook:
+    command: 'pnpm run build-storybook'
+    inputs: ['src/**/*', '.storybook/**/*']
+    outputs: ['storybook-static']
+  test:
+    command: 'pnpm run test'
+    inputs: ['src/**/*', '.storybook/**/*', 'vitest.config.ts']
+  typecheck:
+    command: 'pnpm run typecheck'
+    inputs: ['src/**/*', 'tsconfig.json']

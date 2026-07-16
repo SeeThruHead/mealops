@@ -1,0 +1,1 @@
+{ "extends": "../../tsconfig.base.json", "compilerOptions": { "types": ["@vitest/browser/providers/playwright"] }, "include": ["src", ".storybook"] }
