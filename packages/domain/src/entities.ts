@@ -1,0 +1,198 @@
+import { Schema } from "effect"
+import {
+  Count,
+  DateISO,
+  Email,
+  Grams,
+  HouseholdId,
+  IngredientId,
+  Kcal,
+  LeadTimeDays,
+  MealId,
+  Millilitres,
+  NoteId,
+  OrderId,
+  PlanId,
+  PortionCount,
+  ProteinGrams,
+  RecipeId,
+  StockItemId,
+  TaskId,
+  UserId,
+  WeekStart
+} from "./primitives.ts"
+
+// ---------- shared vocabulary ----------
+export const StockLocation = Schema.Literals(["fridge", "freezer", "pantry"])
+export type StockLocation = typeof StockLocation.Type
+
+export const Vendor = Schema.Literals(["voila", "butcher", "fishmonger", "other"])
+export type Vendor = typeof Vendor.Type
+
+export const MealSlot = Schema.Literals(["breakfast", "lunch", "dinner", "dessert", "snack"])
+export type MealSlot = typeof MealSlot.Type
+
+export const CookKind = Schema.Literals(["cook", "reheat", "no-cook", "prep"])
+export type CookKind = typeof CookKind.Type
+
+/** A quantity in the unit an ingredient is naturally measured in. */
+export const Quantity = Schema.Union([
+  Schema.TaggedStruct("Mass", { grams: Grams }),
+  Schema.TaggedStruct("Volume", { millilitres: Millilitres }),
+  Schema.TaggedStruct("Pieces", { count: Count })
+])
+export type Quantity = typeof Quantity.Type
+
+// ---------- household ----------
+export const Member = Schema.Struct({
+  id: UserId,
+  name: Schema.String.check(Schema.isNonEmpty()),
+  email: Email
+})
+export type Member = typeof Member.Type
+
+export const Household = Schema.Struct({
+  id: HouseholdId,
+  members: Schema.Array(Member),
+  vendorLeadDays: Schema.Record(Vendor, LeadTimeDays)
+})
+export type Household = typeof Household.Type
+
+/** The agent's only memory: everything it needs to plan a week. */
+export const PlanningGuidance = Schema.Struct({
+  calorieTarget: Kcal,
+  proteinTarget: ProteinGrams,
+  guidance: Schema.String
+})
+export type PlanningGuidance = typeof PlanningGuidance.Type
+
+// ---------- catalog ----------
+export const Ingredient = Schema.Struct({
+  id: IngredientId,
+  name: Schema.String.check(Schema.isNonEmpty()),
+  defaultLocation: StockLocation,
+  /** Par level for staples; absent for non-staples. */
+  parLevel: Schema.optionalKey(Quantity)
+})
+export type Ingredient = typeof Ingredient.Type
+
+export const RecipeIngredient = Schema.Struct({
+  ingredientId: IngredientId,
+  quantity: Quantity,
+  note: Schema.optionalKey(Schema.String)
+})
+export type RecipeIngredient = typeof RecipeIngredient.Type
+
+export const MacrosPerServing = Schema.Struct({
+  kcal: Kcal,
+  protein: ProteinGrams
+})
+export type MacrosPerServing = typeof MacrosPerServing.Type
+
+export const Recipe = Schema.Struct({
+  id: RecipeId,
+  name: Schema.String.check(Schema.isNonEmpty()),
+  summary: Schema.optionalKey(Schema.String),
+  servings: PortionCount,
+  totalMinutes: Schema.optionalKey(Schema.Number.check(Schema.isInt(), Schema.isGreaterThan(0))),
+  ingredients: Schema.Array(RecipeIngredient).check(Schema.isMinLength(1)),
+  steps: Schema.Array(Schema.String.check(Schema.isNonEmpty())).check(Schema.isMinLength(1)),
+  macrosPerServing: Schema.optionalKey(MacrosPerServing),
+  tags: Schema.Array(Schema.String)
+})
+export type Recipe = typeof Recipe.Type
+
+// ---------- pantry ----------
+export const StockItem = Schema.Struct({
+  id: StockItemId,
+  ingredientId: IngredientId,
+  location: StockLocation,
+  quantity: Quantity,
+  /** Set when the app should push to use this up (freezer burn-down). */
+  eatMeDown: Schema.Boolean,
+  /** Present for leftovers: when they were cooked. */
+  cookedOn: Schema.optionalKey(DateISO),
+  note: Schema.optionalKey(Schema.String)
+})
+export type StockItem = typeof StockItem.Type
+
+// ---------- planning aggregate ----------
+export const PlannedMeal = Schema.Struct({
+  id: MealId,
+  date: DateISO,
+  slot: MealSlot,
+  recipeId: RecipeId,
+  cookKind: CookKind,
+  portions: PortionCount,
+  cooked: Schema.Boolean
+})
+export type PlannedMeal = typeof PlannedMeal.Type
+
+export const PrepTask = Schema.Struct({
+  id: TaskId,
+  date: DateISO,
+  title: Schema.String.check(Schema.isNonEmpty()),
+  details: Schema.optionalKey(Schema.String),
+  /** Upstream task in the prep chain that must complete first. */
+  dependsOn: Schema.optionalKey(TaskId),
+  done: Schema.Boolean
+})
+export type PrepTask = typeof PrepTask.Type
+
+export const OrderItem = Schema.Struct({
+  ingredientId: IngredientId,
+  quantity: Quantity,
+  note: Schema.optionalKey(Schema.String),
+  received: Schema.Boolean
+})
+export type OrderItem = typeof OrderItem.Type
+
+export const OrderStatus = Schema.Literals(["proposed", "placed", "arrived"])
+export type OrderStatus = typeof OrderStatus.Type
+
+export const VendorOrder = Schema.Struct({
+  id: OrderId,
+  vendor: Vendor,
+  status: OrderStatus,
+  orderBy: DateISO,
+  eta: Schema.optionalKey(DateISO),
+  items: Schema.Array(OrderItem).check(Schema.isMinLength(1)),
+  notes: Schema.optionalKey(Schema.String)
+})
+export type VendorOrder = typeof VendorOrder.Type
+
+export const PlanStatus = Schema.Literals(["draft", "active", "done"])
+export type PlanStatus = typeof PlanStatus.Type
+
+/** Aggregate root: one week of eating, prepping, and buying. */
+export const WeekPlan = Schema.Struct({
+  id: PlanId,
+  weekStart: WeekStart,
+  status: PlanStatus,
+  theme: Schema.String,
+  meals: Schema.Array(PlannedMeal),
+  tasks: Schema.Array(PrepTask),
+  orders: Schema.Array(VendorOrder)
+})
+export type WeekPlan = typeof WeekPlan.Type
+
+// ---------- journal ----------
+export const NoteAuthor = Schema.Literals(["user", "agent"])
+export type NoteAuthor = typeof NoteAuthor.Type
+
+export const JournalNote = Schema.Struct({
+  id: NoteId,
+  at: Schema.String.check(Schema.isNonEmpty()),
+  author: NoteAuthor,
+  text: Schema.String.check(Schema.isNonEmpty()),
+  tags: Schema.Array(Schema.String)
+})
+export type JournalNote = typeof JournalNote.Type
+
+// ---------- decoders ----------
+export const decodeWeekPlan = Schema.decodeUnknownSync(WeekPlan)
+export const decodeRecipe = Schema.decodeUnknownSync(Recipe)
+export const decodeStockItem = Schema.decodeUnknownSync(StockItem)
+export const decodeHousehold = Schema.decodeUnknownSync(Household)
+export const decodeJournalNote = Schema.decodeUnknownSync(JournalNote)
+export const decodePlanningGuidance = Schema.decodeUnknownSync(PlanningGuidance)

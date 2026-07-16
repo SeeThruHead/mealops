@@ -5,7 +5,8 @@
   "private": true,
   "exports": {
     ".": "./src/index.ts",
-    "./primitives": "./src/primitives.ts"
+    "./primitives": "./src/primitives.ts",
+    "./entities": "./src/entities.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
