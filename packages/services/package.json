@@ -7,7 +7,8 @@
     ".": "./src/index.ts",
     "./pantry": "./src/pantry.ts",
     "./repos": "./src/repos.ts",
-    "./kitchen": "./src/kitchen.ts"
+    "./kitchen": "./src/kitchen.ts",
+    "./planning": "./src/planning.ts"
   },
   "scripts": {
     "test": "vitest run",

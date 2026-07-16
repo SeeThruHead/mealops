@@ -1,0 +1,125 @@
+import { Effect, Layer } from "effect"
+import { describe, expect, it } from "vitest"
+import type { WeekPlan } from "@mealops/domain/entities"
+import {
+  makeDateISO,
+  makeMealId,
+  makePlanId,
+  makePortionCount,
+  makeRecipeId,
+  makeWeekStart
+} from "@mealops/domain/primitives"
+import { Planning, planningLive } from "./planning.ts"
+import { planRepoInMemory } from "./repos.ts"
+
+const basePlan = (id: string, status: WeekPlan["status"]): WeekPlan => ({
+  id: makePlanId(id),
+  weekStart: makeWeekStart("2026-07-19"),
+  status,
+  theme: "test",
+  meals: [
+    {
+      id: makeMealId("m-1"),
+      date: makeDateISO("2026-07-21"),
+      slot: "dinner",
+      recipeId: makeRecipeId("r-wok"),
+      cookKind: "cook",
+      portions: makePortionCount(1),
+      cooked: false
+    }
+  ],
+  tasks: [],
+  orders: []
+})
+
+const run = <A, E>(
+  initial: ReadonlyArray<WeekPlan>,
+  program: Effect.Effect<A, E, Planning>
+): Promise<A> =>
+  Effect.runPromise(
+    program.pipe(
+      Effect.provide(planningLive.pipe(Layer.provide(planRepoInMemory(initial))))
+    ) as Effect.Effect<A, never>
+  )
+
+describe("Planning", () => {
+  it("drafting over an active week is refused", async () => {
+    const err = await run(
+      [basePlan("p-active", "active")],
+      Effect.gen(function* () {
+        const planning = yield* Planning
+        return yield* planning.draftWeek(basePlan("p-new", "draft")).pipe(Effect.flip)
+      })
+    )
+    expect(err._tag).toBe("WeekAlreadyPlanned")
+  })
+
+  it("a fresh draft replaces an old draft for the same week", async () => {
+    const plans = await run(
+      [{ ...basePlan("p-old", "draft"), theme: "old theme" }],
+      Effect.gen(function* () {
+        const planning = yield* Planning
+        yield* planning.draftWeek({ ...basePlan("p-new", "draft"), theme: "new theme" })
+        return yield* planning.allPlans()
+      })
+    )
+    expect(plans).toHaveLength(1)
+    expect(plans[0].theme).toBe("new theme")
+    expect(plans[0].id).toBe("p-old") // identity is stable per week
+  })
+
+  it("activate flips status; planFor prefers active and finds by any date in the week", async () => {
+    const found = await run(
+      [basePlan("p-1", "draft")],
+      Effect.gen(function* () {
+        const planning = yield* Planning
+        yield* planning.activateWeek(makePlanId("p-1"))
+        return yield* planning.planFor(makeDateISO("2026-07-23"))
+      })
+    )
+    expect(found.status).toBe("active")
+  })
+
+  it("swapMeal changes the recipe but refuses cooked meals", async () => {
+    const result = await run(
+      [basePlan("p-1", "active")],
+      Effect.gen(function* () {
+        const planning = yield* Planning
+        const swapped = yield* planning.swapMeal(makePlanId("p-1"), makeMealId("m-1"), {
+          recipeId: makeRecipeId("r-reheat-braise"),
+          cookKind: "reheat"
+        })
+        return swapped.meals[0]
+      })
+    )
+    expect(result.recipeId).toBe("r-reheat-braise")
+    expect(result.cookKind).toBe("reheat")
+
+    const err = await run(
+      [
+        {
+          ...basePlan("p-1", "active"),
+          meals: [{ ...basePlan("p-1", "active").meals[0], cooked: true }]
+        }
+      ],
+      Effect.gen(function* () {
+        const planning = yield* Planning
+        return yield* planning
+          .swapMeal(makePlanId("p-1"), makeMealId("m-1"), { cookKind: "no-cook" })
+          .pipe(Effect.flip)
+      })
+    )
+    expect(err._tag).toBe("MealAlreadyHappened")
+  })
+
+  it("planFor with no plans is a typed error", async () => {
+    const err = await run(
+      [],
+      Effect.gen(function* () {
+        const planning = yield* Planning
+        return yield* planning.planFor(makeDateISO("2026-07-23")).pipe(Effect.flip)
+      })
+    )
+    expect(err._tag).toBe("NoCurrentPlan")
+  })
+})
