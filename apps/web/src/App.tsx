@@ -1,46 +1,29 @@
-import { AppShell, NavLink, Title } from "@mantine/core"
-import { Link, Route, Routes, useLocation } from "react-router-dom"
-import { OrdersPage } from "./pages/Orders.tsx"
-import { PlanPage } from "./pages/Plan.tsx"
-import { SettingsPage } from "./pages/Settings.tsx"
-import { TodayPage } from "./pages/Today.tsx"
-import { WeightsPage } from "./pages/Weights.tsx"
+import { Text } from "@mantine/core"
+import { useEffect, useState } from "react"
+import { AppFrame } from "@mealops/ui"
+import { rpc, whoAmI } from "./rpc.ts"
 
-const links = [
-  { to: "/", label: "Today" },
-  { to: "/plan", label: "Week Plan" },
-  { to: "/orders", label: "Orders" },
-  { to: "/weights", label: "Weigh-ins" },
-  { to: "/settings", label: "Settings" }
-]
-
+/**
+ * Container shell. Screen containers land with the containers ticket;
+ * this proves the frame + RPC client wiring end to end.
+ */
 export function App() {
-  const location = useLocation()
+  const [active, setActive] = useState("today")
+  const [userName, setUserName] = useState<string | undefined>(undefined)
+  const [planCount, setPlanCount] = useState<number | null>(null)
+
+  useEffect(() => {
+    whoAmI().then((me) => setUserName(me.name)).catch(() => setUserName(undefined))
+    rpc((client) => client.planAll())
+      .then((plans) => setPlanCount(plans.length))
+      .catch(() => setPlanCount(null))
+  }, [])
+
   return (
-    <AppShell header={{ height: 56 }} navbar={{ width: 200, breakpoint: "sm" }} padding="md">
-      <AppShell.Header p="sm">
-        <Title order={3}>🍳 MealOps</Title>
-      </AppShell.Header>
-      <AppShell.Navbar p="xs">
-        {links.map((l) => (
-          <NavLink
-            key={l.to}
-            component={Link}
-            to={l.to}
-            label={l.label}
-            active={location.pathname === l.to}
-          />
-        ))}
-      </AppShell.Navbar>
-      <AppShell.Main>
-        <Routes>
-          <Route path="/" element={<TodayPage />} />
-          <Route path="/plan" element={<PlanPage />} />
-          <Route path="/orders" element={<OrdersPage />} />
-          <Route path="/weights" element={<WeightsPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-        </Routes>
-      </AppShell.Main>
-    </AppShell>
+    <AppFrame activeKey={active} onNavigate={setActive} userName={userName}>
+      <Text>
+        Page: {active} · plans in system: {planCount ?? "…"}
+      </Text>
+    </AppFrame>
   )
 }

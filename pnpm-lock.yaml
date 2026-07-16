@@ -48,9 +48,18 @@ importers:
       '@mealops/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@mealops/services':
+        specifier: workspace:*
+        version: link:../../packages/services
+      '@mealops/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       dayjs:
         specifier: ^1.11.13
         version: 1.11.21
+      effect:
+        specifier: 4.0.0-beta.98
+        version: 4.0.0-beta.98
       react:
         specifier: ^19.1.0
         version: 19.2.7

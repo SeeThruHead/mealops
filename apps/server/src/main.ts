@@ -66,6 +66,15 @@ Bun.serve({
       return handler(normalized)
     }
     if (url.pathname === "/api/health") return Response.json({ ok: true })
+    if (url.pathname === "/api/me") {
+      // Tailscale-only deployment: identity arrives via forward-auth headers
+      // (TinyAuth / Pocket ID). Fall back to a local identity in dev.
+      const name =
+        request.headers.get("remote-user") ??
+        request.headers.get("x-forwarded-user") ??
+        "local"
+      return Response.json({ name })
+    }
     const file = await staticFile(url.pathname)
     if (file) return file
     const index = await staticFile("/")
