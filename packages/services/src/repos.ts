@@ -56,3 +56,78 @@ export const stockRepoInMemory = (
       } satisfies StockRepoApi
     })
   )
+
+// ---------- recipes ----------
+
+import type { Recipe, WeekPlan } from "@mealops/domain/entities"
+import type { PlanId, RecipeId } from "@mealops/domain/primitives"
+
+export class RecipeNotFound extends Data.TaggedError("RecipeNotFound")<{
+  readonly id: RecipeId
+}> {}
+
+export interface RecipeRepoApi {
+  readonly all: () => Effect.Effect<ReadonlyArray<Recipe>>
+  readonly get: (id: RecipeId) => Effect.Effect<Recipe, RecipeNotFound>
+  readonly upsert: (recipe: Recipe) => Effect.Effect<Recipe>
+}
+
+export class RecipeRepo extends Context.Service<RecipeRepo, RecipeRepoApi>()("mealops/RecipeRepo") {}
+
+export const recipeRepoInMemory = (
+  initial: ReadonlyArray<Recipe> = []
+): Layer.Layer<RecipeRepo> =>
+  Layer.effect(RecipeRepo)(
+    Effect.sync(() => {
+      const recipes = new Map<RecipeId, Recipe>(initial.map((r) => [r.id, r]))
+      return {
+        all: () => Effect.sync(() => [...recipes.values()]),
+        get: (id) =>
+          Effect.suspend(() => {
+            const r = recipes.get(id)
+            return r ? Effect.succeed(r) : Effect.fail(new RecipeNotFound({ id }))
+          }),
+        upsert: (recipe) =>
+          Effect.sync(() => {
+            recipes.set(recipe.id, recipe)
+            return recipe
+          })
+      } satisfies RecipeRepoApi
+    })
+  )
+
+// ---------- week plans ----------
+
+export class PlanNotFound extends Data.TaggedError("PlanNotFound")<{
+  readonly id: PlanId
+}> {}
+
+export interface PlanRepoApi {
+  readonly all: () => Effect.Effect<ReadonlyArray<WeekPlan>>
+  readonly get: (id: PlanId) => Effect.Effect<WeekPlan, PlanNotFound>
+  readonly upsert: (plan: WeekPlan) => Effect.Effect<WeekPlan>
+}
+
+export class PlanRepo extends Context.Service<PlanRepo, PlanRepoApi>()("mealops/PlanRepo") {}
+
+export const planRepoInMemory = (
+  initial: ReadonlyArray<WeekPlan> = []
+): Layer.Layer<PlanRepo> =>
+  Layer.effect(PlanRepo)(
+    Effect.sync(() => {
+      const plans = new Map<PlanId, WeekPlan>(initial.map((p) => [p.id, p]))
+      return {
+        all: () => Effect.sync(() => [...plans.values()]),
+        get: (id) =>
+          Effect.suspend(() => {
+            const p = plans.get(id)
+            return p ? Effect.succeed(p) : Effect.fail(new PlanNotFound({ id }))
+          }),
+        upsert: (plan) =>
+          Effect.sync(() => {
+            plans.set(plan.id, plan)
+            return plan
+          })
+      } satisfies PlanRepoApi
+    })
+  )

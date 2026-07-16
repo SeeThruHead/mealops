@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./pantry": "./src/pantry.ts",
-    "./repos": "./src/repos.ts"
+    "./repos": "./src/repos.ts",
+    "./kitchen": "./src/kitchen.ts"
   },
   "scripts": {
     "test": "vitest run",

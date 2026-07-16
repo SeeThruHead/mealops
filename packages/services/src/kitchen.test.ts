@@ -1,0 +1,149 @@
+import { Effect, Layer } from "effect"
+import { describe, expect, it } from "vitest"
+import type { Quantity, Recipe, StockItem, WeekPlan } from "@mealops/domain/entities"
+import {
+  makeCount,
+  makeDateISO,
+  makeGrams,
+  makeIngredientId,
+  makeMealId,
+  makePlanId,
+  makePortionCount,
+  makeRecipeId,
+  makeStockItemId,
+  makeTaskId,
+  makeWeekStart
+} from "@mealops/domain/primitives"
+import { Kitchen, kitchenLive } from "./kitchen.ts"
+import { Pantry, pantryLive } from "./pantry.ts"
+import { planRepoInMemory, recipeRepoInMemory, stockRepoInMemory } from "./repos.ts"
+
+const grams = (n: number): Quantity => ({ _tag: "Mass", grams: makeGrams(n) })
+
+const braiseRecipe: Recipe = {
+  id: makeRecipeId("r-braise"),
+  name: "Dutch-oven chuck braise",
+  servings: makePortionCount(4),
+  ingredients: [
+    { ingredientId: makeIngredientId("i-chuck"), quantity: grams(1200) },
+    { ingredientId: makeIngredientId("i-stock"), quantity: grams(500) }
+  ],
+  steps: ["Sear hard.", "Low oven 3h."],
+  tags: ["braise"]
+}
+
+const stock: ReadonlyArray<StockItem> = [
+  {
+    id: makeStockItemId("s-chuck"),
+    ingredientId: makeIngredientId("i-chuck"),
+    location: "fridge",
+    quantity: grams(1300),
+    eatMeDown: false
+  },
+  {
+    id: makeStockItemId("s-stock"),
+    ingredientId: makeIngredientId("i-stock"),
+    location: "fridge",
+    quantity: grams(1500),
+    eatMeDown: false
+  }
+]
+
+const plan: WeekPlan = {
+  id: makePlanId("p-1"),
+  weekStart: makeWeekStart("2026-07-19"),
+  status: "active",
+  theme: "test",
+  meals: [
+    {
+      id: makeMealId("m-braise"),
+      date: makeDateISO("2026-07-21"),
+      slot: "dinner",
+      recipeId: braiseRecipe.id,
+      cookKind: "cook",
+      portions: makePortionCount(4),
+      cooked: false
+    }
+  ],
+  tasks: [
+    { id: makeTaskId("t-butcher"), date: makeDateISO("2026-07-19"), title: "Butcher chicken", done: false },
+    {
+      id: makeTaskId("t-stock"),
+      date: makeDateISO("2026-07-19"),
+      title: "Carcass → stock",
+      dependsOn: makeTaskId("t-butcher"),
+      done: false
+    }
+  ],
+  orders: []
+}
+
+const testLayer = Layer.mergeAll(kitchenLive, pantryLive).pipe(
+  Layer.provide(
+    Layer.mergeAll(stockRepoInMemory(stock), planRepoInMemory([plan]), recipeRepoInMemory([braiseRecipe]))
+  )
+)
+
+const run = <A, E>(program: Effect.Effect<A, E, Kitchen | Pantry>): Promise<A> =>
+  Effect.runPromise(program.pipe(Effect.provide(testLayer)) as Effect.Effect<A, never>)
+
+describe("Kitchen", () => {
+  it("cooking the braise consumes stock and banks 3 leftover portions", async () => {
+    const result = await run(
+      Effect.gen(function* () {
+        const kitchen = yield* Kitchen
+        const pantry = yield* Pantry
+        const report = yield* kitchen.cookMeal(plan.id, makeMealId("m-braise"), makeDateISO("2026-07-21"))
+        const fridge = yield* pantry.inLocation("fridge")
+        return { report, fridge }
+      })
+    )
+    expect(report(result).shortfalls).toHaveLength(0)
+    expect(report(result).plan.meals[0].cooked).toBe(true)
+    expect(report(result).leftovers?.quantity).toEqual({ _tag: "Pieces", count: makeCount(3) })
+    const chuck = result.fridge.find((s) => s.ingredientId === "i-chuck")
+    expect(chuck?.quantity).toEqual(grams(100)) // 1300 - 1200
+    expect(result.fridge.some((s) => s.note === "Leftover: Dutch-oven chuck braise")).toBe(true)
+  })
+
+  it("cooking twice is a domain error", async () => {
+    const outcome = await run(
+      Effect.gen(function* () {
+        const kitchen = yield* Kitchen
+        yield* kitchen.cookMeal(plan.id, makeMealId("m-braise"), makeDateISO("2026-07-21"))
+        return yield* kitchen
+          .cookMeal(plan.id, makeMealId("m-braise"), makeDateISO("2026-07-21"))
+          .pipe(Effect.flip)
+      })
+    )
+    expect(outcome._tag).toBe("MealAlreadyCooked")
+  })
+
+  it("tasksFor splits ready and blocked by the whole chain", async () => {
+    const { ready, blocked } = await run(
+      Effect.gen(function* () {
+        const kitchen = yield* Kitchen
+        return yield* kitchen.tasksFor(plan.id, makeDateISO("2026-07-19"))
+      })
+    )
+    expect(ready.map((t) => t.title)).toEqual(["Butcher chicken"])
+    expect(blocked.map((t) => t.title)).toEqual(["Carcass → stock"])
+  })
+
+  it("completing the upstream task unblocks the chain", async () => {
+    const { ready } = await run(
+      Effect.gen(function* () {
+        const kitchen = yield* Kitchen
+        yield* kitchen.completeTask(plan.id, makeTaskId("t-butcher"))
+        return yield* kitchen.tasksFor(plan.id, makeDateISO("2026-07-19"))
+      })
+    )
+    expect(ready.map((t) => t.title)).toEqual(["Carcass → stock"])
+  })
+})
+
+const report = (r: { report: unknown }) => r.report as {
+  shortfalls: ReadonlyArray<unknown>
+  plan: WeekPlan
+  leftovers: StockItem | null
+}
