@@ -11,3 +11,9 @@ parent: mea-wbwt
 ---
 # ProcurementService: derive vendor orders from plan, order-by dates, ETA rejigging
 
+
+## Notes
+
+**2026-07-16T05:49:20Z**
+
+Now PantryService is a sibling core service; procurement derives from plan + pantry + lead times.
