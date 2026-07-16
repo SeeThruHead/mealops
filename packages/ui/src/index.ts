@@ -1,4 +1,5 @@
 export * from "./badges/CookTypeBadge.tsx"
+export * from "./calendar/Calendar.tsx"
 export * from "./badges/MealSlotBadge.tsx"
 export * from "./meals/MealCard.tsx"
 export * from "./recipes/RecipeCard.tsx"
