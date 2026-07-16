@@ -1,6 +1,6 @@
 ---
 id: mea-unb4
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-07-16T05:31:41Z

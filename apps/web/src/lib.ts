@@ -26,3 +26,17 @@ export const deliveriesToday = (plan: WeekPlan, date: DateISO): ReadonlyArray<Ve
 
 export const leftovers = (stock: ReadonlyArray<StockItem>): ReadonlyArray<StockItem> =>
   stock.filter((s) => s.cookedOn !== undefined)
+
+/** The plan for `date`'s week, else the nearest upcoming plan (agent plans ahead). */
+export const relevantPlan = async (
+  fetchFor: (date: DateISO) => Promise<WeekPlan>,
+  fetchAll: () => Promise<ReadonlyArray<WeekPlan>>,
+  date: DateISO
+): Promise<WeekPlan | null> => {
+  try {
+    return await fetchFor(date)
+  } catch {
+    const all = [...(await fetchAll())].sort((a, b) => (a.weekStart < b.weekStart ? -1 : 1))
+    return all.find((p) => (p.weekStart as string) >= (date as string)) ?? all.at(-1) ?? null
+  }
+}

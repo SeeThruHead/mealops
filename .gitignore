@@ -6,3 +6,5 @@ dist/
 *.db-shm
 .env
 storybook-static/
+test-results/
+playwright-report/

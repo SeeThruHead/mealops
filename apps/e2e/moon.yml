@@ -1,0 +1,6 @@
+type: 'application'
+language: 'typescript'
+tasks:
+  test:
+    command: 'pnpm run test'
+    inputs: ['tests/**/*', 'playwright.config.ts']

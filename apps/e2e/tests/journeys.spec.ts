@@ -1,0 +1,70 @@
+import { execSync } from "node:child_process"
+import { expect, test } from "@playwright/test"
+
+/**
+ * End-to-end journeys against the real server + real SQLite, seeded through
+ * the RPC API exactly as the planning agent seeds it.
+ *
+ * Selector philosophy (RTL): accessible role/label/text first; testid only as
+ * an escape hatch; never CSS or XPath.
+ */
+
+test.beforeAll(() => {
+  execSync("bun run ../../server/scripts/seed-week1.ts", {
+    cwd: import.meta.dirname,
+    env: { ...process.env, MEALOPS_URL: "http://localhost:8493" },
+    stdio: "inherit"
+  })
+})
+
+test("app shell loads with nav and identity", async ({ page }) => {
+  await page.goto("/")
+  await expect(page.getByText("🍳 MealOps")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Pantry" })).toBeVisible()
+})
+
+test("recipes from the seeded week are browsable with full detail", async ({ page }) => {
+  await page.goto("/")
+  await page.getByRole("button", { name: "Recipes" }).click()
+  await expect(page.getByRole("heading", { name: "Recipes" })).toBeVisible()
+  await page.getByRole("button", { name: "Open recipe: Pad krapow (freezer chicken)" }).click()
+  await expect(page.getByText("Wok screaming hot: chicken, sauce, basil off-heat.")).toBeVisible()
+  await expect(page.getByText("580 kcal/serving")).toBeVisible()
+})
+
+test("pantry shows the freezer burn-down state", async ({ page }) => {
+  await page.goto("/")
+  await page.getByRole("button", { name: "Pantry" }).click()
+  await page.getByRole("tab", { name: /Freezer/ }).click()
+  await expect(page.getByText("Chicken breasts")).toBeVisible()
+  await expect(page.getByText("eat me down").first()).toBeVisible()
+})
+
+test("orders page shows the derived vendor orders", async ({ page }) => {
+  await page.goto("/")
+  await page.getByRole("button", { name: "Orders" }).click()
+  await expect(page.getByRole("heading", { name: /Orders — week of 2026-07-19/ })).toBeVisible()
+  await expect(page.getByRole("heading", { name: /Voilà/ })).toBeVisible()
+  await expect(page.getByRole("heading", { name: /Fishmonger/ })).toBeVisible()
+})
+
+test("guidance edits persist across reload", async ({ page }) => {
+  await page.goto("/")
+  await page.getByRole("button", { name: "Settings" }).click()
+  const kcal = page.getByLabel("Calorie target (kcal/day)")
+  await expect(kcal).toHaveValue("1800")
+  await kcal.fill("1900")
+  await page.getByRole("button", { name: "Save guidance" }).click()
+  await page.reload()
+  await page.getByRole("button", { name: "Settings" }).click()
+  await expect(page.getByLabel("Calorie target (kcal/day)")).toHaveValue("1900")
+})
+
+test("journal notes write through and appear in the timeline", async ({ page }) => {
+  await page.goto("/")
+  await page.getByRole("button", { name: "Journal" }).click()
+  await expect(page.getByText(/Seeded week 1/)).toBeVisible()
+  await page.getByRole("textbox", { name: "New note" }).fill("e2e: bought a brisket off-plan")
+  await page.getByRole("button", { name: "Add note" }).click()
+  await expect(page.getByText("e2e: bought a brisket off-plan")).toBeVisible()
+})

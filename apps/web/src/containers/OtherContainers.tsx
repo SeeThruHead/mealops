@@ -20,7 +20,7 @@ import {
   ShoppingList,
   type CalendarZoom
 } from "@mealops/ui"
-import { quantityLabel, today } from "../lib.ts"
+import { quantityLabel, relevantPlan, today } from "../lib.ts"
 import { rpc } from "../rpc.ts"
 
 // ---------- Calendar ----------
@@ -31,7 +31,11 @@ export function CalendarContainer() {
   const date = today()
 
   useEffect(() => {
-    rpc((c) => c.planFor({ date })).then(setPlan).catch(() => setPlan(null))
+    relevantPlan(
+      (d) => rpc((c) => c.planFor({ date: d })),
+      () => rpc((c) => c.planAll()),
+      date
+    ).then(setPlan)
     rpc((c) => c.recipesAll()).then(setRecipes)
   }, [date])
 
@@ -68,7 +72,7 @@ export function CalendarContainer() {
       days={days}
       zoom={zoom}
       onZoomChange={setZoom}
-      anchorDate={date}
+      anchorDate={(plan.weekStart as string) > (date as string) ? (plan.weekStart as string) : date}
       today={date}
       onSelectDay={() => {}}
     />
@@ -148,7 +152,11 @@ export function OrdersContainer() {
   const [plan, setPlan] = useState<WeekPlan | null>(null)
   const date = today()
   const load = useCallback(() => {
-    rpc((c) => c.planFor({ date })).then(setPlan).catch(() => setPlan(null))
+    relevantPlan(
+      (d) => rpc((c) => c.planFor({ date: d })),
+      () => rpc((c) => c.planAll()),
+      date
+    ).then(setPlan)
   }, [date])
   useEffect(load, [load])
 
