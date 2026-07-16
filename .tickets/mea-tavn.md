@@ -17,3 +17,7 @@ parent: mea-zexw
 **2026-07-16T05:49:37Z**
 
 Reframed as Settings screen: household size/members, agent-readable preferences text, vendor lead times, par levels. No calorie targets UI.
+
+**2026-07-16T06:05:04Z**
+
+Reframed: SettingsForm + PlanningGuidanceForm (household, targets, likes/dislikes free-text, vendor lead times, par levels).

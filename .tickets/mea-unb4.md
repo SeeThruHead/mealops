@@ -12,3 +12,9 @@ assignee: Shane Keulen
 
 pnpm+moon monorepo, Effect 4, Bun runtime, SQLite, Mantine UI, agent-facing REST API. Self-hosted in homelab.
 
+
+## Notes
+
+**2026-07-16T06:05:04Z**
+
+DESIGN.md governs. Order: ui components → domain → services → repos → persistence (Effect SQL/SQLite) → rpc → containers → e2e → deploy.

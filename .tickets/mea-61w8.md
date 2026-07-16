@@ -11,3 +11,9 @@ parent: mea-zexw
 ---
 # WeekCalendar view (7-day grid of meal slots, day totals, empty states)
 
+
+## Notes
+
+**2026-07-16T06:05:04Z**
+
+Design update: Calendar component — week view default, month zoom-out; prep-chain arrows, order/delivery markers, draft vs active.

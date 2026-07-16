@@ -12,3 +12,9 @@ assignee: Shane Keulen
 
 Every component story gets play/interaction tests via @storybook/addon-vitest. All domain logic, services, repositories tested with vitest (+@effect/vitest for Effect code). Moon tasks: test, test:ui, typecheck all cached.
 
+
+## Notes
+
+**2026-07-16T06:05:04Z**
+
+Storybook half DONE (addon-vitest browser tests green in packages/ui). Remaining: vitest + @effect/vitest wiring for domain/services/repos packages as they are created.
