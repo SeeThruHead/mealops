@@ -131,3 +131,44 @@ export const planRepoInMemory = (
       } satisfies PlanRepoApi
     })
   )
+
+// ---------- ingredient catalog ----------
+
+import type { Ingredient } from "@mealops/domain/entities"
+import type { IngredientId } from "@mealops/domain/primitives"
+
+export class IngredientNotFound extends Data.TaggedError("IngredientNotFound")<{
+  readonly id: IngredientId
+}> {}
+
+export interface IngredientRepoApi {
+  readonly all: () => Effect.Effect<ReadonlyArray<Ingredient>>
+  readonly get: (id: IngredientId) => Effect.Effect<Ingredient, IngredientNotFound>
+  readonly upsert: (ingredient: Ingredient) => Effect.Effect<Ingredient>
+}
+
+export class IngredientRepo extends Context.Service<IngredientRepo, IngredientRepoApi>()(
+  "mealops/IngredientRepo"
+) {}
+
+export const ingredientRepoInMemory = (
+  initial: ReadonlyArray<Ingredient> = []
+): Layer.Layer<IngredientRepo> =>
+  Layer.effect(IngredientRepo)(
+    Effect.sync(() => {
+      const items = new Map<IngredientId, Ingredient>(initial.map((i) => [i.id, i]))
+      return {
+        all: () => Effect.sync(() => [...items.values()]),
+        get: (id) =>
+          Effect.suspend(() => {
+            const i = items.get(id)
+            return i ? Effect.succeed(i) : Effect.fail(new IngredientNotFound({ id }))
+          }),
+        upsert: (ingredient) =>
+          Effect.sync(() => {
+            items.set(ingredient.id, ingredient)
+            return ingredient
+          })
+      } satisfies IngredientRepoApi
+    })
+  )

@@ -71,6 +71,8 @@ export const Ingredient = Schema.Struct({
   id: IngredientId,
   name: Schema.String.check(Schema.isNonEmpty()),
   defaultLocation: StockLocation,
+  /** Where this ingredient is normally bought. */
+  preferredVendor: Vendor,
   /** Par level for staples; absent for non-staples. */
   parLevel: Schema.optionalKey(Quantity)
 })

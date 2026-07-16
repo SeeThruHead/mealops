@@ -1,0 +1,158 @@
+import { Effect, Layer } from "effect"
+import { describe, expect, it } from "vitest"
+import type { Ingredient, Quantity, Recipe, StockItem, Vendor, WeekPlan } from "@mealops/domain/entities"
+import {
+  makeDateISO,
+  makeGrams,
+  makeIngredientId,
+  makeLeadTimeDays,
+  makeMealId,
+  makePlanId,
+  makePortionCount,
+  makeRecipeId,
+  makeStockItemId,
+  makeWeekStart,
+  type LeadTimeDays
+} from "@mealops/domain/primitives"
+import { Pantry, pantryLive } from "./pantry.ts"
+import { Procurement, procurementLive } from "./procurement.ts"
+import {
+  ingredientRepoInMemory,
+  planRepoInMemory,
+  recipeRepoInMemory,
+  stockRepoInMemory
+} from "./repos.ts"
+
+const grams = (n: number): Quantity => ({ _tag: "Mass", grams: makeGrams(n) })
+
+const leads: Readonly<Record<Vendor, LeadTimeDays>> = {
+  voila: makeLeadTimeDays(2),
+  butcher: makeLeadTimeDays(0),
+  fishmonger: makeLeadTimeDays(0),
+  other: makeLeadTimeDays(1)
+}
+
+const ingredients: ReadonlyArray<Ingredient> = [
+  {
+    id: makeIngredientId("i-rice"),
+    name: "Jasmine rice",
+    defaultLocation: "pantry",
+    preferredVendor: "voila"
+  },
+  {
+    id: makeIngredientId("i-salmon"),
+    name: "Salmon fillet",
+    defaultLocation: "fridge",
+    preferredVendor: "fishmonger"
+  }
+]
+
+const salmonRice: Recipe = {
+  id: makeRecipeId("r-salmon"),
+  name: "Salmon, rice, veg",
+  servings: makePortionCount(1),
+  ingredients: [
+    { ingredientId: makeIngredientId("i-salmon"), quantity: grams(200) },
+    { ingredientId: makeIngredientId("i-rice"), quantity: grams(150) }
+  ],
+  steps: ["Cook."],
+  tags: []
+}
+
+const stock: ReadonlyArray<StockItem> = [
+  {
+    id: makeStockItemId("s-rice"),
+    ingredientId: makeIngredientId("i-rice"),
+    location: "pantry",
+    quantity: grams(100), // not enough for 150g needed
+    eatMeDown: false
+  }
+]
+
+const plan: WeekPlan = {
+  id: makePlanId("p-1"),
+  weekStart: makeWeekStart("2026-07-19"),
+  status: "active",
+  theme: "test",
+  meals: [
+    {
+      id: makeMealId("m-salmon"),
+      date: makeDateISO("2026-07-22"),
+      slot: "dinner",
+      recipeId: salmonRice.id,
+      cookKind: "cook",
+      portions: makePortionCount(1),
+      cooked: false
+    }
+  ],
+  tasks: [],
+  orders: []
+}
+
+const layer = Layer.mergeAll(procurementLive, pantryLive).pipe(
+  Layer.provide(
+    Layer.mergeAll(
+      stockRepoInMemory(stock),
+      planRepoInMemory([plan]),
+      recipeRepoInMemory([salmonRice]),
+      ingredientRepoInMemory(ingredients)
+    )
+  )
+)
+
+const run = <A, E>(program: Effect.Effect<A, E, Procurement | Pantry>): Promise<A> =>
+  Effect.runPromise(program.pipe(Effect.provide(layer)) as Effect.Effect<A, never>)
+
+describe("Procurement", () => {
+  it("proposes per-vendor orders net of pantry, with lead-time order-by dates", async () => {
+    const updated = await run(
+      Effect.gen(function* () {
+        const proc = yield* Procurement
+        return yield* proc.proposeOrders(plan.id, makeDateISO("2026-07-19"), leads)
+      })
+    )
+    expect(updated.orders).toHaveLength(2)
+    const voila = updated.orders.find((o) => o.vendor === "voila")!
+    const fish = updated.orders.find((o) => o.vendor === "fishmonger")!
+    // rice: need 150, have 100 → order 50, 2-day lead before the Wed meal
+    expect(voila.items[0].quantity).toEqual(grams(50))
+    expect(voila.orderBy).toBe("2026-07-20")
+    // salmon: no stock → order all 200, walkable same-day
+    expect(fish.items[0].quantity).toEqual(grams(200))
+    expect(fish.orderBy).toBe("2026-07-22")
+  })
+
+  it("arrival turns order items into stock at default locations", async () => {
+    const { fridge, pantry } = await run(
+      Effect.gen(function* () {
+        const proc = yield* Procurement
+        const pantrySvc = yield* Pantry
+        const withOrders = yield* proc.proposeOrders(plan.id, makeDateISO("2026-07-19"), leads)
+        const fish = withOrders.orders.find((o) => o.vendor === "fishmonger")!
+        yield* proc.markPlaced(plan.id, fish.id)
+        yield* proc.recordArrival(plan.id, fish.id)
+        return {
+          fridge: yield* pantrySvc.inLocation("fridge"),
+          pantry: yield* pantrySvc.inLocation("pantry")
+        }
+      })
+    )
+    expect(fridge.some((s) => s.ingredientId === "i-salmon")).toBe(true)
+    expect(pantry.some((s) => s.ingredientId === "i-rice")).toBe(true)
+  })
+
+  it("flags orders whose ETA lands after the needed-by date", async () => {
+    const slipped = await run(
+      Effect.gen(function* () {
+        const proc = yield* Procurement
+        const withOrders = yield* proc.proposeOrders(plan.id, makeDateISO("2026-07-19"), leads)
+        const voila = withOrders.orders.find((o) => o.vendor === "voila")!
+        // ordered by the 20th, 2-day lead → needed by the 22nd; ETA of the 24th slips
+        yield* proc.markPlaced(plan.id, voila.id, makeDateISO("2026-07-24"))
+        return yield* proc.slippedOrders(plan.id, leads)
+      })
+    )
+    expect(slipped).toHaveLength(1)
+    expect(slipped[0].vendor).toBe("voila")
+  })
+})
