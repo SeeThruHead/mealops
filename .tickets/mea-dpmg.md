@@ -1,6 +1,6 @@
 ---
 id: mea-dpmg
-status: open
+status: closed
 deps: [mea-l4iv, mea-pcc4]
 links: []
 created: 2026-07-16T05:31:41Z
