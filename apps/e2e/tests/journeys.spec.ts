@@ -68,3 +68,13 @@ test("journal notes write through and appear in the timeline", async ({ page }) 
   await page.getByRole("button", { name: "Add note" }).click()
   await expect(page.getByText("e2e: bought a brisket off-plan")).toBeVisible()
 })
+
+test("calendar day click opens that day's board", async ({ page }) => {
+  await page.goto("/")
+  await page.getByRole("button", { name: "Calendar" }).click()
+  await page.getByRole("button", { name: "Open day 2026-07-22" }).click()
+  await expect(page.getByRole("heading", { name: "Wednesday, July 22" })).toBeVisible()
+  await expect(page.getByText("Pad krapow (freezer chicken)")).toBeVisible()
+  await page.getByRole("button", { name: "← Back to calendar" }).click()
+  await expect(page.getByText(/Week of Jul/)).toBeVisible()
+})

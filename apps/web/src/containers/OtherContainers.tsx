@@ -25,7 +25,7 @@ import { quantityLabel, relevantPlan, today } from "../lib.ts"
 import { rpc } from "../rpc.ts"
 
 // ---------- Calendar ----------
-export function CalendarContainer() {
+export function CalendarContainer({ onSelectDay }: { onSelectDay: (date: string) => void }) {
   const [plan, setPlan] = useState<WeekPlan | null>(null)
   const [recipes, setRecipes] = useState<ReadonlyArray<Recipe>>([])
   const [zoom, setZoom] = useState<CalendarZoom>("week")
@@ -75,7 +75,7 @@ export function CalendarContainer() {
       onZoomChange={setZoom}
       anchorDate={(plan.weekStart as string) > (date as string) ? (plan.weekStart as string) : date}
       today={date}
-      onSelectDay={() => {}}
+      onSelectDay={onSelectDay}
     />
   )
 }

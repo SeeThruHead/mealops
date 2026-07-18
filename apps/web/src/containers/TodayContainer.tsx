@@ -1,15 +1,23 @@
 import { useCallback, useEffect, useState } from "react"
 import type { Ingredient, Recipe, WeekPlan } from "@mealops/domain/entities"
 import { ErrorState, TodayView, type KitchenTask } from "@mealops/ui"
+import type { DateISO } from "@mealops/domain/primitives"
 import { deliveriesToday, ordersDueToday, quantityLabel, today } from "../lib.ts"
 import { rpc } from "../rpc.ts"
 
-export function TodayContainer({ onOpenRecipe }: { onOpenRecipe: (recipeId: string) => void }) {
+export function TodayContainer({
+  onOpenRecipe,
+  date: dateProp
+}: {
+  onOpenRecipe: (recipeId: string) => void
+  /** Render the board for a specific date (Day view); defaults to today. */
+  date?: DateISO
+}) {
   const [plan, setPlan] = useState<WeekPlan | null>(null)
   const [recipes, setRecipes] = useState<ReadonlyArray<Recipe>>([])
   const [ingredients, setIngredients] = useState<ReadonlyArray<Ingredient>>([])
   const [failed, setFailed] = useState(false)
-  const date = today()
+  const date = dateProp ?? today()
 
   const load = useCallback(() => {
     Promise.all([

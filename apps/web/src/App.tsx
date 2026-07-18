@@ -1,6 +1,7 @@
-import { Modal } from "@mantine/core"
+import { Button, Group, Modal } from "@mantine/core"
 import { useEffect, useState } from "react"
 import type { Recipe } from "@mealops/domain/entities"
+import { makeDateISO, type DateISO } from "@mealops/domain/primitives"
 import { AppFrame } from "@mealops/ui"
 import {
   CalendarContainer,
@@ -16,6 +17,7 @@ import { rpc, whoAmI } from "./rpc.ts"
 
 export function App() {
   const [active, setActive] = useState("today")
+  const [dayDate, setDayDate] = useState<DateISO | null>(null)
   const [userName, setUserName] = useState<string | undefined>(undefined)
   const [openRecipe, setOpenRecipe] = useState<Recipe | null>(null)
 
@@ -31,9 +33,28 @@ export function App() {
   }
 
   return (
-    <AppFrame activeKey={active} onNavigate={setActive} userName={userName}>
+    <AppFrame
+      activeKey={active}
+      onNavigate={(key) => {
+        setDayDate(null)
+        setActive(key)
+      }}
+      userName={userName}
+    >
       {active === "today" && <TodayContainer onOpenRecipe={showRecipe} />}
-      {active === "calendar" && <CalendarContainer />}
+      {active === "calendar" && dayDate === null && (
+        <CalendarContainer onSelectDay={(d) => setDayDate(makeDateISO(d))} />
+      )}
+      {active === "calendar" && dayDate !== null && (
+        <>
+          <Group mb="sm">
+            <Button variant="subtle" onClick={() => setDayDate(null)}>
+              ← Back to calendar
+            </Button>
+          </Group>
+          <TodayContainer onOpenRecipe={showRecipe} date={dayDate} />
+        </>
+      )}
       {active === "pantry" && <PantryContainer />}
       {active === "recipes" && <RecipesContainer />}
       {active === "orders" && <OrdersContainer />}
