@@ -1,5 +1,5 @@
-import { createTheme, type MantineColorsTuple, type MantineTheme } from "@mantine/core"
-import { PALETTES, paletteTuples, type PaletteKey } from "./palettes.ts"
+import { createTheme, type CSSVariablesResolver, type MantineColorsTuple, type MantineTheme } from "@mantine/core"
+import { PALETTES, paletteDark, paletteTuples, type PaletteKey } from "./palettes.ts"
 
 /**
  * MealOps design tokens — DIRECTION.md made real.
@@ -53,6 +53,31 @@ export type VendorKey = keyof typeof tokens.vendor
 export type OrderStatusKey = keyof typeof tokens.orderStatus
 export type IngredientCategoryKey = keyof typeof tokens.ingredientCategory
 
+/**
+ * Scheme-aware surface variables. Mantine paints body/cards from
+ * --mantine-color-body / -default*; overriding them per scheme makes every
+ * palette carry its own light AND dark surfaces.
+ */
+export const surfaceResolver = (key: PaletteKey): CSSVariablesResolver => {
+  const p = PALETTES[key]
+  const d = paletteDark(p)
+  return () => ({
+    variables: {},
+    light: {
+      "--mantine-color-body": p.ground,
+      "--mantine-color-default": p.card,
+      "--mantine-color-default-border": p.border,
+      "--mantine-color-text": p.ink,
+      "--mantine-color-dimmed": p.inkSoft
+    },
+    dark: {
+      "--mantine-color-body": d.ground,
+      "--mantine-color-default": d.card,
+      "--mantine-color-default-border": d.border
+    }
+  })
+}
+
 export const buildTheme = (key: PaletteKey) => {
   const p = PALETTES[key]
   const t = paletteTuples(p)
@@ -79,11 +104,12 @@ export const buildTheme = (key: PaletteKey) => {
         defaultProps: { withBorder: true, radius: "lg", padding: "lg" },
         styles: {
           root: {
-            borderColor: `light-dark(${p.border}, #3a352f)`
+            backgroundColor: `light-dark(${p.card}, ${paletteDark(p).card})`,
+            borderColor: `light-dark(${p.border}, ${paletteDark(p).border})`
           }
         }
       },
-      Divider: { styles: { root: { borderColor: `light-dark(${p.border}, #3a352f)` } } }
+      Divider: { styles: { root: { borderColor: `light-dark(${p.border}, ${paletteDark(p).border})` } } }
     },
     other: { tokens: built }
   })

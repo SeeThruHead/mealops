@@ -25,6 +25,12 @@ export interface Palette {
   readonly good: string
   readonly warn: string
   readonly neutral: string
+  /** Dark-scheme surfaces; generated from ink when absent. */
+  readonly dark?: {
+    readonly ground: string
+    readonly card: string
+    readonly border: string
+  }
   /** Hand-tuned tuples override the generated ones (the flagship look). */
   readonly tuples?: {
     readonly accent: MantineColorsTuple
@@ -70,6 +76,7 @@ export const PALETTES = {
     good: "#5F7F5C",
     warn: "#C08A2D",
     neutral: "#8A7F73",
+    dark: { ground: "#171310", card: "#211C17", border: "#3A342C" },
     tuples: {
       accent: [
         "#FBEFE9", "#F4DCD0", "#EAC0AC", "#DFA286", "#D68965",
@@ -276,6 +283,14 @@ export const PALETTES = {
 export type PaletteKey = keyof typeof PALETTES
 
 export const paletteKeys = Object.keys(PALETTES) as ReadonlyArray<PaletteKey>
+
+/** Dark surfaces: warm near-blacks tinted by the palette's ink. */
+export const paletteDark = (palette: Palette) =>
+  palette.dark ?? {
+    ground: mix(palette.ink, "#000000", 0.55),
+    card: mix(palette.ink, "#000000", 0.38),
+    border: mix(palette.ink, "#FFFFFF", 0.14)
+  }
 
 export const paletteTuples = (palette: Palette) =>
   palette.tuples ?? {

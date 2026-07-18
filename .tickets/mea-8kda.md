@@ -1,6 +1,6 @@
 ---
 id: mea-8kda
-status: open
+status: in_progress
 deps: []
 links: []
 created: 2026-07-18T05:32:00Z

@@ -17,3 +17,13 @@ Turn the signed-off Round 3 V3 (with mea-fix amendments) into the production das
 
 Dashboard is the default view at /, fed by live data, all three panes + day strip working, cooking mode e2e green, storybook stories + play tests for each new pure component
 
+
+## Notes
+
+**2026-07-18T05:40:09Z**
+
+CONTRACT: dashboard components are pure — they take  as a prop; containers pass today() (user computer clock, America/Toronto). Hardcoded dates allowed ONLY in stories/mocks (pinned to 2026-07-18).
+
+**2026-07-18T05:40:21Z**
+
+Correction to prior note: the missing words are 'today: DateISO' — components take today: DateISO as a prop.

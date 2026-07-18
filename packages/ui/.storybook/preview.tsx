@@ -4,13 +4,14 @@ import "@mantine/core/styles.css"
 import { MantineProvider } from "@mantine/core"
 import type { Preview } from "@storybook/react-vite"
 import React from "react"
-import { mealopsTheme } from "../src/theme.ts"
+import { mealopsTheme, surfaceResolver } from "../src/theme.ts"
 
 const preview: Preview = {
   decorators: [
     (Story, context) => (
       <MantineProvider
         theme={mealopsTheme}
+        cssVariablesResolver={surfaceResolver("hearth")}
         forceColorScheme={context.globals.colorScheme === "dark" ? "dark" : "light"}
       >
         <Story />
