@@ -13,3 +13,9 @@ parent: mea-nnbh
 
 RPC requests already carry traceId/spanId fields — wire client-side tracer so UI actions start spans that propagate into server spans (single trace per user action). Verify parentage in Tempo/Grafana.
 
+
+## Notes
+
+**2026-07-18T03:35:33Z**
+
+WebSdk from @effect/opentelemetry for the browser side.

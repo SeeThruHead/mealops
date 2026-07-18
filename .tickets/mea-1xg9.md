@@ -13,3 +13,9 @@ parent: mea-3x2b
 
 Atom runtime layer providing the ndjson RpcClient protocol; expose the typed MealOps client via atoms (AtomRpc if the lib ships it for effect v4, else Atom.runtime + Atom.make over RpcClient.make). rpc.ts promise wrapper deleted.
 
+
+## Notes
+
+**2026-07-18T03:35:33Z**
+
+Use FIRST-PARTY @effect/atom-react@4.0.0-beta.99 (peer effect v4 + react 19). Core: effect/unstable/reactivity/Atom + AsyncResult; RegistryContext + useAtomValue/useAtomSet/useAtomRefresh hooks. See docs/EFFECT-PATTERNS.md + ~/code/reference/effect-smol/packages/atom/react.
