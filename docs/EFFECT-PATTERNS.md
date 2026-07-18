@@ -1,6 +1,6 @@
 # Effect v4 pattern audit — mealops vs effect-smol
 
-Reference checkout: `~/code/reference/effect-smol` (shallow clone, 2026-07-17).
+Reference checkout: `docs/effect-smol` (shallow clone, 2026-07-17).
 This repo is the canonical guide for all backend/frontend Effect work. Key locations:
 
 | Topic | Where in effect-smol |
@@ -41,5 +41,5 @@ This repo is the canonical guide for all backend/frontend Effect work. Key locat
 ## Standing rule
 
 Before writing new backend or atom code, grep effect-smol for the module you're touching
-(`rtk grep -rn "<Module>" ~/code/reference/effect-smol/packages/effect/src <topic>`); prefer its
+(`rtk grep -rn "<Module>" docs/effect-smol/packages/effect/src <topic>`); prefer its
 idioms over memory or blog posts.

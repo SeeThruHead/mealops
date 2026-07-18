@@ -1,0 +1,21 @@
+{
+  "name": "@mealops/cli",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "bin": { "mealops": "./src/main.ts" },
+  "scripts": {
+    "cli": "bun run src/main.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@effect/platform-bun": "4.0.0-beta.98",
+    "@mealops/domain": "workspace:*",
+    "@mealops/services": "workspace:*",
+    "effect": "4.0.0-beta.98"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.3.14",
+    "typescript": "^5.9.0"
+  }
+}

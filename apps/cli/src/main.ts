@@ -1,0 +1,349 @@
+#!/usr/bin/env bun
+/**
+ * mealops — command-line client for the MealOps RPC server.
+ *
+ * Speaks the same wire contract as the web containers and the planning agent
+ * (`MealOpsRpcs` from @mealops/services/rpc, ndjson over POST /rpc). Complex
+ * payloads (recipes, plans, stock) arrive as JSON via --json or --file and
+ * are decoded through the domain schemas before hitting the wire, so invalid
+ * shapes fail locally with a schema error, not on the server.
+ *
+ *   mealops recipe list
+ *   mealops plan draft --file week.json
+ *   mealops cook p-2026-07-19 m-w2-3 2026-07-20
+ */
+import { BunRuntime, BunServices } from "@effect/platform-bun"
+import { Console, Effect, Layer, Option, Schema } from "effect"
+import { FetchHttpClient } from "effect/unstable/http"
+import { RpcClient, RpcClientError, RpcSerialization } from "effect/unstable/rpc"
+import { Argument, Command, Flag } from "effect/unstable/cli"
+import { MealOpsRpcs } from "@mealops/services/rpc"
+import {
+  Household,
+  Ingredient,
+  Recipe,
+  StockHolding,
+  Vendor,
+  WeekPlan
+} from "@mealops/domain/entities"
+import {
+  makeDateISO,
+  makeDateTimeMinute,
+  makeKcal,
+  makeMealId,
+  makeNoteId,
+  makeOrderId,
+  makePlanId,
+  makeProteinGrams,
+  makeStockItemId,
+  makeTaskId,
+  makeVendorId
+} from "@mealops/domain/primitives"
+
+type MealOpsClient = RpcClient.FromGroup<typeof MealOpsRpcs, RpcClientError.RpcClientError>
+
+// ---------- root ----------
+const root = Command.make("mealops").pipe(
+  Command.withSharedFlags({
+    url: Flag.string("url").pipe(
+      Flag.withDescription("MealOps server base URL"),
+      Flag.withDefault(process.env.MEALOPS_URL ?? "http://localhost:8484")
+    )
+  }),
+  Command.withDescription("Talk to a MealOps server over its RPC API")
+)
+
+const withRpc = <A, E>(f: (client: MealOpsClient) => Effect.Effect<A, E>) =>
+  Effect.gen(function* () {
+    const { url } = yield* root
+    const protocol = RpcClient.layerProtocolHttp({ url: `${url}/rpc` }).pipe(
+      Layer.provide(FetchHttpClient.layer),
+      Layer.provide(RpcSerialization.layerNdjson)
+    )
+    return yield* Effect.gen(function* () {
+      const client = yield* RpcClient.make(MealOpsRpcs)
+      return yield* f(client)
+    }).pipe(Effect.scoped, Effect.provide(protocol))
+  })
+
+const show = (value: unknown) => Console.log(JSON.stringify(value, null, 2))
+
+// ---------- JSON payload plumbing ----------
+const jsonFlag = Flag.string("json").pipe(
+  Flag.withDescription("Inline JSON payload"),
+  Flag.optional
+)
+const fileFlag = Flag.fileText("file").pipe(
+  Flag.withDescription("Path to a JSON payload file"),
+  Flag.optional
+)
+
+const decodePayload = <S extends Schema.ConstraintDecoder<unknown>>(
+  schema: S,
+  json: Option.Option<string>,
+  file: Option.Option<string>
+): Effect.Effect<S["Type"], Error> =>
+  Effect.try({
+    try: () => {
+      const raw = Option.getOrUndefined(json) ?? Option.getOrUndefined(file)
+      if (raw === undefined) throw new Error("provide the payload with --json or --file")
+      return Schema.decodeUnknownSync(schema)(JSON.parse(raw)) as S["Type"]
+    },
+    catch: (e) => new Error(`payload rejected: ${e instanceof Error ? e.message : String(e)}`)
+  })
+
+/** list-style command with no inputs beyond the shared --url */
+const listCommand = <A, E>(
+  name: string,
+  description: string,
+  f: (client: MealOpsClient) => Effect.Effect<A, E>
+) =>
+  Command.make(name, {}, () => withRpc(f).pipe(Effect.flatMap(show))).pipe(
+    Command.withDescription(description)
+  )
+
+/** save-style command taking a schema-checked JSON payload */
+const saveCommand = <S extends Schema.ConstraintDecoder<unknown>, A, E>(
+  name: string,
+  description: string,
+  schema: S,
+  f: (client: MealOpsClient, value: S["Type"]) => Effect.Effect<A, E>
+) =>
+  Command.make(name, { json: jsonFlag, file: fileFlag }, ({ json, file }) =>
+    decodePayload(schema, json, file).pipe(
+      Effect.flatMap((value) => withRpc((c) => f(c, value))),
+      Effect.flatMap(show)
+    )
+  ).pipe(Command.withDescription(description))
+
+// ---------- guidance ----------
+const guidanceShow = listCommand("show", "Read targets + free-text guidance", (c) => c.guidanceRead())
+const guidanceSet = Command.make(
+  "set",
+  {
+    calories: Flag.integer("calories").pipe(Flag.withDescription("Daily kcal target"), Flag.optional),
+    protein: Flag.integer("protein").pipe(Flag.withDescription("Daily protein grams target"), Flag.optional),
+    text: Flag.string("text").pipe(Flag.withDescription("Replace the free-text guidance"), Flag.optional)
+  },
+  ({ calories, protein, text }) =>
+    withRpc((c) =>
+      Effect.gen(function* () {
+        const current = yield* c.guidanceRead()
+        return yield* c.guidanceUpdate({
+          value: {
+            calorieTarget: Option.match(calories, { onNone: () => current.calorieTarget, onSome: makeKcal }),
+            proteinTarget: Option.match(protein, { onNone: () => current.proteinTarget, onSome: makeProteinGrams }),
+            guidance: Option.getOrElse(text, () => current.guidance)
+          }
+        })
+      })
+    ).pipe(Effect.flatMap(show))
+).pipe(Command.withDescription("Update targets/guidance (unset fields keep their value)"))
+const guidance = Command.make("guidance").pipe(
+  Command.withDescription("The agent's memory: targets and preferences"),
+  Command.withSubcommands([guidanceShow, guidanceSet])
+)
+
+// ---------- catalog ----------
+const recipe = Command.make("recipe").pipe(
+  Command.withDescription("Recipe catalog"),
+  Command.withSubcommands([
+    listCommand("list", "All recipes", (c) => c.recipesAll()),
+    saveCommand("save", "Create/update a recipe (Recipe JSON)", Recipe, (c, r) => c.recipeSave({ recipe: r }))
+  ])
+)
+
+const ingredient = Command.make("ingredient").pipe(
+  Command.withDescription("Ingredient catalog"),
+  Command.withSubcommands([
+    listCommand("list", "All ingredients", (c) => c.ingredientsAll()),
+    saveCommand("save", "Create/update an ingredient (Ingredient JSON)", Ingredient, (c, i) =>
+      c.ingredientSave({ ingredient: i })
+    )
+  ])
+)
+
+const vendor = Command.make("vendor").pipe(
+  Command.withDescription("How this household gets food"),
+  Command.withSubcommands([
+    listCommand("list", "All vendors", (c) => c.vendorsAll()),
+    saveCommand("save", "Create/update a vendor (Vendor JSON)", Vendor, (c, v) => c.vendorSave({ vendor: v })),
+    Command.make("remove", { id: Argument.string("id") }, ({ id }) =>
+      withRpc((c) => c.vendorRemove({ id: makeVendorId(id) })).pipe(
+        Effect.flatMap(() => Console.log(`vendor ${id} removed`))
+      )
+    ).pipe(Command.withDescription("Remove a vendor"))
+  ])
+)
+
+// ---------- pantry ----------
+const pantry = Command.make("pantry").pipe(
+  Command.withDescription("What's physically in the kitchen"),
+  Command.withSubcommands([
+    listCommand("list", "Every stock holding (raw + leftovers)", (c) => c.pantryAll()),
+    Command.make("forecast", { date: Argument.string("date") }, ({ date }) =>
+      withRpc((c) => c.pantryForecast({ date: makeDateISO(date) })).pipe(Effect.flatMap(show))
+    ).pipe(Command.withDescription("Depletion forecast as of a date (YYYY-MM-DD)")),
+    saveCommand("arrived", "Record stock arriving (StockHolding JSON)", StockHolding, (c, item) =>
+      c.pantryArrived({ item })
+    ),
+    Command.make(
+      "transform",
+      { source: Flag.string("source").pipe(Flag.withDescription("Stock item id to consume")), json: jsonFlag, file: fileFlag },
+      ({ source, json, file }) =>
+        decodePayload(Schema.Array(StockHolding), json, file).pipe(
+          Effect.flatMap((products) =>
+            withRpc((c) => c.pantryTransform({ sourceId: makeStockItemId(source), products }))
+          ),
+          Effect.flatMap(show)
+        )
+    ).pipe(Command.withDescription("Turn one stock item into others (butchering, portioning)")),
+    Command.make("take-leftover", { id: Argument.string("id") }, ({ id }) =>
+      withRpc((c) => c.pantryTakeLeftover({ id: makeStockItemId(id) })).pipe(Effect.flatMap(show))
+    ).pipe(Command.withDescription("Consume one leftover portion"))
+  ])
+)
+
+// ---------- planning ----------
+const plan = Command.make("plan").pipe(
+  Command.withDescription("Week plans: meals, prep tasks, orders"),
+  Command.withSubcommands([
+    listCommand("list", "All plans", (c) => c.planAll()),
+    Command.make("show", { date: Argument.string("date") }, ({ date }) =>
+      withRpc((c) => c.planFor({ date: makeDateISO(date) })).pipe(Effect.flatMap(show))
+    ).pipe(Command.withDescription("The plan covering a date (YYYY-MM-DD)")),
+    saveCommand("draft", "Draft a week (WeekPlan JSON)", WeekPlan, (c, p) => c.planDraft({ plan: p })),
+    Command.make("activate", { id: Argument.string("planId") }, ({ id }) =>
+      withRpc((c) => c.planActivate({ planId: makePlanId(id) })).pipe(Effect.flatMap(show))
+    ).pipe(Command.withDescription("Activate a drafted plan")),
+    Command.make(
+      "propose-orders",
+      { id: Argument.string("planId"), today: Flag.string("today").pipe(Flag.withDescription("YYYY-MM-DD")) },
+      ({ id, today }) =>
+        withRpc((c) => c.ordersPropose({ planId: makePlanId(id), today: makeDateISO(today) })).pipe(
+          Effect.flatMap(show)
+        )
+    ).pipe(Command.withDescription("Derive vendor orders: plan needs net of pantry"))
+  ])
+)
+
+// ---------- kitchen ----------
+const cook = Command.make(
+  "cook",
+  { plan: Argument.string("planId"), meal: Argument.string("mealId"), date: Argument.string("date") },
+  ({ plan: planId, meal, date }) =>
+    withRpc((c) =>
+      c.kitchenCook({ planId: makePlanId(planId), mealId: makeMealId(meal), date: makeDateISO(date) })
+    ).pipe(Effect.flatMap(show))
+).pipe(Command.withDescription("Mark a meal cooked (pantry math + leftovers happen server-side)"))
+
+const taskDone = Command.make(
+  "task-done",
+  { plan: Argument.string("planId"), task: Argument.string("taskId") },
+  ({ plan: planId, task }) =>
+    withRpc((c) => c.kitchenCompleteTask({ planId: makePlanId(planId), taskId: makeTaskId(task) })).pipe(
+      Effect.flatMap(show)
+    )
+).pipe(Command.withDescription("Complete a prep task"))
+
+// ---------- procurement ----------
+const order = Command.make("order").pipe(
+  Command.withDescription("Vendor order lifecycle"),
+  Command.withSubcommands([
+    Command.make(
+      "placed",
+      {
+        plan: Argument.string("planId"),
+        order: Argument.string("orderId"),
+        eta: Flag.string("eta").pipe(Flag.withDescription("Expected arrival YYYY-MM-DD"), Flag.optional)
+      },
+      ({ plan: planId, order: orderId, eta }) =>
+        withRpc((c) =>
+          c.orderPlaced({
+            planId: makePlanId(planId),
+            orderId: makeOrderId(orderId),
+            ...Option.match(eta, { onNone: () => ({}), onSome: (d) => ({ eta: makeDateISO(d) }) })
+          })
+        ).pipe(Effect.flatMap(show))
+    ).pipe(Command.withDescription("Mark a proposed order as placed")),
+    Command.make(
+      "arrived",
+      { plan: Argument.string("planId"), order: Argument.string("orderId"), date: Argument.string("date") },
+      ({ plan: planId, order: orderId, date }) =>
+        withRpc((c) =>
+          c.orderArrived({ planId: makePlanId(planId), orderId: makeOrderId(orderId), date: makeDateISO(date) })
+        ).pipe(Effect.flatMap(show))
+    ).pipe(Command.withDescription("Record an order arriving (stocks the pantry)"))
+  ])
+)
+
+// ---------- journal ----------
+const pad = (n: number) => String(n).padStart(2, "0")
+const nowMinute = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+const journal = Command.make("journal").pipe(
+  Command.withDescription("The shared notebook between Shane and the agent"),
+  Command.withSubcommands([
+    listCommand("list", "Full timeline", (c) => c.journalTimeline()),
+    Command.make(
+      "log",
+      {
+        text: Argument.string("text"),
+        author: Flag.choice("author", ["user", "agent"]).pipe(Flag.withDefault("agent")),
+        tags: Flag.string("tag").pipe(Flag.optional)
+      },
+      ({ text, author, tags }) =>
+        withRpc((c) =>
+          c.journalLog({
+            note: {
+              id: makeNoteId(`n-${crypto.randomUUID().slice(0, 8)}`),
+              at: makeDateTimeMinute(nowMinute()),
+              author,
+              text,
+              tags: Option.match(tags, { onNone: () => [], onSome: (t) => t.split(",") })
+            }
+          })
+        ).pipe(Effect.flatMap(show))
+    ).pipe(Command.withDescription("Append a note (id/timestamp generated; --tag a,b)"))
+  ])
+)
+
+// ---------- household / appearance / guidance roots ----------
+const household = Command.make("household").pipe(
+  Command.withDescription("Who eats here"),
+  Command.withSubcommands([
+    listCommand("show", "The household", (c) => c.householdRead()),
+    saveCommand("save", "Create/update the household (Household JSON)", Household, (c, h) =>
+      c.householdSave({ household: h })
+    )
+  ])
+)
+
+const appearance = listCommand("appearance", "Current palette + color scheme", (c) => c.appearanceRead())
+
+// ---------- assemble & run ----------
+const cli = root.pipe(
+  Command.withSubcommands([
+    guidance,
+    plan,
+    pantry,
+    cook,
+    taskDone,
+    order,
+    recipe,
+    ingredient,
+    vendor,
+    journal,
+    household,
+    appearance
+  ])
+)
+
+cli.pipe(
+  Command.run({ version: "0.1.0" }),
+  Effect.provide(BunServices.layer),
+  BunRuntime.runMain
+)

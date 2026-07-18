@@ -8,3 +8,6 @@ dist/
 storybook-static/
 test-results/
 playwright-report/
+
+# vendored reference checkout (cloned, not committed)
+docs/effect-smol/
