@@ -1,6 +1,6 @@
 ---
 id: mea-nnbh
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-07-18T03:11:39Z
