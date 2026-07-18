@@ -1,13 +1,7 @@
 import { Grid, Modal, Stack, Title } from "@mantine/core"
-import { useCallback, useEffect, useState } from "react"
-import type {
-  Household,
-  Ingredient,
-  JournalNote,
-  PlanningGuidance,
-  Recipe,
-  WeekPlan
-} from "@mealops/domain/entities"
+import { useAtomRefresh, useAtomValue } from "@effect/atom-react"
+import { useState } from "react"
+import type { Recipe } from "@mealops/domain/entities"
 import { makeNoteId } from "@mealops/domain/primitives"
 import {
   Calendar,
@@ -21,24 +15,25 @@ import {
   ShoppingList,
   type CalendarZoom
 } from "@mealops/ui"
-import { quantityLabel, relevantPlan, today } from "../lib.ts"
+import {
+  guidanceAtom,
+  householdAtom,
+  ingredientsAtom,
+  journalAtom,
+  planAtom,
+  recipesAtom,
+  valueOr,
+  valueOrNull
+} from "../atoms/queries.ts"
+import { quantityLabel, today } from "../lib.ts"
 import { rpc } from "../rpc.ts"
 
 // ---------- Calendar ----------
 export function CalendarContainer({ onSelectDay }: { onSelectDay: (date: string) => void }) {
-  const [plan, setPlan] = useState<WeekPlan | null>(null)
-  const [recipes, setRecipes] = useState<ReadonlyArray<Recipe>>([])
+  const plan = valueOrNull(useAtomValue(planAtom))
+  const recipes = valueOr(useAtomValue(recipesAtom), [])
   const [zoom, setZoom] = useState<CalendarZoom>("week")
   const date = today()
-
-  useEffect(() => {
-    relevantPlan(
-      (d) => rpc((c) => c.planFor({ date: d })),
-      () => rpc((c) => c.planAll()),
-      date
-    ).then(setPlan)
-    rpc((c) => c.recipesAll()).then(setRecipes)
-  }, [date])
 
   if (!plan) return <EmptyState title="No plan for this week" hint="Talk to your planning agent." />
 
@@ -82,12 +77,8 @@ export function CalendarContainer({ onSelectDay }: { onSelectDay: (date: string)
 
 // ---------- Recipes ----------
 export function RecipesContainer() {
-  const [recipes, setRecipes] = useState<ReadonlyArray<Recipe>>([])
+  const recipes = valueOr(useAtomValue(recipesAtom), [])
   const [open, setOpen] = useState<Recipe | null>(null)
-
-  useEffect(() => {
-    rpc((c) => c.recipesAll()).then(setRecipes)
-  }, [])
 
   if (recipes.length === 0) {
     return <EmptyState icon="📖" title="No recipes yet" hint="The agent adds recipes as it plans weeks." />
@@ -150,18 +141,10 @@ export function RecipeViewer({ recipe }: { recipe: Recipe }) {
 
 // ---------- Orders ----------
 export function OrdersContainer() {
-  const [plan, setPlan] = useState<WeekPlan | null>(null)
-  const [ingredients, setIngredients] = useState<ReadonlyArray<Ingredient>>([])
+  const plan = valueOrNull(useAtomValue(planAtom))
+  const ingredients = valueOr(useAtomValue(ingredientsAtom), [])
+  const load = useAtomRefresh(planAtom)
   const date = today()
-  const load = useCallback(() => {
-    relevantPlan(
-      (d) => rpc((c) => c.planFor({ date: d })),
-      () => rpc((c) => c.planAll()),
-      date
-    ).then(setPlan)
-    rpc((c) => c.ingredientsAll()).then(setIngredients)
-  }, [date])
-  useEffect(load, [load])
   const ingredientName = (id: string) => ingredients.find((i) => (i.id as string) === id)?.name ?? id
 
   if (!plan) return <EmptyState icon="🛒" title="No active plan" />
@@ -194,11 +177,8 @@ export function OrdersContainer() {
 
 // ---------- Journal ----------
 export function JournalContainer() {
-  const [notes, setNotes] = useState<ReadonlyArray<JournalNote>>([])
-  const load = useCallback(() => {
-    rpc((c) => c.journalTimeline()).then(setNotes)
-  }, [])
-  useEffect(load, [load])
+  const notes = valueOr(useAtomValue(journalAtom), [])
+  const load = useAtomRefresh(journalAtom)
 
   return (
     <Stack maw={720}>
@@ -233,13 +213,10 @@ export function JournalContainer() {
 
 // ---------- Settings ----------
 export function SettingsContainer() {
-  const [guidance, setGuidance] = useState<PlanningGuidance | null>(null)
-  const [household, setHousehold] = useState<Household | null>(null)
-
-  useEffect(() => {
-    rpc((c) => c.guidanceRead()).then(setGuidance)
-    rpc((c) => c.householdRead()).then(setHousehold).catch(() => setHousehold(null))
-  }, [])
+  const guidance = valueOrNull(useAtomValue(guidanceAtom))
+  const household = valueOrNull(useAtomValue(householdAtom))
+  const refreshGuidance = useAtomRefresh(guidanceAtom)
+  const refreshHousehold = useAtomRefresh(householdAtom)
 
   return (
     <Stack maw={720}>
@@ -260,7 +237,7 @@ export function SettingsContainer() {
                   guidance: v.guidance
                 }
               })
-            ).then(setGuidance)
+            ).then(refreshGuidance)
           }
         />
       )}
@@ -275,7 +252,7 @@ export function SettingsContainer() {
               c.householdSave({
                 household: { ...household, vendorLeadDays: v.vendorLeadDays as never }
               })
-            ).then(setHousehold)
+            ).then(refreshHousehold)
           }
         />
       )}

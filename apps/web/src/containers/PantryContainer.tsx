@@ -1,6 +1,6 @@
 import { Divider, Stack, Title } from "@mantine/core"
-import { useCallback, useEffect, useState } from "react"
-import type { Ingredient, StockItem } from "@mealops/domain/entities"
+import { useAtomRefresh, useAtomValue } from "@effect/atom-react"
+import { useState } from "react"
 import {
   LeftoverCard,
   PantryTable,
@@ -8,21 +8,15 @@ import {
   type PantryItem,
   type StockLocation
 } from "@mealops/ui"
+import { ingredientsAtom, pantryAtom, valueOr } from "../atoms/queries.ts"
 import { ageDays, leftovers, quantityLabel, today } from "../lib.ts"
 import { rpc } from "../rpc.ts"
 
 export function PantryContainer() {
-  const [stock, setStock] = useState<ReadonlyArray<StockItem>>([])
-  const [ingredients, setIngredients] = useState<ReadonlyArray<Ingredient>>([])
+  const stock = valueOr(useAtomValue(pantryAtom), [])
+  const ingredients = valueOr(useAtomValue(ingredientsAtom), [])
+  const load = useAtomRefresh(pantryAtom)
   const [location, setLocation] = useState<StockLocation>("fridge")
-
-  const load = useCallback(() => {
-    Promise.all([rpc((c) => c.pantryAll()), rpc((c) => c.ingredientsAll())]).then(([s, i]) => {
-      setStock(s)
-      setIngredients(i)
-    })
-  }, [])
-  useEffect(load, [load])
 
   const nameOf = new Map(ingredients.map((i) => [i.id as string, i.name]))
   const parOf = new Map(

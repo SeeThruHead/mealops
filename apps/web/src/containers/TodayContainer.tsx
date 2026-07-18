@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from "react"
-import type { Ingredient, Recipe, WeekPlan } from "@mealops/domain/entities"
-import { ErrorState, TodayView, type KitchenTask } from "@mealops/ui"
+import { useAtomRefresh, useAtomValue } from "@effect/atom-react"
+import * as AsyncResult from "effect/unstable/reactivity/AsyncResult"
 import type { DateISO } from "@mealops/domain/primitives"
+import { ErrorState, TodayView, type KitchenTask } from "@mealops/ui"
+import { ingredientsAtom, planAtom, recipesAtom, valueOr } from "../atoms/queries.ts"
 import { deliveriesToday, ordersDueToday, quantityLabel, today } from "../lib.ts"
 import { rpc } from "../rpc.ts"
 
@@ -13,30 +14,16 @@ export function TodayContainer({
   /** Render the board for a specific date (Day view); defaults to today. */
   date?: DateISO
 }) {
-  const [plan, setPlan] = useState<WeekPlan | null>(null)
-  const [recipes, setRecipes] = useState<ReadonlyArray<Recipe>>([])
-  const [ingredients, setIngredients] = useState<ReadonlyArray<Ingredient>>([])
-  const [failed, setFailed] = useState(false)
+  const planResult = useAtomValue(planAtom)
+  const recipes = valueOr(useAtomValue(recipesAtom), [])
+  const ingredients = valueOr(useAtomValue(ingredientsAtom), [])
+  const refreshPlan = useAtomRefresh(planAtom)
   const date = dateProp ?? today()
 
-  const load = useCallback(() => {
-    Promise.all([
-      rpc((c) => c.planFor({ date })).catch(() => null),
-      rpc((c) => c.recipesAll()),
-      rpc((c) => c.ingredientsAll())
-    ])
-      .then(([p, r, ings]) => {
-        setPlan(p)
-        setRecipes(r)
-        setIngredients(ings)
-        setFailed(false)
-      })
-      .catch(() => setFailed(true))
-  }, [date])
-
-  useEffect(load, [load])
-
-  if (failed) return <ErrorState detail="Could not reach the MealOps server." onRetry={load} />
+  if (AsyncResult.isFailure(planResult)) {
+    return <ErrorState detail="Could not reach the MealOps server." onRetry={refreshPlan} />
+  }
+  const plan = AsyncResult.isSuccess(planResult) ? planResult.value : null
 
   const recipeById = new Map(recipes.map((r) => [r.id as string, r]))
   const meals = (plan?.meals ?? [])
@@ -101,7 +88,7 @@ export function TodayContainer({
       nudges={[]}
       onMealCooked={(mealId) => {
         if (!plan) return
-        rpc((c) => c.kitchenCook({ planId: plan.id, mealId: mealId as never, date })).then(load)
+        rpc((c) => c.kitchenCook({ planId: plan.id, mealId: mealId as never, date })).then(refreshPlan)
       }}
       onOpenRecipe={(mealId) => {
         const meal = plan?.meals.find((m) => (m.id as string) === mealId)
@@ -109,16 +96,16 @@ export function TodayContainer({
       }}
       onTaskToggle={(taskId) => {
         if (!plan) return
-        rpc((c) => c.kitchenCompleteTask({ planId: plan.id, taskId: taskId as never })).then(load)
+        rpc((c) => c.kitchenCompleteTask({ planId: plan.id, taskId: taskId as never })).then(refreshPlan)
       }}
       onThawToggle={() => {}}
       onOrderPlaced={(orderId) => {
         if (!plan) return
-        rpc((c) => c.orderPlaced({ planId: plan.id, orderId: orderId as never })).then(load)
+        rpc((c) => c.orderPlaced({ planId: plan.id, orderId: orderId as never })).then(refreshPlan)
       }}
       onOrderArrived={(orderId) => {
         if (!plan) return
-        rpc((c) => c.orderArrived({ planId: plan.id, orderId: orderId as never })).then(load)
+        rpc((c) => c.orderArrived({ planId: plan.id, orderId: orderId as never })).then(refreshPlan)
       }}
     />
   )

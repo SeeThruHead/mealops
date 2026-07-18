@@ -1,5 +1,6 @@
 import { Button, Group, Modal } from "@mantine/core"
-import { useEffect, useState } from "react"
+import { useAtomValue } from "@effect/atom-react"
+import { useState } from "react"
 import type { Recipe } from "@mealops/domain/entities"
 import { makeDateISO, type DateISO } from "@mealops/domain/primitives"
 import { AppFrame } from "@mealops/ui"
@@ -13,23 +14,18 @@ import {
 } from "./containers/OtherContainers.tsx"
 import { PantryContainer } from "./containers/PantryContainer.tsx"
 import { TodayContainer } from "./containers/TodayContainer.tsx"
-import { rpc, whoAmI } from "./rpc.ts"
+import { meAtom, recipesAtom, valueOr, valueOrNull } from "./atoms/queries.ts"
 
 export function App() {
   const [active, setActive] = useState("today")
   const [dayDate, setDayDate] = useState<DateISO | null>(null)
-  const [userName, setUserName] = useState<string | undefined>(undefined)
+  const userName = valueOrNull(useAtomValue(meAtom))?.name
+  const recipes = valueOr(useAtomValue(recipesAtom), [])
   const [openRecipe, setOpenRecipe] = useState<Recipe | null>(null)
 
-  useEffect(() => {
-    whoAmI().then((me) => setUserName(me.name)).catch(() => setUserName(undefined))
-  }, [])
-
   const showRecipe = (recipeId: string) => {
-    rpc((c) => c.recipesAll()).then((all) => {
-      const found = all.find((r) => (r.id as string) === recipeId)
-      if (found) setOpenRecipe(found)
-    })
+    const found = recipes.find((r) => (r.id as string) === recipeId)
+    if (found) setOpenRecipe(found)
   }
 
   return (

@@ -1,6 +1,6 @@
 ---
 id: mea-c0e8
-status: open
+status: closed
 deps: [mea-1xg9]
 links: []
 created: 2026-07-18T03:05:52Z
