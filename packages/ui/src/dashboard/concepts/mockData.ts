@@ -97,7 +97,7 @@ export const mockMonth = {
     24: "Beef & broccoli",
     25: "Braise tacos"
   } as Record<number, string>,
-  cookedThrough: 21,
+  cookedThrough: 17,
   markers: { 19: "butcher", 22: "delivery", 24: "thaw" } as Record<number, string>
 }
 
@@ -119,6 +119,17 @@ export interface MockDayDetail {
 }
 
 export const mockDays: Record<number, MockDayDetail> = {
+  18: {
+    label: "Saturday, July 18",
+    theme: "Week starts tomorrow · freezer improv tonight",
+    meals: [
+      { slot: "Breakfast", title: "Proats", kind: "no-cook", kcal: 420, protein: 42, cooked: true },
+      { slot: "Dinner", title: "Freezer burn-down improv", kind: "cook", kcal: 560, protein: 44, minutes: 25, note: "Two patties + frozen veg + rice. Clears freezer space for the week.", cooked: false },
+      { slot: "Dessert", title: "Creami: cheesecake", kind: "no-cook", kcal: 240, protein: 28, cooked: false }
+    ],
+    tasks: [{ title: "Place Voila order for the week (due today)", done: false }],
+    orders: []
+  },
   22: {
     label: "Wednesday, July 22",
     theme: "Freezer chicken night · Voila arrives",
@@ -243,7 +254,29 @@ export interface StripDay {
 
 export const mockStripDays: ReadonlyArray<StripDay> = [
   {
-    num: 19, label: "Sun 19", kcal: 1790, taskCount: 2, marker: "Butcher chicken", cooked: true,
+    num: 16, label: "Thu 16", kcal: 1740, taskCount: 0, cooked: true,
+    meals: [
+      { slot: "B", title: "Proats", kind: "no-cook" },
+      { slot: "D", title: "Freezer patties + veg", kind: "cook" }
+    ]
+  },
+  {
+    num: 17, label: "Fri 17", kcal: 1780, taskCount: 0, cooked: true,
+    meals: [
+      { slot: "B", title: "Proats", kind: "no-cook" },
+      { slot: "D", title: "Takeout (off plan)", kind: "no-cook" }
+    ]
+  },
+  {
+    num: 18, label: "Sat 18", kcal: 1750, taskCount: 1, marker: "Voila order due", cooked: false,
+    meals: [
+      { slot: "B", title: "Proats", kind: "no-cook" },
+      { slot: "D", title: "Freezer burn-down improv", kind: "cook" },
+      { slot: "Ds", title: "Creami: cheesecake", kind: "no-cook" }
+    ]
+  },
+  {
+    num: 19, label: "Sun 19", kcal: 1790, taskCount: 2, marker: "Butcher chicken", cooked: false,
     meals: [
       { slot: "B", title: "Proats", kind: "no-cook" },
       { slot: "D", title: "Sunday roast chicken", kind: "cook" },
@@ -251,7 +284,7 @@ export const mockStripDays: ReadonlyArray<StripDay> = [
     ]
   },
   {
-    num: 20, label: "Mon 20", kcal: 1810, taskCount: 2, marker: "Stock → braise", cooked: true,
+    num: 20, label: "Mon 20", kcal: 1810, taskCount: 2, marker: "Stock → braise", cooked: false,
     meals: [
       { slot: "B", title: "Proats", kind: "no-cook" },
       { slot: "L", title: "Chicken wrap", kind: "no-cook" },
@@ -260,7 +293,7 @@ export const mockStripDays: ReadonlyArray<StripDay> = [
     ]
   },
   {
-    num: 21, label: "Tue 21", kcal: 1770, taskCount: 2, marker: "Fish walk", cooked: true,
+    num: 21, label: "Tue 21", kcal: 1770, taskCount: 2, marker: "Fish walk", cooked: false,
     meals: [
       { slot: "B", title: "Proats", kind: "no-cook" },
       { slot: "L", title: "Chicken wrap", kind: "no-cook" },

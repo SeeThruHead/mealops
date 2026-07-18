@@ -28,7 +28,7 @@ const vGood = "var(--mantine-color-sage-6)"
 const vWarn = "var(--mantine-color-amber-6)"
 const vBorder = "var(--mantine-color-default-border)"
 
-const TODAY = 22
+const TODAY = 18
 
 const Kicker = ({ children }: { children: string }) => (
   <Text size="xs" fw={700} tt="uppercase" c="dimmed" style={{ letterSpacing: "0.12em" }}>
@@ -48,7 +48,7 @@ const useDash = () => {
   const [day, setDay] = useState(TODAY)
   const [focus, setFocus] = useState<Focus>("calendar")
   const [fullscreen, setFullscreen] = useState(false)
-  const detail: MockDayDetail = mockDays[day] ?? mockDays[22]
+  const detail: MockDayDetail = mockDays[day] ?? mockDays[18]
   return { day, setDay, focus, setFocus, fullscreen, setFullscreen, detail }
 }
 type Dash = ReturnType<typeof useDash>
