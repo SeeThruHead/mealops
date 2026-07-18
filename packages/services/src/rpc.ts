@@ -10,18 +10,18 @@ import {
   Recipe as RecipeSchema,
   StockItem as StockItemSchema,
   WeekPlan as WeekPlanSchema,
-  Vendor
+  Vendor as VendorSchema
 } from "@mealops/domain/entities"
 import {
   DateISO,
-  LeadTimeDays,
   MealId,
   OrderId,
   PlanId,
   StockItemId,
-  TaskId
+  TaskId,
+  VendorId
 } from "@mealops/domain/primitives"
-import { RecipeCatalog, HouseholdService, Journal } from "./catalog.ts"
+import { RecipeCatalog, HouseholdService, Journal, Vendors } from "./catalog.ts"
 import { Guidance } from "./guidance.ts"
 import { Kitchen } from "./kitchen.ts"
 import { Appearance } from "./appearance.ts"
@@ -42,8 +42,6 @@ export class RpcFailure extends Schema.ErrorClass<RpcFailure>("mealops/RpcFailur
 
 const failWith = (error: { _tag: string }) =>
   Effect.fail(new RpcFailure({ reason: error._tag }))
-
-const VendorLeads = Schema.Record(Vendor, LeadTimeDays)
 
 export const MealOpsRpcs = RpcGroup.make(
   // guidance — the agent's memory
@@ -85,7 +83,7 @@ export const MealOpsRpcs = RpcGroup.make(
 
   // procurement
   Rpc.make("ordersPropose", {
-    payload: { planId: PlanId, today: DateISO, leads: VendorLeads },
+    payload: { planId: PlanId, today: DateISO },
     success: WeekPlanSchema,
     error: RpcFailure
   }),
@@ -105,6 +103,9 @@ export const MealOpsRpcs = RpcGroup.make(
   Rpc.make("recipeSave", { payload: { recipe: RecipeSchema }, success: RecipeSchema }),
   Rpc.make("ingredientsAll", { success: Schema.Array(IngredientSchema) }),
   Rpc.make("ingredientSave", { payload: { ingredient: IngredientSchema }, success: IngredientSchema }),
+  Rpc.make("vendorsAll", { success: Schema.Array(VendorSchema) }),
+  Rpc.make("vendorSave", { payload: { vendor: VendorSchema }, success: VendorSchema }),
+  Rpc.make("vendorRemove", { payload: { id: VendorId }, error: RpcFailure }),
 
   // journal
   Rpc.make("journalLog", { payload: { note: JournalNoteSchema }, success: JournalNoteSchema }),
@@ -128,6 +129,7 @@ export const rpcHandlers = MealOpsRpcs.toLayer(
     const kitchen = yield* Kitchen
     const procurement = yield* Procurement
     const catalog = yield* RecipeCatalog
+    const vendorsSvc = yield* Vendors
     const journal = yield* Journal
     const household = yield* HouseholdService
     const appearance = yield* Appearance
@@ -156,8 +158,8 @@ export const rpcHandlers = MealOpsRpcs.toLayer(
       kitchenCompleteTask: ({ planId, taskId }) =>
         kitchen.completeTask(planId, taskId).pipe(Effect.catch(failWith)),
 
-      ordersPropose: ({ planId, today, leads }) =>
-        procurement.proposeOrders(planId, today, leads).pipe(Effect.catch(failWith)),
+      ordersPropose: ({ planId, today }) =>
+        procurement.proposeOrders(planId, today).pipe(Effect.catch(failWith)),
       orderPlaced: ({ planId, orderId, eta }) =>
         procurement.markPlaced(planId, orderId, eta).pipe(Effect.catch(failWith)),
       orderArrived: ({ planId, orderId }) =>
@@ -167,6 +169,9 @@ export const rpcHandlers = MealOpsRpcs.toLayer(
       recipeSave: ({ recipe }) => catalog.saveRecipe(recipe),
       ingredientsAll: () => catalog.ingredients(),
       ingredientSave: ({ ingredient }) => catalog.saveIngredient(ingredient),
+      vendorsAll: () => vendorsSvc.vendors(),
+      vendorSave: ({ vendor }) => vendorsSvc.saveVendor(vendor),
+      vendorRemove: ({ id }) => vendorsSvc.removeVendor(id).pipe(Effect.catch(failWith)),
 
       journalLog: ({ note }) => journal.log(note),
       journalTimeline: () => journal.timeline(),

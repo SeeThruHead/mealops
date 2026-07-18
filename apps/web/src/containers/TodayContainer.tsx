@@ -3,7 +3,7 @@ import * as AsyncResult from "effect/unstable/reactivity/AsyncResult"
 import type { DateISO } from "@mealops/domain/primitives"
 import { ErrorState, LoadingState, TodayView, type KitchenTask } from "@mealops/ui"
 import { ingredientsAtom, planAtom, recipesAtom, valueOr } from "../atoms/queries.ts"
-import { deliveriesToday, ordersDueToday, quantityLabel, today } from "../lib.ts"
+import { deliveriesToday, ordersDueToday, quantityLabel, today, vendorKeyOf } from "../lib.ts"
 import { completeTaskMut, cookMealMut, orderArrivedMut, orderPlacedMut } from "../atoms/mutations.ts"
 
 export function TodayContainer({
@@ -65,7 +65,7 @@ export function TodayContainer({
   const orderCards = plan
     ? [...ordersDueToday(plan, date), ...deliveriesToday(plan, date)].map((o) => ({
         id: o.id as string,
-        vendor: o.vendor,
+        vendor: vendorKeyOf(o.vendor as string),
         status: o.status,
         orderByDate: o.orderBy as string,
         etaDate: o.eta as string | undefined,

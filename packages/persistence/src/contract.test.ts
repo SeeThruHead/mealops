@@ -1,6 +1,6 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
-import type { Household, Ingredient, Quantity, Recipe, StockItem, WeekPlan } from "@mealops/domain/entities"
+import type { Household, Ingredient, Quantity, Recipe, StockItem, Vendor, WeekPlan } from "@mealops/domain/entities"
 import {
   makeDateISO,
   makeEmail,
@@ -17,10 +17,13 @@ import {
   makeRecipeId,
   makeStockItemId,
   makeUserId,
+  makeVendorId,
   makeWeekStart
 } from "@mealops/domain/primitives"
 import {
   HouseholdRepo,
+  VendorRepo,
+  vendorRepoInMemory,
   IngredientRepo,
   JournalRepo,
   PlanRepo,
@@ -81,17 +84,22 @@ const ingredient: Ingredient = {
   name: "Jasmine rice",
   defaultLocation: "pantry",
   category: "grain",
-  preferredVendor: "voila",
+  preferredVendor: makeVendorId("voila"),
   parLevel: grams(3000)
 }
 
 const household: Household = {
   id: makeHouseholdId("h-1"),
-  members: [{ id: makeUserId("u-1"), name: "Shane", email: makeEmail("shane@example.com") }],
-  vendorLeadDays: { voila: makeLeadTimeDays(2), butcher: makeLeadTimeDays(0), fishmonger: makeLeadTimeDays(0), other: makeLeadTimeDays(1) }
+  members: [{ id: makeUserId("u-1"), name: "Shane", email: makeEmail("shane@example.com") }]
 }
 
-type Repos = StockRepo | RecipeRepo | PlanRepo | JournalRepo | IngredientRepo | HouseholdRepo | GuidanceRepo | AppearanceRepo
+const vendor: Vendor = {
+  id: makeVendorId("v-voila"),
+  name: "Voilà",
+  method: { _tag: "Delivery", leadTimeDays: makeLeadTimeDays(2) }
+}
+
+type Repos = StockRepo | RecipeRepo | PlanRepo | JournalRepo | IngredientRepo | HouseholdRepo | GuidanceRepo | AppearanceRepo | VendorRepo
 
 /** The SAME behavioral contract, run against every persistence backend. */
 const contract = (name: string, layer: () => Layer.Layer<Repos>) => {
@@ -158,14 +166,30 @@ const contract = (name: string, layer: () => Layer.Layer<Repos>) => {
           const empty = yield* repo.get().pipe(Effect.flip)
           yield* repo.save(household)
           const loaded = yield* repo.get()
-          yield* repo.save({ ...household, vendorLeadDays: { ...household.vendorLeadDays, voila: makeLeadTimeDays(3) } })
           const updated = yield* repo.get()
           return { empty, loaded, updated }
         })
       )
       expect(result.empty._tag).toBe("NoHousehold")
       expect(result.loaded).toEqual(household)
-      expect(result.updated.vendorLeadDays.voila).toBe(3)
+    })
+
+    it("vendors round-trip with their acquisition method, and removal misses typed", async () => {
+      const result = await run(
+        Effect.gen(function* () {
+          const repo = yield* VendorRepo
+          yield* repo.upsert(vendor)
+          const loaded = yield* repo.get(vendor.id)
+          yield* repo.upsert({ ...vendor, method: { _tag: "WalkUp" } })
+          const switched = yield* repo.get(vendor.id)
+          yield* repo.remove(vendor.id)
+          const miss = yield* repo.get(vendor.id).pipe(Effect.flip)
+          return { loaded, switched, miss }
+        })
+      )
+      expect(result.loaded).toEqual(vendor)
+      expect(result.switched.method._tag).toBe("WalkUp")
+      expect(result.miss._tag).toBe("VendorNotFound")
     })
 
     it("guidance always reads: defaults before any save, then persists updates", async () => {
@@ -233,7 +257,8 @@ contract("in-memory", () =>
     ingredientRepoInMemory(),
     householdRepoInMemory(),
     guidanceRepoInMemory(),
-    appearanceRepoInMemory()
+    appearanceRepoInMemory(),
+    vendorRepoInMemory()
   )
 )
 

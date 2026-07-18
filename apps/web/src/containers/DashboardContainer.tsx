@@ -12,7 +12,7 @@ import {
 } from "@mealops/ui"
 import {
   guidanceAtom,
-  householdAtom,
+  vendorsAtom,
   ingredientsAtom,
   pantryAtom,
   pantryForecastAtom,
@@ -52,7 +52,7 @@ export function DashboardContainer() {
   const stock = valueOr(useAtomValue(pantryAtom), [])
   const forecast = valueOr(useAtomValue(pantryForecastAtom), [])
   const guidance = valueOrNull(useAtomValue(guidanceAtom))
-  const household = valueOrNull(useAtomValue(householdAtom))
+  const vendors = valueOr(useAtomValue(vendorsAtom), [])
   const cook = useAtomSet(cookMealMut)
   const completeTask = useAtomSet(completeTaskMut)
 
@@ -228,12 +228,15 @@ export function DashboardContainer() {
           ? { kcal: guidance.calorieTarget as number, proteinG: guidance.proteinTarget as number }
           : undefined,
         weekBars,
-        vendors: household
-          ? Object.entries(household.vendorLeadDays).map(([name, lead]) => ({
-              name: name.charAt(0).toUpperCase() + name.slice(1),
-              lead: (lead as number) === 0 ? "walk-up" : `${lead} day${(lead as number) > 1 ? "s" : ""}`
-            }))
-          : [],
+        vendors: vendors.map((v) => ({
+          name: v.name,
+          lead:
+            v.method._tag === "Delivery"
+              ? `${v.method.leadTimeDays} day${(v.method.leadTimeDays as number) > 1 ? "s" : ""}`
+              : v.method._tag === "WalkUp"
+                ? "walk-up"
+                : "self-sourced"
+        })),
         guidance: guidance?.guidance || undefined
       }}
       days={days}

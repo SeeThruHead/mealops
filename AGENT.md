@@ -38,7 +38,7 @@ Typed service errors surface as `RpcFailure { reason: "<ErrorTag>" }`.
 4. **Draft the week**: `planDraft` with a full `WeekPlan` — meals referencing recipe ids
    (portions matter: braise at 4 portions = 3 leftovers), prep tasks with `dependsOn` chains
    (butcher → roast → stock → braise), empty `orders` (derived next).
-5. **Derive orders**: `ordersPropose { planId, today, leads }` — leads from `householdRead().vendorLeadDays`.
+5. **Derive orders**: `ordersPropose { planId, today }` — lead times come from each vendor's AcquisitionMethod (`vendorsAll`); manage vendors with `vendorSave`/`vendorRemove`. Vendors are user data: create whatever ways this household gets food (Delivery{leadTimeDays} | WalkUp | SelfSourced).
    This nets needs against the pantry and groups by each ingredient's preferred vendor.
 6. **Activate** once agreed: `planActivate`.
 7. **Log the session**: `journalLog` (author: "agent") with what was decided and why.

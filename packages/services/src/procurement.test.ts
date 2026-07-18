@@ -6,6 +6,7 @@ import {
   makeGrams,
   makeIngredientId,
   makeLeadTimeDays,
+  makeVendorId,
   makeMealId,
   makePlanId,
   makePortionCount,
@@ -18,6 +19,7 @@ import { Pantry, pantryLive } from "./pantry.ts"
 import { Procurement, procurementLive } from "./procurement.ts"
 import {
   ingredientRepoInMemory,
+  vendorRepoInMemory,
   planRepoInMemory,
   recipeRepoInMemory,
   stockRepoInMemory
@@ -25,25 +27,23 @@ import {
 
 const grams = (n: number): Quantity => ({ _tag: "Mass", grams: makeGrams(n) })
 
-const leads: Readonly<Record<Vendor, LeadTimeDays>> = {
-  voila: makeLeadTimeDays(2),
-  butcher: makeLeadTimeDays(0),
-  fishmonger: makeLeadTimeDays(0),
-  other: makeLeadTimeDays(1)
-}
+const vendors: ReadonlyArray<Vendor> = [
+  { id: makeVendorId("voila"), name: "Voilà", method: { _tag: "Delivery", leadTimeDays: makeLeadTimeDays(2) } },
+  { id: makeVendorId("fishmonger"), name: "Fishmonger", method: { _tag: "WalkUp" } }
+]
 
 const ingredients: ReadonlyArray<Ingredient> = [
   {
     id: makeIngredientId("i-rice"),
     name: "Jasmine rice",
     defaultLocation: "pantry",
-    preferredVendor: "voila"
+    preferredVendor: makeVendorId("voila")
   },
   {
     id: makeIngredientId("i-salmon"),
     name: "Salmon fillet",
     defaultLocation: "fridge",
-    preferredVendor: "fishmonger"
+    preferredVendor: makeVendorId("fishmonger")
   }
 ]
 
@@ -92,6 +92,7 @@ const plan: WeekPlan = {
 const layer = Layer.mergeAll(procurementLive, pantryLive).pipe(
   Layer.provide(
     Layer.mergeAll(
+      vendorRepoInMemory(vendors),
       stockRepoInMemory(stock),
       planRepoInMemory([plan]),
       recipeRepoInMemory([salmonRice]),
@@ -108,7 +109,7 @@ describe("Procurement", () => {
     const updated = await run(
       Effect.gen(function* () {
         const proc = yield* Procurement
-        return yield* proc.proposeOrders(plan.id, makeDateISO("2026-07-19"), leads)
+        return yield* proc.proposeOrders(plan.id, makeDateISO("2026-07-19"))
       })
     )
     expect(updated.orders).toHaveLength(2)
@@ -127,7 +128,7 @@ describe("Procurement", () => {
       Effect.gen(function* () {
         const proc = yield* Procurement
         const pantrySvc = yield* Pantry
-        const withOrders = yield* proc.proposeOrders(plan.id, makeDateISO("2026-07-19"), leads)
+        const withOrders = yield* proc.proposeOrders(plan.id, makeDateISO("2026-07-19"))
         const fish = withOrders.orders.find((o) => o.vendor === "fishmonger")!
         yield* proc.markPlaced(plan.id, fish.id)
         yield* proc.recordArrival(plan.id, fish.id)
@@ -145,11 +146,11 @@ describe("Procurement", () => {
     const slipped = await run(
       Effect.gen(function* () {
         const proc = yield* Procurement
-        const withOrders = yield* proc.proposeOrders(plan.id, makeDateISO("2026-07-19"), leads)
+        const withOrders = yield* proc.proposeOrders(plan.id, makeDateISO("2026-07-19"))
         const voila = withOrders.orders.find((o) => o.vendor === "voila")!
         // ordered by the 20th, 2-day lead → needed by the 22nd; ETA of the 24th slips
         yield* proc.markPlaced(plan.id, voila.id, makeDateISO("2026-07-24"))
-        return yield* proc.slippedOrders(plan.id, leads)
+        return yield* proc.slippedOrders(plan.id)
       })
     )
     expect(slipped).toHaveLength(1)

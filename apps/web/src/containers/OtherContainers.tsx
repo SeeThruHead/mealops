@@ -28,7 +28,7 @@ import {
   valueOr,
   valueOrNull
 } from "../atoms/queries.ts"
-import { quantityLabel, today } from "../lib.ts"
+import { quantityLabel, today, vendorKeyOf } from "../lib.ts"
 import { Query } from "./Query.tsx"
 import { appearanceSaveMut, guidanceUpdateMut, householdSaveMut, journalLogMut, orderArrivedMut, orderPlacedMut } from "../atoms/mutations.ts"
 
@@ -195,7 +195,7 @@ function OrdersView({ plan }: { plan: import("@mealops/domain/entities").WeekPla
       <OrdersBoard
         orders={plan.orders.map((o) => ({
           id: o.id as string,
-          vendor: o.vendor,
+          vendor: vendorKeyOf(o.vendor as string),
           status: o.status,
           orderByDate: o.orderBy as string,
           etaDate: o.eta as string | undefined,
@@ -307,19 +307,6 @@ function SettingsView({ guidance }: { guidance: import("@mealops/domain/entities
                 proteinTarget: v.proteinTargetG as never,
                 guidance: v.guidance
               }
-            })
-          }
-        />
-      )}
-      {household && (
-        <HouseholdSettingsForm
-          value={{
-            memberCount: household.members.length,
-            vendorLeadDays: household.vendorLeadDays as never
-          }}
-          onSave={(v) =>
-            saveHousehold({
-              household: { ...household, vendorLeadDays: v.vendorLeadDays as never }
             })
           }
         />

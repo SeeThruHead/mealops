@@ -27,6 +27,7 @@ import {
   makeProteinGrams,
   makeRecipeId,
   makeStockItemId,
+  makeVendorId,
   makeTaskId,
   makeUserId,
   makeEmail,
@@ -44,9 +45,9 @@ const ing = (
   name: string,
   defaultLocation: "fridge" | "freezer" | "pantry",
   category: "produce" | "protein" | "dairy" | "grain" | "sauce" | "spice" | "frozen" | "staple" | "other",
-  preferredVendor: "voila" | "butcher" | "fishmonger" | "other",
+  preferredVendor: string,
   parLevel?: Quantity
-) => ({ id: makeIngredientId(id), name, defaultLocation, category, preferredVendor, ...(parLevel ? { parLevel } : {}) })
+) => ({ id: makeIngredientId(id), name, defaultLocation, category, preferredVendor: makeVendorId(preferredVendor), ...(parLevel ? { parLevel } : {}) })
 
 const INGREDIENTS = [
   // proteins
@@ -302,15 +303,17 @@ const program = Effect.gen(function* () {
   yield* client.householdSave({
     household: {
       id: makeHouseholdId("h-keulen"),
-      members: [{ id: makeUserId("u-shane"), name: "Shane", email: makeEmail("shane.keulen@gmail.com") }],
-      vendorLeadDays: {
-        voila: makeLeadTimeDays(2),
-        butcher: makeLeadTimeDays(0),
-        fishmonger: makeLeadTimeDays(0),
-        other: makeLeadTimeDays(1)
-      }
+      members: [{ id: makeUserId("u-shane"), name: "Shane", email: makeEmail("shane.keulen@gmail.com") }]
     }
   })
+
+  // vendors are user data: this household's ways of getting food
+  const VENDORS = [
+    { id: makeVendorId("voila"), name: "Voilà", method: { _tag: "Delivery", leadTimeDays: makeLeadTimeDays(2) } as const },
+    { id: makeVendorId("butcher"), name: "Butcher", method: { _tag: "WalkUp" } as const },
+    { id: makeVendorId("fishmonger"), name: "Fishmonger", method: { _tag: "WalkUp" } as const }
+  ]
+  for (const v of VENDORS) yield* client.vendorSave({ vendor: v })
 
   for (const i of INGREDIENTS) yield* client.ingredientSave({ ingredient: i })
   for (const s of BOOTSTRAP_STOCK) yield* client.pantryArrived({ item: s })
@@ -330,13 +333,7 @@ const program = Effect.gen(function* () {
 
   const withOrders = yield* client.ordersPropose({
     planId: draft.id,
-    today: makeDateISO(W),
-    leads: {
-      voila: makeLeadTimeDays(2),
-      butcher: makeLeadTimeDays(0),
-      fishmonger: makeLeadTimeDays(0),
-      other: makeLeadTimeDays(1)
-    }
+    today: makeDateISO(W)
   })
 
   const active = yield* client.planActivate({ planId: draft.id })

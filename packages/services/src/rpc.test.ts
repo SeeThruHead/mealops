@@ -10,6 +10,7 @@ import {
   makePlanId,
   makeProteinGrams,
   makeStockItemId,
+  makeVendorId,
   makeWeekStart
 } from "@mealops/domain/primitives"
 import { MealOpsRpcs, rpcHandlers } from "./rpc.ts"
@@ -20,9 +21,10 @@ import { forecastLive } from "./forecast.ts"
 import { appearanceLive, appearanceRepoInMemory } from "./appearance.ts"
 import { kitchenLive } from "./kitchen.ts"
 import { procurementLive } from "./procurement.ts"
-import { recipeCatalogLive, journalLive, householdLive } from "./catalog.ts"
+import { recipeCatalogLive, journalLive, householdLive, vendorsLive } from "./catalog.ts"
 import {
   householdRepoInMemory,
+  vendorRepoInMemory,
   ingredientRepoInMemory,
   journalRepoInMemory,
   planRepoInMemory,
@@ -51,6 +53,7 @@ const testLayer = rpcHandlers.pipe(
       kitchenLive,
       procurementLive,
       recipeCatalogLive,
+      vendorsLive,
       journalLive,
       householdLive
     )
@@ -68,12 +71,13 @@ const testLayer = rpcHandlers.pipe(
           name: "Jasmine rice",
           defaultLocation: "pantry",
           category: "grain",
-          preferredVendor: "voila",
+          preferredVendor: makeVendorId("voila"),
           parLevel: { _tag: "Mass", grams: makeGrams(3000) }
         }
       ]),
       journalRepoInMemory(),
-      householdRepoInMemory()
+      householdRepoInMemory(),
+      vendorRepoInMemory()
     )
   )
 )

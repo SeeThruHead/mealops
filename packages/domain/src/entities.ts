@@ -19,6 +19,7 @@ import {
   StockItemId,
   TaskId,
   UserId,
+  VendorId,
   WeekStart
 } from "./primitives.ts"
 
@@ -26,7 +27,24 @@ import {
 export const StockLocation = Schema.Literals(["fridge", "freezer", "pantry"])
 export type StockLocation = typeof StockLocation.Type
 
-export const Vendor = Schema.Literals(["voila", "butcher", "fishmonger", "other"])
+/**
+ * How food actually gets into the house. Everyone needs at least one way;
+ * the union says which kind. Lead time exists ONLY on the Delivery arm —
+ * a walk-up with a lead time is unrepresentable.
+ */
+export const AcquisitionMethod = Schema.Union([
+  Schema.TaggedStruct("Delivery", { leadTimeDays: LeadTimeDays }),
+  Schema.TaggedStruct("WalkUp", {}),
+  Schema.TaggedStruct("SelfSourced", { note: Schema.optionalKey(Schema.String) })
+])
+export type AcquisitionMethod = typeof AcquisitionMethod.Type
+
+/** A vendor is USER DATA, not vocabulary: each household defines its own. */
+export const Vendor = Schema.Struct({
+  id: VendorId,
+  name: Schema.String.check(Schema.isNonEmpty()),
+  method: AcquisitionMethod
+})
 export type Vendor = typeof Vendor.Type
 
 export const MealSlot = Schema.Literals(["breakfast", "lunch", "dinner", "dessert", "snack"])
@@ -53,8 +71,7 @@ export type Member = typeof Member.Type
 
 export const Household = Schema.Struct({
   id: HouseholdId,
-  members: Schema.Array(Member),
-  vendorLeadDays: Schema.Record(Vendor, LeadTimeDays)
+  members: Schema.Array(Member)
 })
 export type Household = typeof Household.Type
 
@@ -112,8 +129,8 @@ export const Ingredient = Schema.Struct({
   defaultLocation: StockLocation,
   /** Shopping/browsing category; absent means uncategorized. */
   category: Schema.optionalKey(IngredientCategory),
-  /** Where this ingredient is normally bought. */
-  preferredVendor: Vendor,
+  /** Where this ingredient is normally bought; absent = ambient/anywhere. */
+  preferredVendor: Schema.optionalKey(VendorId),
   /** Par level for staples; absent for non-staples. */
   parLevel: Schema.optionalKey(Quantity)
 })
@@ -209,7 +226,7 @@ export type OrderStatus = typeof OrderStatus.Type
 
 export const VendorOrder = Schema.Struct({
   id: OrderId,
-  vendor: Vendor,
+  vendor: VendorId,
   status: OrderStatus,
   orderBy: DateISO,
   eta: Schema.optionalKey(DateISO),

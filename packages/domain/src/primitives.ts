@@ -39,6 +39,9 @@ export type MealId = typeof MealId.Type
 export const OrderId = Schema.String.check(Schema.isNonEmpty()).pipe(Schema.brand("OrderId"))
 export type OrderId = typeof OrderId.Type
 
+export const VendorId = Schema.String.check(Schema.isNonEmpty()).pipe(Schema.brand("VendorId"))
+export type VendorId = typeof VendorId.Type
+
 export const TaskId = Schema.String.check(Schema.isNonEmpty()).pipe(Schema.brand("TaskId"))
 export type TaskId = typeof TaskId.Type
 
@@ -129,6 +132,7 @@ export const makeStockItemId = Schema.decodeUnknownSync(StockItemId)
 export const makePlanId = Schema.decodeUnknownSync(PlanId)
 export const makeMealId = Schema.decodeUnknownSync(MealId)
 export const makeOrderId = Schema.decodeUnknownSync(OrderId)
+export const makeVendorId = Schema.decodeUnknownSync(VendorId)
 export const makeTaskId = Schema.decodeUnknownSync(TaskId)
 export const makeNoteId = Schema.decodeUnknownSync(NoteId)
 export const makeGrams = Schema.decodeUnknownSync(Grams)

@@ -15,7 +15,8 @@ import {
   procurementLive,
   recipeCatalogLive,
   journalLive,
-  householdLive
+  householdLive,
+  vendorsLive
 } from "@mealops/services"
 import { guidanceLive } from "@mealops/services/guidance"
 
@@ -33,6 +34,7 @@ const services = Layer.mergeAll(
   recipeCatalogLive,
   journalLive,
   householdLive,
+  vendorsLive,
   guidanceLive
 )
 

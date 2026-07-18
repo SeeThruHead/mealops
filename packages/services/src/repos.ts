@@ -173,6 +173,52 @@ export const ingredientRepoInMemory = (
     })
   )
 
+// ---------- vendors ----------
+
+import type { Vendor } from "@mealops/domain/entities"
+import type { VendorId } from "@mealops/domain/primitives"
+
+export class VendorNotFound extends Data.TaggedError("VendorNotFound")<{
+  readonly id: VendorId
+}> {}
+
+export interface VendorRepoApi {
+  readonly all: () => Effect.Effect<ReadonlyArray<Vendor>>
+  readonly get: (id: VendorId) => Effect.Effect<Vendor, VendorNotFound>
+  readonly upsert: (vendor: Vendor) => Effect.Effect<Vendor>
+  readonly remove: (id: VendorId) => Effect.Effect<void>
+}
+
+export class VendorRepo extends Context.Service<VendorRepo, VendorRepoApi>()(
+  "mealops/VendorRepo"
+) {}
+
+export const vendorRepoInMemory = (
+  initial: ReadonlyArray<Vendor> = []
+): Layer.Layer<VendorRepo> =>
+  Layer.effect(VendorRepo)(
+    Effect.sync(() => {
+      const items = new Map<VendorId, Vendor>(initial.map((v) => [v.id, v]))
+      return {
+        all: () => Effect.sync(() => [...items.values()]),
+        get: (id) =>
+          Effect.suspend(() => {
+            const v = items.get(id)
+            return v ? Effect.succeed(v) : Effect.fail(new VendorNotFound({ id }))
+          }),
+        upsert: (vendor) =>
+          Effect.sync(() => {
+            items.set(vendor.id, vendor)
+            return vendor
+          }),
+        remove: (id) =>
+          Effect.sync(() => {
+            items.delete(id)
+          })
+      } satisfies VendorRepoApi
+    })
+  )
+
 // ---------- journal ----------
 
 import type { Household, JournalNote } from "@mealops/domain/entities"

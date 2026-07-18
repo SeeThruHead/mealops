@@ -4,6 +4,7 @@ import { SqlClient } from "effect/unstable/sql"
 import { Schema } from "effect"
 import {
   AppearanceSettings as AppearanceSchema,
+  Vendor as VendorSchema,
   Household as HouseholdSchema,
   JournalNote as JournalNoteSchema,
   PlanningGuidance as GuidanceSchema,
@@ -25,6 +26,9 @@ import {
 } from "@mealops/services/appearance"
 import {
   HouseholdRepo,
+  VendorNotFound,
+  VendorRepo,
+  type VendorRepoApi,
   IngredientNotFound,
   IngredientRepo,
   JournalRepo,
@@ -86,6 +90,10 @@ const MIGRATIONS: ReadonlyArray<readonly [name: string, up: string]> = [
     `CREATE TABLE IF NOT EXISTS guidance (id INTEGER PRIMARY KEY CHECK (id = 1), doc TEXT NOT NULL)`
   ],
   [
+    "0009_vendors",
+    `CREATE TABLE IF NOT EXISTS vendors (id TEXT PRIMARY KEY, doc TEXT NOT NULL)`
+  ],
+  [
     "0008_appearance",
     `CREATE TABLE IF NOT EXISTS appearance (id INTEGER PRIMARY KEY CHECK (id = 1), doc TEXT NOT NULL)`
   ]
@@ -113,6 +121,7 @@ const decodeNote = Schema.decodeUnknownSync(JournalNoteSchema)
 const decodeHousehold = Schema.decodeUnknownSync(HouseholdSchema)
 const decodeGuidance = Schema.decodeUnknownSync(GuidanceSchema)
 const decodeAppearance = Schema.decodeUnknownSync(AppearanceSchema)
+const decodeVendor = Schema.decodeUnknownSync(VendorSchema)
 
 const docOf = (row: unknown): unknown => JSON.parse((row as { doc: string }).doc)
 
@@ -269,6 +278,27 @@ export const sqliteRepos = Layer.effectContext(
             ON CONFLICT(id) DO UPDATE SET doc = excluded.doc`.pipe(Effect.orDie, Effect.as(guidance))
     }
 
+    const vendorRepo: VendorRepoApi = {
+      all: () =>
+        sql`SELECT doc FROM vendors`.pipe(
+          Effect.orDie,
+          Effect.map((rows) => rows.map((r) => decodeVendor(docOf(r))))
+        ),
+      get: (id) =>
+        sql`SELECT doc FROM vendors WHERE id = ${id}`.pipe(
+          Effect.orDie,
+          Effect.flatMap((rows) =>
+            rows.length > 0
+              ? Effect.succeed(decodeVendor(docOf(rows[0])))
+              : Effect.fail(new VendorNotFound({ id }))
+          )
+        ),
+      upsert: (vendor) =>
+        sql`INSERT INTO vendors (id, doc) VALUES (${vendor.id}, ${JSON.stringify(vendor)})
+            ON CONFLICT(id) DO UPDATE SET doc = excluded.doc`.pipe(Effect.orDie, Effect.as(vendor)),
+      remove: (id) => sql`DELETE FROM vendors WHERE id = ${id}`.pipe(Effect.orDie, Effect.asVoid)
+    }
+
     const appearanceRepo: AppearanceRepoApi = {
       get: () =>
         sql`SELECT doc FROM appearance WHERE id = 1`.pipe(
@@ -290,7 +320,8 @@ export const sqliteRepos = Layer.effectContext(
       Context.add(JournalRepo, journalRepo),
       Context.add(HouseholdRepo, householdRepo),
       Context.add(GuidanceRepo, guidanceRepo),
-      Context.add(AppearanceRepo, appearanceRepo)
+      Context.add(AppearanceRepo, appearanceRepo),
+      Context.add(VendorRepo, vendorRepo)
     )
   })
 )

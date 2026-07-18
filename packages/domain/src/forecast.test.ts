@@ -3,6 +3,7 @@ import type { Ingredient, PlannedMeal, Quantity, Recipe, StockItem } from "./ent
 import { projectDepletion } from "./rules.ts"
 import {
   makeCount,
+  makeVendorId,
   makeDateISO,
   makeGrams,
   makeIngredientId,
@@ -21,7 +22,7 @@ const ing = (id: string, parLevel?: Quantity): Ingredient => ({
   id: makeIngredientId(id),
   name: id,
   defaultLocation: "pantry",
-  preferredVendor: "voila",
+  preferredVendor: makeVendorId("voila"),
   ...(parLevel ? { parLevel } : {})
 })
 

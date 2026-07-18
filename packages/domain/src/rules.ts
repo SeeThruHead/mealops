@@ -231,6 +231,10 @@ const addDays = (date: DateISO, days: number): DateISO => {
 export const orderByDateFor = (mealDate: DateISO, leadDays: LeadTimeDays): DateISO =>
   addDays(mealDate, -leadDays)
 
+/** Ordering lead time implied by how a vendor works: only deliveries wait. */
+export const leadDaysFor = (method: import("./entities.ts").AcquisitionMethod): LeadTimeDays =>
+  method._tag === "Delivery" ? method.leadTimeDays : (0 as LeadTimeDays)
+
 /** Frozen ingredients move to the fridge the evening before the cook. */
 export const thawDateFor = (mealDate: DateISO): DateISO => addDays(mealDate, -1)
 

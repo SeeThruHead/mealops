@@ -93,3 +93,29 @@ export const householdLive: Layer.Layer<HouseholdService, never, HouseholdRepo> 
     } satisfies HouseholdApi)
   })
 )
+
+// ---------- vendors ----------
+
+import { VendorRepo, type VendorRepoApi } from "./repos.ts"
+import type { Vendor } from "@mealops/domain/entities"
+import type { VendorId } from "@mealops/domain/primitives"
+import { VendorNotFound } from "./repos.ts"
+
+export interface VendorsApi {
+  readonly vendors: () => Effect.Effect<ReadonlyArray<Vendor>>
+  readonly saveVendor: (vendor: Vendor) => Effect.Effect<Vendor>
+  readonly removeVendor: (id: VendorId) => Effect.Effect<void, VendorNotFound>
+}
+
+export class Vendors extends Context.Service<Vendors, VendorsApi>()("mealops/Vendors") {}
+
+export const vendorsLive: Layer.Layer<Vendors, never, VendorRepo> = Layer.effect(Vendors)(
+  Effect.gen(function* () {
+    const repo: VendorRepoApi = yield* VendorRepo
+    return withSpans("Vendors", {
+      vendors: () => repo.all(),
+      saveVendor: (vendor) => repo.upsert(vendor),
+      removeVendor: (id) => repo.get(id).pipe(Effect.flatMap(() => repo.remove(id)))
+    } satisfies VendorsApi)
+  })
+)

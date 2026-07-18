@@ -19,6 +19,8 @@ export const recipesAtom = appRuntime.atom(withClient((c) => c.recipesAll()))
 
 export const ingredientsAtom = appRuntime.atom(withClient((c) => c.ingredientsAll()))
 
+export const vendorsAtom = appRuntime.atom(withClient((c) => c.vendorsAll())).pipe(Atom.withReactivity(["vendors"]))
+
 export const pantryAtom = appRuntime.atom(withClient((c) => c.pantryAll())).pipe(Atom.withReactivity(["pantry"]))
 
 export const pantryForecastAtom = appRuntime

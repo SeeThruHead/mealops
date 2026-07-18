@@ -4,19 +4,19 @@ import type {
   OrderItem,
   Quantity,
   StockItem,
-  Vendor,
   VendorOrder,
   WeekPlan
 } from "@mealops/domain/entities"
-import type { DateISO, LeadTimeDays, OrderId, PlanId } from "@mealops/domain/primitives"
+import type { DateISO, OrderId, PlanId, VendorId } from "@mealops/domain/primitives"
 import { makeOrderId, makeStockItemId } from "@mealops/domain/primitives"
-import { orderByDateFor } from "@mealops/domain/rules"
+import { leadDaysFor, orderByDateFor } from "@mealops/domain/rules"
 import {
   IngredientRepo,
   PlanNotFound,
   PlanRepo,
   RecipeRepo,
-  StockRepo
+  StockRepo,
+  VendorRepo
 } from "./repos.ts"
 
 export class OrderNotFound extends Data.TaggedError("OrderNotFound")<{
@@ -59,8 +59,7 @@ export interface ProcurementApi {
    */
   readonly proposeOrders: (
     planId: PlanId,
-    today: DateISO,
-    vendorLeadDays: Readonly<Record<Vendor, LeadTimeDays>>
+    today: DateISO
   ) => Effect.Effect<WeekPlan, PlanNotFound>
 
   readonly markPlaced: (
@@ -77,8 +76,7 @@ export interface ProcurementApi {
 
   /** Orders whose ETA lands after the day their goods were needed. */
   readonly slippedOrders: (
-    planId: PlanId,
-    vendorLeadDays: Readonly<Record<Vendor, LeadTimeDays>>
+    planId: PlanId
   ) => Effect.Effect<ReadonlyArray<VendorOrder>, PlanNotFound>
 }
 
@@ -95,16 +93,17 @@ const addDaysRaw = (date: string, days: number): string => {
 export const procurementLive: Layer.Layer<
   Procurement,
   never,
-  PlanRepo | RecipeRepo | StockRepo | IngredientRepo
+  PlanRepo | RecipeRepo | StockRepo | IngredientRepo | VendorRepo
 > = Layer.effect(Procurement)(
   Effect.gen(function* () {
     const planRepo = yield* PlanRepo
     const recipeRepo = yield* RecipeRepo
     const stockRepo = yield* StockRepo
     const ingredientRepo = yield* IngredientRepo
+    const vendorRepo = yield* VendorRepo
 
     return withSpans("Procurement", {
-      proposeOrders: (planId, today, vendorLeadDays) =>
+      proposeOrders: (planId, today) =>
         Effect.gen(function* () {
           const plan = yield* planRepo.get(planId)
           const stock = yield* stockRepo.all()
@@ -143,21 +142,23 @@ export const procurementLive: Layer.Layer<
             if (amountOf(net) > 0) shortfalls.set(ingredientId, { qty: net, earliest: need.earliest })
           }
 
-          // group by vendor with order-by from the earliest meal that needs the goods
-          const byVendor = new Map<Vendor, { items: Array<OrderItem>; orderBy: DateISO }>()
+          // group by vendor with order-by from the earliest meal that needs the goods;
+          // ingredients with no preferred vendor are ambient — nothing to order from anyone
+          const vendors = new Map((yield* vendorRepo.all()).map((v) => [v.id, v]))
+          const byVendor = new Map<VendorId, { items: Array<OrderItem>; orderBy: DateISO }>()
           for (const [ingredientId, shortfall] of shortfalls) {
             const meta = catalog.get(ingredientId as never)
-            const vendor: Vendor = meta?.preferredVendor ?? "voila"
-            const lead = vendorLeadDays[vendor]
-            const orderBy = orderByDateFor(shortfall.earliest, lead)
-            const entry = byVendor.get(vendor) ?? { items: [], orderBy }
+            const vendor = meta?.preferredVendor !== undefined ? vendors.get(meta.preferredVendor) : undefined
+            if (!vendor) continue
+            const orderBy = orderByDateFor(shortfall.earliest, leadDaysFor(vendor.method))
+            const entry = byVendor.get(vendor.id) ?? { items: [], orderBy }
             entry.items.push({
               ingredientId: ingredientId as never,
               quantity: shortfall.qty,
               received: false
             })
             if (orderBy < entry.orderBy) entry.orderBy = orderBy
-            byVendor.set(vendor, entry)
+            byVendor.set(vendor.id, entry)
           }
 
           const kept = plan.orders.filter((o) => o.status !== "proposed")
@@ -218,16 +219,18 @@ export const procurementLive: Layer.Layer<
           })
         }),
 
-      slippedOrders: (planId, vendorLeadDays) =>
-        planRepo.get(planId).pipe(
-          Effect.map((plan) =>
-            plan.orders.filter((o) => {
-              if (o.eta === undefined || o.status === "arrived") return false
-              const neededBy = addDaysRaw(o.orderBy, vendorLeadDays[o.vendor])
-              return o.eta > neededBy
-            })
-          )
-        )
+      slippedOrders: (planId) =>
+        Effect.gen(function* () {
+          const plan = yield* planRepo.get(planId)
+          const vendors = new Map((yield* vendorRepo.all()).map((v) => [v.id, v]))
+          return plan.orders.filter((o) => {
+            if (o.eta === undefined || o.status === "arrived") return false
+            const method = vendors.get(o.vendor)?.method
+            if (method === undefined) return false
+            const neededBy = addDaysRaw(o.orderBy, leadDaysFor(method))
+            return o.eta > neededBy
+          })
+        })
     } satisfies ProcurementApi)
   })
 )
