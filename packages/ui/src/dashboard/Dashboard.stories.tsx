@@ -50,6 +50,12 @@ const baseProps: DashboardProps = {
   ops: {
     forecast: [
       { ingredientId: "i-soy", name: "Soy sauce", tier: "low-now", available: "350 ml", projected: "80 ml" },
+      { ingredientId: "i-salmon", name: "Salmon fillets", tier: "low-now", available: "0 g", projected: "0 g", needed: "200 g" },
+      { ingredientId: "i-oats", name: "Rolled oats", tier: "low-now", available: "400 g", projected: "0 g" },
+      { ingredientId: "i-eggs", name: "Eggs", tier: "low-now", available: "2×", projected: "0×" },
+      { ingredientId: "i-milk", name: "Milk 1%", tier: "low-now", available: "500 ml", projected: "0 ml" },
+      { ingredientId: "i-yog", name: "Greek yogurt", tier: "low-now", available: "150 g", projected: "0 g" },
+      { ingredientId: "i-passata", name: "Tomato passata", tier: "low-now", available: "100 ml", projected: "0 ml" },
       { ingredientId: "i-rice", name: "Jasmine rice", tier: "low-after-week", available: "2.1 kg", projected: "800 g" }
     ],
     eatMeDown: [{ name: "Chicken breasts", detail: "6 in freezer" }],
@@ -119,6 +125,11 @@ export const Landing: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Saturday, July 18")).toBeInTheDocument()
     await expect(canvas.getByText("LOW NOW")).toBeInTheDocument()
+    // zero-stock lines say what's needed, never "0 -> 0"
+    await expect(canvas.getByText("need 200 g")).toBeInTheDocument()
+    // tiers cap at 5 rows with a counted remainder
+    await expect(canvas.getByText("+2 more in Pantry")).toBeInTheDocument()
+    await expect(canvas.queryByText("Tomato passata")).not.toBeInTheDocument()
     await expect(canvas.getByText("July 2026")).toBeInTheDocument()
     await expect(canvas.getByText(/Sat 18 · today/i)).toBeInTheDocument()
     // no past days by default

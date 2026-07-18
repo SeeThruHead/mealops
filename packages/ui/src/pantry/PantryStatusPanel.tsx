@@ -12,7 +12,12 @@ export interface DepletionItem {
   readonly available: string
   /** Display quantity projected at week's end, e.g. "0 g" */
   readonly projected: string
+  /** When the pantry holds none, what the week still needs, e.g. "300 g" — shown instead of "0 → 0". */
+  readonly needed?: string
 }
+
+export const depletionDetail = (item: DepletionItem): string =>
+  item.needed !== undefined ? `need ${item.needed}` : `${item.available} → ${item.projected}`
 
 export interface PantryStatusPanelProps {
   readonly items: ReadonlyArray<DepletionItem>
@@ -64,7 +69,7 @@ export function PantryStatusPanel({ items }: PantryStatusPanelProps) {
               <Group key={line.ingredientId} justify="space-between" wrap="nowrap" pl={21}>
                 <Text size="sm">{line.name}</Text>
                 <Text size="xs" c="dimmed" style={{ whiteSpace: "nowrap" }}>
-                  {line.available} → {line.projected}
+                  {depletionDetail(line)}
                 </Text>
               </Group>
             ))}

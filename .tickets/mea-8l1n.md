@@ -1,6 +1,6 @@
 ---
 id: mea-8l1n
-status: in_progress
+status: closed
 deps: [mea-29zu, mea-8kda]
 links: []
 created: 2026-07-18T05:32:00Z

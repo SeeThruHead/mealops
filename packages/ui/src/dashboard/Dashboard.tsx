@@ -1,7 +1,7 @@
 import { ActionIcon, Badge, Box, Button, Card, Checkbox, Collapse, Divider, Grid, Group, Progress, Stack, Text, UnstyledButton } from "@mantine/core"
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react"
 import { useState } from "react"
-import type { DepletionItem } from "../pantry/PantryStatusPanel.tsx"
+import { depletionDetail, type DepletionItem } from "../pantry/PantryStatusPanel.tsx"
 
 /**
  * The production dashboard — the Round 3 V3 contract with live data:
@@ -291,21 +291,25 @@ function OpsPane({ ops }: { ops: DashOpsVM }) {
           {TIER_META.map((tier) => {
             const lines = ops.forecast.filter((f) => f.tier === tier.key)
             if (lines.length === 0) return null
+            const shown = lines.slice(0, 5)
             return (
               <div key={tier.key}>
                 <Group gap={6} mb={2}>
                   <Box w={7} h={7} style={{ borderRadius: 7, background: tier.tone }} />
                   <Kicker>{tier.title}</Kicker>
                 </Group>
-                <Stack gap={2} mb={10}>
-                  {lines.map((l) => (
+                <Stack gap={2} mb={8}>
+                  {shown.map((l) => (
                     <Group key={l.ingredientId} justify="space-between" wrap="nowrap">
                       <Text size="sm">{l.name}</Text>
                       <Text size="xs" c="dimmed" style={{ whiteSpace: "nowrap" }}>
-                        {l.available} → {l.projected}
+                        {depletionDetail(l)}
                       </Text>
                     </Group>
                   ))}
+                  {lines.length > shown.length && (
+                    <Text size="xs" c="dimmed">+{lines.length - shown.length} more in Pantry</Text>
+                  )}
                 </Stack>
               </div>
             )
@@ -320,12 +324,15 @@ function OpsPane({ ops }: { ops: DashOpsVM }) {
                 <Kicker>EAT ME DOWN</Kicker>
               </Group>
               <Stack gap={2}>
-                {ops.eatMeDown.map((l) => (
+                {ops.eatMeDown.slice(0, 4).map((l) => (
                   <Group key={l.name} justify="space-between" wrap="nowrap">
                     <Text size="sm">{l.name}</Text>
                     <Text size="xs" c="dimmed" style={{ whiteSpace: "nowrap" }}>{l.detail}</Text>
                   </Group>
                 ))}
+                {ops.eatMeDown.length > 4 && (
+                  <Text size="xs" c="dimmed">+{ops.eatMeDown.length - 4} more in Pantry</Text>
+                )}
               </Stack>
             </div>
           )}
@@ -373,7 +380,7 @@ function OpsPane({ ops }: { ops: DashOpsVM }) {
       {ops.guidance && (
         <div>
           <Kicker>STANDING GUIDANCE</Kicker>
-          <Text size="sm" mt={2} fs="italic">
+          <Text size="sm" mt={2} fs="italic" lineClamp={3}>
             “{ops.guidance}”
           </Text>
         </div>

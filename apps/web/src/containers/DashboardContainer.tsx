@@ -35,6 +35,9 @@ const shortDay = (iso: string) => {
 const slotAbbrev: Record<string, string> = { breakfast: "B", lunch: "L", dinner: "D", dessert: "Ds", snack: "S" }
 const SLOT_ORDER: Record<string, number> = { breakfast: 0, lunch: 1, dinner: 2, dessert: 3, snack: 4 }
 
+const amountOf = (q: { _tag: string; grams?: number; millilitres?: number; count?: number }): number =>
+  (q.grams ?? q.millilitres ?? q.count ?? 0) as number
+
 const addDaysISO = (iso: string, days: number): string => {
   const d = new Date(`${iso}T00:00:00Z`)
   d.setUTCDate(d.getUTCDate() + days)
@@ -215,7 +218,8 @@ export function DashboardContainer() {
           name: f.name,
           tier: f.tier,
           available: quantityLabel(f.available),
-          projected: quantityLabel(f.projected)
+          projected: quantityLabel(f.projected),
+          needed: amountOf(f.available) === 0 ? quantityLabel(f.needed) : undefined
         })),
         eatMeDown,
         targets: guidance

@@ -61,7 +61,11 @@ function PantryView({ stock }: { stock: ReadonlyArray<StockItem> }) {
           name: f.name,
           tier: f.tier,
           available: quantityLabel(f.available),
-          projected: quantityLabel(f.projected)
+          projected: quantityLabel(f.projected),
+          needed:
+            (f.available._tag === "Mass" ? f.available.grams : f.available._tag === "Volume" ? f.available.millilitres : f.available.count) === 0
+              ? quantityLabel(f.needed)
+              : undefined
         }))}
       />
       <Divider />

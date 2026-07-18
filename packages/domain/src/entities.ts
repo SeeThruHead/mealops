@@ -168,7 +168,8 @@ export const DepletionLine = Schema.Struct({
   name: Schema.String,
   tier: DepletionTier,
   available: Quantity,
-  projected: Quantity
+  projected: Quantity,
+  needed: Quantity
 })
 export type DepletionLine = typeof DepletionLine.Type
 

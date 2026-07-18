@@ -126,6 +126,8 @@ export interface DepletionProjection {
   readonly available: Quantity
   /** Projected holding once every remaining planned meal is cooked (floored at zero). */
   readonly projected: Quantity
+  /** What the remaining planned meals still need of this ingredient. */
+  readonly needed: Quantity
 }
 
 const TIER_ORDER: Record<DepletionTier, number> = {
@@ -206,7 +208,8 @@ export const projectDepletion = (
       ingredientId: ingredient.id,
       tier,
       available: withAmount(unit, available),
-      projected: withAmount(unit, Math.max(0, endOfWeek))
+      projected: withAmount(unit, Math.max(0, endOfWeek)),
+      needed: withAmount(unit, needed)
     })
   }
 
