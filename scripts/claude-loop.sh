@@ -17,7 +17,8 @@ SETTLE="${SETTLE:-20}"           # grace period after send before first busy che
 PROMPT='In ~/code/mealops: run `tk ready`, pick ONE ticket, highest priority first (mea-45uc vendor UI, then mea-flh9 event-shaped states, then mea-7ev7, then anything else open). If a ticket is already in_progress, continue it instead of starting another. `tk start` it, implement fully per CLAUDE.md, docs/DOMAIN-AUDIT.md and ticket notes — make illegal states unrepresentable; pure Mantine components with Storybook stories + play tests; branded types + tagged unions in domain; containers thin; verify visual claims with Playwright screenshots. Verify with typecheck + tests (unit, storybook, contract, and e2e), commit clearly, `tk close`. ONE ticket per message — when it is closed, stop and wait for the next message. If `tk ready` is empty or only stakeholder-gated tickets remain, reply "LOOP DONE" and summarize.'
 
 busy() {
-  tmux capture-pane -p -t "$TARGET" | grep -qi "esc to interrupt"
+  # footer lines only — the transcript above may quote the marker text
+  tmux capture-pane -p -t "$TARGET" | tail -6 | grep -qi "esc to interrupt"
 }
 
 wait_idle() {
