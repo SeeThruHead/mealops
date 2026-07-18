@@ -1,0 +1,15 @@
+---
+id: mea-cojc
+status: open
+deps: [mea-965i]
+links: []
+created: 2026-07-18T03:11:39Z
+type: task
+priority: 2
+assignee: Shane Keulen
+parent: mea-nnbh
+---
+# otel: browser instrumentation + trace propagation through RPC
+
+RPC requests already carry traceId/spanId fields — wire client-side tracer so UI actions start spans that propagate into server spans (single trace per user action). Verify parentage in Tempo/Grafana.
+
