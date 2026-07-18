@@ -32,7 +32,8 @@ Functional* — the house style.)
 - pnpm monorepo + moon (`moon run :check` = full matrix). Bun is the RUNTIME,
   pnpm is the INSTALLER — never `bun install`.
 - Effect v4 latest beta everywhere; consult `docs/effect-smol` for
-  patterns before writing new backend/atom code. `Effect.fn` spans on every
+  patterns before writing new backend/atom code (gitignored — if missing,
+  provision per the top of `docs/EFFECT-PATTERNS.md`). `Effect.fn` spans on every
   service method (`withSpans`). OTEL front-to-back, gated on `MEALOPS_OTLP`.
 - RPC: `effect/unstable/rpc` with **ndjson serialization** (framed; plain json
   breaks on chunked HTTP). Domain errors flatten to `RpcFailure{reason}`.

@@ -1,6 +1,12 @@
 # Effect v4 pattern audit — mealops vs effect-smol
 
-Reference checkout: `docs/effect-smol` (shallow clone, 2026-07-17).
+Reference checkout: `docs/effect-smol` — gitignored, so it does NOT exist on a
+fresh clone/CI/worktree. Provision it before relying on any instruction that
+points here:
+
+```bash
+git clone --depth 1 https://github.com/Effect-TS/effect-smol docs/effect-smol
+```
 This repo is the canonical guide for all backend/frontend Effect work. Key locations:
 
 | Topic | Where in effect-smol |
