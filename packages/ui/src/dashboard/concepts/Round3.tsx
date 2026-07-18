@@ -86,7 +86,7 @@ function MonthCalendar({ selected, onSelect }: { selected: number; onSelect: (d:
                   padding: "4px 0",
                   textAlign: "center",
                   border: d === selected ? `1.5px solid ${vAccent}` : "1.5px solid transparent",
-                  background: mockMonth.planned[d] ? "var(--mantine-color-terracotta-0)" : "transparent",
+                  background: mockMonth.planned[d] ? "light-dark(var(--mantine-color-terracotta-0), color-mix(in srgb, var(--mantine-color-terracotta-9) 45%, transparent))" : "transparent",
                   opacity: d <= mockMonth.cookedThrough && mockMonth.planned[d] ? 0.55 : 1
                 }}
               >

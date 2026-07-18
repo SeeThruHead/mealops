@@ -166,7 +166,7 @@ function MonthCalendar({ month, today, selected, onSelect }: {
                     : isToday
                       ? `1.5px dashed ${vAccent}`
                       : "1.5px solid transparent",
-                  background: f.planned ? "var(--mantine-color-terracotta-0)" : "transparent",
+                  background: f.planned ? "light-dark(var(--mantine-color-terracotta-0), color-mix(in srgb, var(--mantine-color-terracotta-9) 45%, transparent))" : "transparent",
                   opacity: f.cooked ? 0.55 : 1
                 }}
               >
