@@ -1,20 +1,14 @@
-import { IconBuildingStore, IconFish, IconMeat, IconPackage } from "@tabler/icons-react"
+import { IconHome, IconTruck, IconWalk } from "@tabler/icons-react"
 import type { ReactNode } from "react"
 import { Badge, Button, Card, Checkbox, Group, Stack, Text, Title } from "@mantine/core"
-import { tokens, type OrderStatusKey, type VendorKey } from "../theme.ts"
+import { tokens, type OrderStatusKey } from "../theme.ts"
 
-const vendorLabels: Record<VendorKey, string> = {
-  voila: "Voilà",
-  butcher: "Butcher",
-  fishmonger: "Fishmonger",
-  other: "Other"
-}
+export type AcquisitionKind = "Delivery" | "WalkUp" | "SelfSourced"
 
-const vendorIcon: Record<VendorKey, ReactNode> = {
-  voila: <IconBuildingStore size={20} stroke={1.7} />,
-  butcher: <IconMeat size={20} stroke={1.7} />,
-  fishmonger: <IconFish size={20} stroke={1.7} />,
-  other: <IconPackage size={20} stroke={1.7} />
+const methodIcon: Record<AcquisitionKind, ReactNode> = {
+  Delivery: <IconTruck size={20} stroke={1.7} />,
+  WalkUp: <IconWalk size={20} stroke={1.7} />,
+  SelfSourced: <IconHome size={20} stroke={1.7} />
 }
 
 export interface OrderLineItem {
@@ -22,12 +16,12 @@ export interface OrderLineItem {
   readonly name: string
   readonly quantity: string
   readonly note?: string
-  /** Checked off during delivery intake / shopping trip. */
   readonly received?: boolean
 }
 
 export interface VendorOrderCardProps {
-  readonly vendor: VendorKey
+  readonly vendorName: string
+  readonly methodKind: AcquisitionKind
   readonly status: OrderStatusKey
   readonly orderByDate: string
   readonly etaDate?: string
@@ -40,7 +34,8 @@ export interface VendorOrderCardProps {
 }
 
 export function VendorOrderCard({
-  vendor,
+  vendorName,
+  methodKind,
   status,
   orderByDate,
   etaDate,
@@ -57,7 +52,7 @@ export function VendorOrderCard({
         <Group justify="space-between" wrap="nowrap">
           <Group gap="xs">
             <Title order={4}>
-              {vendorIcon[vendor]} {vendorLabels[vendor]}
+              {methodIcon[methodKind]} {vendorName}
             </Title>
             <Badge color={tokens.orderStatus[status]}>{status}</Badge>
             {dueToday && status === "proposed" && (

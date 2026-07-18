@@ -8,7 +8,8 @@ const meta = {
   title: "Orders/VendorOrderCard",
   component: VendorOrderCard,
   args: {
-    vendor: "voila",
+    vendorName: "Voilà",
+    methodKind: "Delivery",
     status: "proposed",
     orderByDate: "2026-07-20",
     etaDate: "2026-07-22",
@@ -47,7 +48,8 @@ function IntakeHarness() {
   ])
   return (
     <VendorOrderCard
-      vendor="fishmonger"
+      vendorName="Fishmonger"
+      methodKind="WalkUp"
       status="placed"
       orderByDate="2026-07-21"
       items={items}

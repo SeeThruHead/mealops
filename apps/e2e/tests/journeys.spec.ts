@@ -148,3 +148,17 @@ test("palette choice persists across reload", async ({ page }) => {
   // leave the flagship look for the other journeys
   await page.getByRole("button", { name: "Palette: Hearth" }).click()
 })
+
+test("vendors are user data: add one, see it in orders context, remove it", async ({ page }) => {
+  await page.goto("/")
+  await page.getByRole("navigation").getByRole("button", { name: "Settings" }).click()
+  await expect(page.getByText("Voilà")).toBeVisible()
+  await page.getByRole("textbox", { name: "Add vendor" }).fill("Costco")
+  await page.getByRole("button", { name: "Add" }).click()
+  await expect(page.getByRole("textbox", { name: "Lead days for Costco" })).toHaveValue("2 d")
+  await page.reload()
+  await page.getByRole("navigation").getByRole("button", { name: "Settings" }).click()
+  await expect(page.getByText("Costco")).toBeVisible()
+  await page.getByRole("button", { name: "Remove Costco" }).click()
+  await expect(page.getByText("Costco")).not.toBeVisible()
+})

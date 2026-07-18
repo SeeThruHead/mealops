@@ -36,8 +36,7 @@ export const Household: StoryObj = {
   render: (args) => (
     <HouseholdSettingsForm
       value={{
-        memberCount: 1,
-        vendorLeadDays: { voila: 2, butcher: 0, fishmonger: 0, other: 1 }
+        memberCount: 1
       }}
       onSave={(args as any).onSave ?? (() => {})}
     />
@@ -46,9 +45,10 @@ export const Household: StoryObj = {
   play: async ({ args, canvas }) => {
     const save = canvas.getByRole("button", { name: "Save settings" })
     await expect(save).toBeDisabled()
-    const lead = canvas.getByLabelText("Voilà (delivery) lead days")
-    await userEvent.clear(lead)
-    await userEvent.type(lead, "1")
+    const people = canvas.getByLabelText("People eating")
+    await userEvent.clear(people)
+    await userEvent.type(people, "2")
+    await expect(save).toBeEnabled()
     await userEvent.click(save)
     await expect((args as any).onSave).toHaveBeenCalled()
   }

@@ -28,7 +28,6 @@ export const buildTokens = (key: PaletteKey) => {
     macro: { kcal: "terracotta", protein: "stone", carbs: "amber", fat: "stone" },
     cookType: { cook: "terracotta", reheat: "sage", "no-cook": "stone", prep: "amber" },
     stockLocation: { fridge: "sage", freezer: "stone", pantry: "amber" },
-    vendor: { voila: "sage", butcher: "terracotta", fishmonger: "stone", other: "stone" },
     orderStatus: { proposed: "amber", placed: "stone", arrived: "sage" },
     ingredientCategory: {
       produce: "sage",
@@ -49,7 +48,6 @@ export const tokens = buildTokens("hearth")
 
 export type MacroKey = keyof typeof tokens.macro
 export type StockLocation = keyof typeof tokens.stockLocation
-export type VendorKey = keyof typeof tokens.vendor
 export type OrderStatusKey = keyof typeof tokens.orderStatus
 export type IngredientCategoryKey = keyof typeof tokens.ingredientCategory
 

@@ -2,7 +2,7 @@ import { Grid, Modal, Stack, Title } from "@mantine/core"
 import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react"
 import { useState } from "react"
 import type { Recipe } from "@mealops/domain/entities"
-import { makeNoteId } from "@mealops/domain/primitives"
+import { makeLeadTimeDays, makeNoteId, makeVendorId } from "@mealops/domain/primitives"
 import {
   Calendar,
   EmptyState,
@@ -14,12 +14,14 @@ import {
   RecipeDetail,
   OrdersBoard,
   PalettePicker,
+  VendorManager,
   type CalendarZoom,
   type PaletteKey
 } from "@mealops/ui"
 import {
   appearanceAtom,
   guidanceAtom,
+  vendorsAtom,
   householdAtom,
   ingredientsAtom,
   journalAtom,
@@ -28,9 +30,9 @@ import {
   valueOr,
   valueOrNull
 } from "../atoms/queries.ts"
-import { quantityLabel, today, vendorKeyOf } from "../lib.ts"
+import { quantityLabel, today } from "../lib.ts"
 import { Query } from "./Query.tsx"
-import { appearanceSaveMut, guidanceUpdateMut, householdSaveMut, journalLogMut, orderArrivedMut, orderPlacedMut } from "../atoms/mutations.ts"
+import { appearanceSaveMut, guidanceUpdateMut, householdSaveMut, vendorRemoveMut, vendorSaveMut, journalLogMut, orderArrivedMut, orderPlacedMut } from "../atoms/mutations.ts"
 
 // ---------- Calendar ----------
 export function CalendarContainer({ onSelectDay }: { onSelectDay: (date: string) => void }) {
@@ -51,6 +53,8 @@ export function CalendarContainer({ onSelectDay }: { onSelectDay: (date: string)
 
 function CalendarView({ plan, onSelectDay }: { plan: NonNullable<ReturnType<typeof valueOrNull<import("@mealops/domain/entities").WeekPlan | null, unknown>>>; onSelectDay: (date: string) => void }) {
   const recipes = valueOr(useAtomValue(recipesAtom), [])
+  const vendors = valueOr(useAtomValue(vendorsAtom), [])
+  const vendorName = (id: string) => vendors.find((v) => (v.id as string) === id)?.name ?? id
   const [zoom, setZoom] = useState<CalendarZoom>("week")
   const date = today()
 
@@ -73,10 +77,10 @@ function CalendarView({ plan, onSelectDay }: { plan: NonNullable<ReturnType<type
         .map((t) => ({ kind: "prep" as const, label: t.title })),
       ...plan.orders
         .filter((o) => (o.orderBy as string) === d)
-        .map((o) => ({ kind: "order" as const, label: `${o.vendor} order`, vendor: o.vendor })),
+        .map((o) => ({ kind: "order" as const, label: `${vendorName(o.vendor as string)} order`, vendor: o.vendor as string })),
       ...plan.orders
         .filter((o) => (o.eta as string | undefined) === d)
-        .map((o) => ({ kind: "delivery" as const, label: `${o.vendor} arrives`, vendor: o.vendor }))
+        .map((o) => ({ kind: "delivery" as const, label: `${vendorName(o.vendor as string)} arrives`, vendor: o.vendor as string }))
     ]
   }))
 
@@ -181,6 +185,8 @@ export function OrdersContainer() {
 
 function OrdersView({ plan }: { plan: import("@mealops/domain/entities").WeekPlan }) {
   const ingredients = valueOr(useAtomValue(ingredientsAtom), [])
+  const vendors = valueOr(useAtomValue(vendorsAtom), [])
+  const vendorOf = (id: string) => vendors.find((v) => (v.id as string) === id)
   const placeOrder = useAtomSet(orderPlacedMut)
   const arriveOrder = useAtomSet(orderArrivedMut)
   const date = today()
@@ -195,7 +201,8 @@ function OrdersView({ plan }: { plan: import("@mealops/domain/entities").WeekPla
       <OrdersBoard
         orders={plan.orders.map((o) => ({
           id: o.id as string,
-          vendor: vendorKeyOf(o.vendor as string),
+          vendorName: vendorOf(o.vendor as string)?.name ?? (o.vendor as string),
+          methodKind: vendorOf(o.vendor as string)?.method._tag ?? "SelfSourced",
           status: o.status,
           orderByDate: o.orderBy as string,
           etaDate: o.eta as string | undefined,
@@ -259,6 +266,37 @@ function JournalView({ notes }: { notes: ReadonlyArray<import("@mealops/domain/e
 }
 
 // ---------- Settings ----------
+function VendorSection() {
+  const vendors = valueOr(useAtomValue(vendorsAtom), [])
+  const save = useAtomSet(vendorSaveMut)
+  const remove = useAtomSet(vendorRemoveMut)
+  return (
+    <VendorManager
+      vendors={vendors.map((v) => ({
+        id: v.id as string,
+        name: v.name,
+        kind: v.method._tag,
+        leadDays: v.method._tag === "Delivery" ? (v.method.leadTimeDays as number) : undefined
+      }))}
+      onSave={(vm) =>
+        save({
+          vendor: {
+            id: makeVendorId(vm.id),
+            name: vm.name,
+            method:
+              vm.kind === "Delivery"
+                ? { _tag: "Delivery", leadTimeDays: makeLeadTimeDays(vm.leadDays ?? 0) }
+                : vm.kind === "WalkUp"
+                  ? { _tag: "WalkUp" }
+                  : { _tag: "SelfSourced" }
+          }
+        })
+      }
+      onRemove={(id) => remove({ id: makeVendorId(id) })}
+    />
+  )
+}
+
 function AppearanceSection() {
   const appearance = valueOrNull(useAtomValue(appearanceAtom))
   const save = useAtomSet(appearanceSaveMut)
@@ -293,6 +331,7 @@ function SettingsView({ guidance }: { guidance: import("@mealops/domain/entities
         <Title order={4} mb="xs">Appearance</Title>
         <AppearanceSection />
       </div>
+      <VendorSection />
       {guidance && (
         <PlanningGuidanceForm
           value={{

@@ -3,7 +3,6 @@ import { IconChevronDown, IconChevronRight } from "@tabler/icons-react"
 import { useState } from "react"
 import { VendorOrderCard, type VendorOrderCardProps } from "./VendorOrderCard.tsx"
 import { EmptyState } from "../frame/AppFrame.tsx"
-import type { VendorKey } from "../theme.ts"
 
 export type BoardOrder = VendorOrderCardProps & { readonly id: string }
 
@@ -23,18 +22,18 @@ const Kicker = ({ children }: { children: string }) => (
  * Vendor filter chips narrow everything.
  */
 export function OrdersBoard({ orders }: OrdersBoardProps) {
-  const [vendorFilter, setVendorFilter] = useState<VendorKey | "all">("all")
+  const [vendorFilter, setVendorFilter] = useState<string | "all">("all")
   const [historyOpen, setHistoryOpen] = useState(false)
 
   const filtered =
-    vendorFilter === "all" ? orders : orders.filter((o) => o.vendor === vendorFilter)
+    vendorFilter === "all" ? orders : orders.filter((o) => o.vendorName === vendorFilter)
   const active = [...filtered]
     .filter((o) => o.status !== "arrived")
     .sort((a, b) => (a.orderByDate < b.orderByDate ? -1 : 1))
   const history = filtered.filter((o) => o.status === "arrived")
   const [hero, ...upcoming] = active
 
-  const vendors = [...new Set(orders.map((o) => o.vendor))]
+  const vendors = [...new Set(orders.map((o) => o.vendorName))]
 
   return (
     <Stack gap="lg">
@@ -50,7 +49,7 @@ export function OrdersBoard({ orders }: OrdersBoardProps) {
             size="sm"
             color="terracotta"
           >
-            {v === "voila" ? "Voilà" : v.charAt(0).toUpperCase() + v.slice(1)}
+            {v}
           </Chip>
         ))}
       </Group>

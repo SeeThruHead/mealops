@@ -5,7 +5,8 @@ import { OrdersBoard, type BoardOrder } from "./OrdersBoard.tsx"
 const orders: ReadonlyArray<BoardOrder> = [
   {
     id: "o1",
-    vendor: "voila",
+    vendorName: "Voilà",
+    methodKind: "Delivery",
     status: "proposed",
     orderByDate: "2026-07-20",
     etaDate: "2026-07-22",
@@ -18,21 +19,24 @@ const orders: ReadonlyArray<BoardOrder> = [
   },
   {
     id: "o2",
-    vendor: "butcher",
+    vendorName: "Butcher",
+    methodKind: "WalkUp",
     status: "proposed",
     orderByDate: "2026-07-23",
     items: [{ id: "l4", name: "Chuck roast", quantity: "2 kg", note: "for the braise" }]
   },
   {
     id: "o3",
-    vendor: "fishmonger",
+    vendorName: "Fishmonger",
+    methodKind: "WalkUp",
     status: "placed",
     orderByDate: "2026-07-24",
     items: [{ id: "l5", name: "Salmon fillets", quantity: "4" }]
   },
   {
     id: "o4",
-    vendor: "voila",
+    vendorName: "Voilà",
+    methodKind: "Delivery",
     status: "arrived",
     orderByDate: "2026-07-13",
     items: [{ id: "l6", name: "Soy sauce", quantity: "1 bottle" }]

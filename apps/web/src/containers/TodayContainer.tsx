@@ -2,8 +2,8 @@ import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react"
 import * as AsyncResult from "effect/unstable/reactivity/AsyncResult"
 import type { DateISO } from "@mealops/domain/primitives"
 import { ErrorState, LoadingState, TodayView, type KitchenTask } from "@mealops/ui"
-import { ingredientsAtom, planAtom, recipesAtom, valueOr } from "../atoms/queries.ts"
-import { deliveriesToday, ordersDueToday, quantityLabel, today, vendorKeyOf } from "../lib.ts"
+import { ingredientsAtom, planAtom, recipesAtom, valueOr, vendorsAtom } from "../atoms/queries.ts"
+import { deliveriesToday, ordersDueToday, quantityLabel, today } from "../lib.ts"
 import { completeTaskMut, cookMealMut, orderArrivedMut, orderPlacedMut } from "../atoms/mutations.ts"
 
 export function TodayContainer({
@@ -17,6 +17,8 @@ export function TodayContainer({
   const planResult = useAtomValue(planAtom)
   const recipes = valueOr(useAtomValue(recipesAtom), [])
   const ingredients = valueOr(useAtomValue(ingredientsAtom), [])
+  const vendors = valueOr(useAtomValue(vendorsAtom), [])
+  const vendorOf = (id: string) => vendors.find((v) => (v.id as string) === id)
   const refreshPlan = useAtomRefresh(planAtom)
   const cook = useAtomSet(cookMealMut)
   const completeTask = useAtomSet(completeTaskMut)
@@ -65,7 +67,8 @@ export function TodayContainer({
   const orderCards = plan
     ? [...ordersDueToday(plan, date), ...deliveriesToday(plan, date)].map((o) => ({
         id: o.id as string,
-        vendor: vendorKeyOf(o.vendor as string),
+        vendorName: vendorOf(o.vendor as string)?.name ?? (o.vendor as string),
+        methodKind: vendorOf(o.vendor as string)?.method._tag ?? ("SelfSourced" as const),
         status: o.status,
         orderByDate: o.orderBy as string,
         etaDate: o.eta as string | undefined,

@@ -32,6 +32,3 @@ export const deliveriesToday = (plan: WeekPlan, date: DateISO): ReadonlyArray<Ve
 export const leftovers = (stock: ReadonlyArray<StockHolding>): ReadonlyArray<Leftover> =>
   stock.filter((s): s is Leftover => s._tag === "Leftover")
 
-/** BRIDGE until mea-45uc: map a VendorId onto the legacy UI vendor keys. */
-export const vendorKeyOf = (id: string): "voila" | "butcher" | "fishmonger" | "other" =>
-  id === "voila" || id === "butcher" || id === "fishmonger" ? id : "other"

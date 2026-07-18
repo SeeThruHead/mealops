@@ -49,7 +49,8 @@ const meta = {
     orders: [
       {
         id: "o1",
-        vendor: "voila" as const,
+        vendorName: "Voilà",
+        methodKind: "Delivery" as const,
         status: "placed" as const,
         orderByDate: "2026-07-20",
         etaDate: "2026-07-22",

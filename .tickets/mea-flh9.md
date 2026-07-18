@@ -16,3 +16,9 @@ DOMAIN-AUDIT.md #3+#4. PlannedMeal.cooked:Boolean -> state: Union(Planned | Cook
 
 no cooked/done booleans in domain; order eta illegal states gone; full moon :check green
 
+
+## Notes
+
+**2026-07-18T17:40:30Z**
+
+Context: kitchen.cookMeal(planId, mealId, cookedOn) already receives the date — store it in Cooked{on}. UI reads meal.cooked in DashboardContainer/TodayContainer/OtherContainers + strip allCooked; rules.ts readyTasks/blockedTasks read t.done; procurement markPlaced sets status+eta, recordArrival sets status. Persistence is doc-JSON — old docs need a migration (json rewrite like 0010) mapping cooked:true->state Cooked{on: date unknown, use the meal date}, done:true->Done, order status+eta->state union. Seeds set cooked:false/done:false/status:'proposed'.

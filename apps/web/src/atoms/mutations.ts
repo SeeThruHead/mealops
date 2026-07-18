@@ -1,11 +1,12 @@
 import type {
   AppearanceSettings,
+  Vendor,
   Household,
   JournalNote,
   PlanningGuidance,
   StockHolding
 } from "@mealops/domain/entities"
-import type { DateISO, MealId, OrderId, PlanId, StockItemId, TaskId } from "@mealops/domain/primitives"
+import type { DateISO, MealId, OrderId, PlanId, StockItemId, TaskId, VendorId } from "@mealops/domain/primitives"
 import { appRuntime, withClient } from "./runtime.ts"
 
 /**
@@ -61,4 +62,14 @@ export const householdSaveMut = appRuntime.fn<{ household: Household }>()(
 export const appearanceSaveMut = appRuntime.fn<{ settings: AppearanceSettings }>()(
   (arg) => withClient((c) => c.appearanceSave(arg)),
   { reactivityKeys: ["appearance"] }
+)
+
+export const vendorSaveMut = appRuntime.fn<{ vendor: Vendor }>()(
+  (arg) => withClient((c) => c.vendorSave(arg)),
+  { reactivityKeys: ["vendors"] }
+)
+
+export const vendorRemoveMut = appRuntime.fn<{ id: VendorId }>()(
+  (arg) => withClient((c) => c.vendorRemove(arg)),
+  { reactivityKeys: ["vendors"] }
 )

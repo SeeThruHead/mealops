@@ -1,6 +1,6 @@
 import { Button, Card, Group, NumberInput, SimpleGrid, Stack, Text, Textarea, Title } from "@mantine/core"
 import { useState } from "react"
-import { tokens, type VendorKey } from "../theme.ts"
+import { tokens } from "../theme.ts"
 
 export interface PlanningGuidance {
   readonly calorieTarget: number
@@ -60,7 +60,6 @@ export function PlanningGuidanceForm({ value, onSave }: PlanningGuidanceFormProp
 export interface HouseholdSettings {
   readonly memberCount: number
   /** Days between placing a Voila order and delivery. */
-  readonly vendorLeadDays: Readonly<Record<VendorKey, number>>
 }
 
 export interface HouseholdSettingsFormProps {
@@ -68,12 +67,6 @@ export interface HouseholdSettingsFormProps {
   readonly onSave: (value: HouseholdSettings) => void
 }
 
-const vendorLabels: Record<VendorKey, string> = {
-  voila: "Voilà (delivery)",
-  butcher: "Butcher (walkable)",
-  fishmonger: "Fishmonger (corner)",
-  other: "Other"
-}
 
 export function HouseholdSettingsForm({ value, onSave }: HouseholdSettingsFormProps) {
   const [draft, setDraft] = useState(value)
@@ -84,7 +77,7 @@ export function HouseholdSettingsForm({ value, onSave }: HouseholdSettingsFormPr
         <div>
           <Title order={4}>Household & vendors</Title>
           <Text size="sm" c="dimmed">
-            Lead times drive when the app tells you to order.
+            Who eats here. Vendors and lead times live in the vendor manager below.
           </Text>
         </div>
         <NumberInput
@@ -94,22 +87,6 @@ export function HouseholdSettingsForm({ value, onSave }: HouseholdSettingsFormPr
           onChange={(v) => setDraft({ ...draft, memberCount: Number(v) || 1 })}
           w={160}
         />
-        <SimpleGrid cols={2} spacing="md">
-          {(Object.keys(vendorLabels) as ReadonlyArray<VendorKey>).map((vendor) => (
-            <NumberInput
-              key={vendor}
-              label={`${vendorLabels[vendor]} lead days`}
-              min={0}
-              value={draft.vendorLeadDays[vendor]}
-              onChange={(v) =>
-                setDraft({
-                  ...draft,
-                  vendorLeadDays: { ...draft.vendorLeadDays, [vendor]: Number(v) || 0 }
-                })
-              }
-            />
-          ))}
-        </SimpleGrid>
         <Group justify="flex-end">
           <Button disabled={!dirty} onClick={() => onSave(draft)}>
             Save settings
