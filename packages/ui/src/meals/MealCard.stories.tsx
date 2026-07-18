@@ -62,5 +62,10 @@ export const Minimal: Story = {
     kcalPerPortion: undefined,
     proteinGPerPortion: undefined,
     portions: undefined
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Proats")).toBeInTheDocument()
+    await expect(canvas.getByText("Breakfast")).toBeInTheDocument()
+    await expect(canvas.queryByText(/kcal/)).not.toBeInTheDocument()
   }
 }

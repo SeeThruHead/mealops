@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, userEvent, within } from "storybook/test"
+import { expect, userEvent, waitFor, within } from "storybook/test"
 import { OrdersBoard, type BoardOrder } from "./OrdersBoard.tsx"
 
 const orders: ReadonlyArray<BoardOrder> = [
@@ -62,7 +62,7 @@ export const HistoryExpands: Story = {
   args: { orders },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Toggle order history" }))
-    await expect(canvas.getByText(/Soy sauce/)).toBeVisible()
+    await waitFor(() => expect(canvas.getByText(/Soy sauce/)).toBeVisible())
   }
 }
 

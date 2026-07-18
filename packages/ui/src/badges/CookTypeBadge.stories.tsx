@@ -17,11 +17,21 @@ export const Cook: Story = {
   }
 }
 
-export const Reheat: Story = { args: { cookType: "reheat" } }
+export const Reheat: Story = {
+  args: { cookType: "reheat" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Reheat")).toBeInTheDocument()
+  }
+}
 export const NoCook: Story = {
   args: { cookType: "no-cook" },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("No cook")).toBeInTheDocument()
   }
 }
-export const Prep: Story = { args: { cookType: "prep" } }
+export const Prep: Story = {
+  args: { cookType: "prep" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Prep")).toBeInTheDocument()
+  }
+}
