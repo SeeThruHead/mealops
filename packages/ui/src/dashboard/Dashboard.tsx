@@ -391,12 +391,41 @@ function OpsPane({ ops }: { ops: DashOpsVM }) {
 
 // ---------- middle: the action pane ----------
 
+function IngredientLine({ line }: { line: { readonly quantity: string; readonly name: string; readonly note?: string } }) {
+  return (
+    <Text size="sm">
+      <Text span size="sm" fw={600} c="terracotta.6">{line.quantity}</Text>
+      {"  "}
+      {line.name}
+      {line.note && <Text span size="sm" c="dimmed"> — {line.note}</Text>}
+    </Text>
+  )
+}
+
+function MethodList({ steps }: { steps: ReadonlyArray<string> }) {
+  return (
+    <div>
+      <Kicker>METHOD</Kicker>
+      <Stack gap={6} mt={6}>
+        {steps.map((s, i) => (
+          <Group key={s} gap={8} wrap="nowrap" align="baseline">
+            <Text size="sm" fw={700} c="dimmed" style={{ flexShrink: 0 }}>{i + 1}.</Text>
+            <Text size="sm">{s}</Text>
+          </Group>
+        ))}
+      </Stack>
+    </div>
+  )
+}
+
 const kindColor = (kind: DashMealVM["kind"]) =>
   kind === "cook" ? "terracotta" : kind === "reheat" ? "sage" : kind === "prep" ? "amber" : "stone"
 
-function MealCardRow({ meal, defaultOpen, onCook }: {
+function MealCardRow({ meal, defaultOpen, wide = false, onCook }: {
   meal: DashMealVM
   defaultOpen: boolean
+  /** Cooking mode: room for the two-column recipe treatment. */
+  wide?: boolean
   onCook?: () => void
 }) {
   const [open, setOpen] = useState(defaultOpen)
@@ -439,33 +468,33 @@ function MealCardRow({ meal, defaultOpen, onCook }: {
       {meal.recipe && (
         <Collapse in={open}>
           <Divider my="sm" />
-          <Grid gutter="lg">
-            <Grid.Col span={5}>
-              <Kicker>INGREDIENTS</Kicker>
-              <Stack gap={3} mt={6}>
-                {meal.recipe.ingredients.map((i) => (
-                  <Group key={`${i.quantity}${i.name}`} gap={8} wrap="nowrap" align="baseline">
-                    <Text size="sm" fw={600} w={78} c="terracotta.6" style={{ flexShrink: 0 }}>{i.quantity}</Text>
-                    <Text size="sm">
-                      {i.name}
-                      {i.note && <Text span c="dimmed"> — {i.note}</Text>}
-                    </Text>
-                  </Group>
-                ))}
-              </Stack>
-            </Grid.Col>
-            <Grid.Col span={7}>
-              <Kicker>METHOD</Kicker>
-              <Stack gap={6} mt={6}>
-                {meal.recipe.steps.map((s, i) => (
-                  <Group key={s} gap={8} wrap="nowrap" align="baseline">
-                    <Text size="sm" fw={700} c="dimmed" style={{ flexShrink: 0 }}>{i + 1}.</Text>
-                    <Text size="sm">{s}</Text>
-                  </Group>
-                ))}
-              </Stack>
-            </Grid.Col>
-          </Grid>
+          {wide ? (
+            <Grid gutter="lg" data-recipe-layout="columns">
+              <Grid.Col span={5}>
+                <Kicker>INGREDIENTS</Kicker>
+                <Stack gap={3} mt={6}>
+                  {meal.recipe.ingredients.map((i) => (
+                    <IngredientLine key={`${i.quantity}${i.name}`} line={i} />
+                  ))}
+                </Stack>
+              </Grid.Col>
+              <Grid.Col span={7}>
+                <MethodList steps={meal.recipe.steps} />
+              </Grid.Col>
+            </Grid>
+          ) : (
+            <Stack gap="sm" data-recipe-layout="stacked">
+              <div>
+                <Kicker>INGREDIENTS</Kicker>
+                <Stack gap={3} mt={6}>
+                  {meal.recipe.ingredients.map((i) => (
+                    <IngredientLine key={`${i.quantity}${i.name}`} line={i} />
+                  ))}
+                </Stack>
+              </div>
+              <MethodList steps={meal.recipe.steps} />
+            </Stack>
+          )}
         </Collapse>
       )}
     </Card>
@@ -504,6 +533,7 @@ function ActionPane({ day, cooking, onToggleCooking, onCookMeal, onToggleTask }:
             key={`${m.id}-${cooking}`}
             meal={m}
             defaultOpen={cooking}
+            wide={cooking}
             onCook={onCookMeal && !m.cooked ? () => onCookMeal(m.id) : undefined}
           />
         ))}

@@ -139,12 +139,14 @@ export const Landing: Story = {
 
 export const CalendarDrivesTheDay: Story = {
   args: { ...baseProps, onCookMeal: fn(), onToggleTask: fn() },
-  play: async ({ args, canvas }) => {
+  play: async ({ args, canvas, canvasElement }) => {
     await userEvent.click(canvas.getByRole("button", { name: "View 2026-07-22" }))
     await expect(canvas.getByText("Wednesday, July 22")).toBeInTheDocument()
     // inline recipe expansion
     await userEvent.click(canvas.getByRole("button", { name: "Toggle recipe: Pad krapow" }))
     await waitFor(() => expect(canvas.getByText(/Wok on max until smoking/)).toBeVisible())
+    // in the pane the recipe stacks single-column (no cramped grid)
+    await expect(canvasElement.querySelector('[data-recipe-layout="stacked"]')).toBeTruthy()
     // blocked task renders and cannot be toggled
     await expect(canvas.getByText("blocked")).toBeInTheDocument()
     // cook fires the MealCooked event
@@ -155,12 +157,14 @@ export const CalendarDrivesTheDay: Story = {
 
 export const CookingMode: Story = {
   args: { ...baseProps, onCookMeal: fn() },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     await userEvent.click(canvas.getByRole("button", { name: "View 2026-07-22" }))
     await userEvent.click(canvas.getByRole("button", { name: "Cooking mode" }))
     await expect(canvas.queryByText("PANTRY")).not.toBeInTheDocument()
     // the recipe is already open — no clicks needed at the stove
     await waitFor(() => expect(canvas.getByText(/Wok on max until smoking/)).toBeVisible())
+    // fullscreen has room: two-column recipe treatment
+    await expect(canvasElement.querySelector('[data-recipe-layout="columns"]')).toBeTruthy()
     await userEvent.click(canvas.getByRole("button", { name: "Exit cooking mode" }))
     await expect(canvas.getByText("PANTRY")).toBeInTheDocument()
   }
