@@ -1,5 +1,5 @@
 import { Grid, Modal, Stack, Title } from "@mantine/core"
-import { useAtomSet, useAtomValue } from "@effect/atom-react"
+import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react"
 import { useState } from "react"
 import type { Recipe } from "@mealops/domain/entities"
 import { makeNoteId } from "@mealops/domain/primitives"
@@ -26,16 +26,30 @@ import {
   valueOrNull
 } from "../atoms/queries.ts"
 import { quantityLabel, today } from "../lib.ts"
+import { Query } from "./Query.tsx"
 import { guidanceUpdateMut, householdSaveMut, journalLogMut, orderArrivedMut, orderPlacedMut } from "../atoms/mutations.ts"
 
 // ---------- Calendar ----------
 export function CalendarContainer({ onSelectDay }: { onSelectDay: (date: string) => void }) {
-  const plan = valueOrNull(useAtomValue(planAtom))
+  const planResult = useAtomValue(planAtom)
+  const retry = useAtomRefresh(planAtom)
+  return (
+    <Query result={planResult} onRetry={retry} rows={3}>
+      {(plan) =>
+        plan === null ? (
+          <EmptyState title="No plan for this week" hint="Talk to your planning agent." />
+        ) : (
+          <CalendarView plan={plan} onSelectDay={onSelectDay} />
+        )
+      }
+    </Query>
+  )
+}
+
+function CalendarView({ plan, onSelectDay }: { plan: NonNullable<ReturnType<typeof valueOrNull<import("@mealops/domain/entities").WeekPlan | null, unknown>>>; onSelectDay: (date: string) => void }) {
   const recipes = valueOr(useAtomValue(recipesAtom), [])
   const [zoom, setZoom] = useState<CalendarZoom>("week")
   const date = today()
-
-  if (!plan) return <EmptyState title="No plan for this week" hint="Talk to your planning agent." />
 
   const nameOf = new Map(recipes.map((r) => [r.id as string, r.name]))
   const dates = [...new Set(plan.meals.map((m) => m.date as string))]
@@ -77,12 +91,23 @@ export function CalendarContainer({ onSelectDay }: { onSelectDay: (date: string)
 
 // ---------- Recipes ----------
 export function RecipesContainer() {
-  const recipes = valueOr(useAtomValue(recipesAtom), [])
-  const [open, setOpen] = useState<Recipe | null>(null)
+  const recipesResult = useAtomValue(recipesAtom)
+  const retry = useAtomRefresh(recipesAtom)
+  return (
+    <Query result={recipesResult} onRetry={retry} rows={4}>
+      {(recipes) =>
+        recipes.length === 0 ? (
+          <EmptyState icon="📖" title="No recipes yet" hint="The agent adds recipes as it plans weeks." />
+        ) : (
+          <RecipesGrid recipes={recipes} />
+        )
+      }
+    </Query>
+  )
+}
 
-  if (recipes.length === 0) {
-    return <EmptyState icon="📖" title="No recipes yet" hint="The agent adds recipes as it plans weeks." />
-  }
+function RecipesGrid({ recipes }: { recipes: ReadonlyArray<Recipe> }) {
+  const [open, setOpen] = useState<Recipe | null>(null)
 
   return (
     <Stack>
@@ -141,14 +166,21 @@ export function RecipeViewer({ recipe }: { recipe: Recipe }) {
 
 // ---------- Orders ----------
 export function OrdersContainer() {
-  const plan = valueOrNull(useAtomValue(planAtom))
+  const planResult = useAtomValue(planAtom)
+  const retry = useAtomRefresh(planAtom)
+  return (
+    <Query result={planResult} onRetry={retry} rows={3}>
+      {(plan) => (plan === null ? <EmptyState icon="🛒" title="No active plan" /> : <OrdersView plan={plan} />)}
+    </Query>
+  )
+}
+
+function OrdersView({ plan }: { plan: import("@mealops/domain/entities").WeekPlan }) {
   const ingredients = valueOr(useAtomValue(ingredientsAtom), [])
   const placeOrder = useAtomSet(orderPlacedMut)
   const arriveOrder = useAtomSet(orderArrivedMut)
   const date = today()
   const ingredientName = (id: string) => ingredients.find((i) => (i.id as string) === id)?.name ?? id
-
-  if (!plan) return <EmptyState icon="🛒" title="No active plan" />
 
   return (
     <Stack>
@@ -178,7 +210,16 @@ export function OrdersContainer() {
 
 // ---------- Journal ----------
 export function JournalContainer() {
-  const notes = valueOr(useAtomValue(journalAtom), [])
+  const notesResult = useAtomValue(journalAtom)
+  const retry = useAtomRefresh(journalAtom)
+  return (
+    <Query result={notesResult} onRetry={retry} rows={3}>
+      {(notes) => <JournalView notes={notes} />}
+    </Query>
+  )
+}
+
+function JournalView({ notes }: { notes: ReadonlyArray<import("@mealops/domain/entities").JournalNote> }) {
   const logNote = useAtomSet(journalLogMut)
 
   return (
@@ -212,7 +253,16 @@ export function JournalContainer() {
 
 // ---------- Settings ----------
 export function SettingsContainer() {
-  const guidance = valueOrNull(useAtomValue(guidanceAtom))
+  const guidanceResult = useAtomValue(guidanceAtom)
+  const retry = useAtomRefresh(guidanceAtom)
+  return (
+    <Query result={guidanceResult} onRetry={retry} rows={2}>
+      {(guidance) => <SettingsView guidance={guidance} />}
+    </Query>
+  )
+}
+
+function SettingsView({ guidance }: { guidance: import("@mealops/domain/entities").PlanningGuidance }) {
   const household = valueOrNull(useAtomValue(householdAtom))
   const updateGuidance = useAtomSet(guidanceUpdateMut)
   const saveHousehold = useAtomSet(householdSaveMut)

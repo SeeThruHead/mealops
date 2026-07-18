@@ -1,6 +1,7 @@
 import { Divider, Stack, Title } from "@mantine/core"
-import { useAtomSet, useAtomValue } from "@effect/atom-react"
+import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react"
 import { useState } from "react"
+import type { StockItem } from "@mealops/domain/entities"
 import {
   LeftoverCard,
   PantryTable,
@@ -11,9 +12,19 @@ import {
 import { ingredientsAtom, pantryAtom, valueOr } from "../atoms/queries.ts"
 import { ageDays, leftovers, quantityLabel, today } from "../lib.ts"
 import { takeLeftoverMut } from "../atoms/mutations.ts"
+import { Query } from "./Query.tsx"
 
 export function PantryContainer() {
-  const stock = valueOr(useAtomValue(pantryAtom), [])
+  const stockResult = useAtomValue(pantryAtom)
+  const retry = useAtomRefresh(pantryAtom)
+  return (
+    <Query result={stockResult} onRetry={retry} rows={5}>
+      {(stock) => <PantryView stock={stock} />}
+    </Query>
+  )
+}
+
+function PantryView({ stock }: { stock: ReadonlyArray<StockItem> }) {
   const ingredients = valueOr(useAtomValue(ingredientsAtom), [])
   const takeLeftover = useAtomSet(takeLeftoverMut)
   const [location, setLocation] = useState<StockLocation>("fridge")

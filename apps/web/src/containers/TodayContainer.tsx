@@ -1,7 +1,7 @@
 import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react"
 import * as AsyncResult from "effect/unstable/reactivity/AsyncResult"
 import type { DateISO } from "@mealops/domain/primitives"
-import { ErrorState, TodayView, type KitchenTask } from "@mealops/ui"
+import { ErrorState, LoadingState, TodayView, type KitchenTask } from "@mealops/ui"
 import { ingredientsAtom, planAtom, recipesAtom, valueOr } from "../atoms/queries.ts"
 import { deliveriesToday, ordersDueToday, quantityLabel, today } from "../lib.ts"
 import { completeTaskMut, cookMealMut, orderArrivedMut, orderPlacedMut } from "../atoms/mutations.ts"
@@ -27,7 +27,8 @@ export function TodayContainer({
   if (AsyncResult.isFailure(planResult)) {
     return <ErrorState detail="Could not reach the MealOps server." onRetry={refreshPlan} />
   }
-  const plan = AsyncResult.isSuccess(planResult) ? planResult.value : null
+  if (!AsyncResult.isSuccess(planResult)) return <LoadingState rows={4} />
+  const plan = planResult.value
 
   const recipeById = new Map(recipes.map((r) => [r.id as string, r]))
   const meals = (plan?.meals ?? [])

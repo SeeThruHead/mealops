@@ -2,7 +2,7 @@ import { Text } from "@mantine/core"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
 import { expect, fn, userEvent } from "storybook/test"
-import { AppFrame, EmptyState, ErrorState } from "./AppFrame.tsx"
+import { AppFrame, EmptyState, ErrorState, LoadingState } from "./AppFrame.tsx"
 
 function Harness() {
   const [active, setActive] = useState("today")
@@ -55,5 +55,12 @@ export const Errored: StoryObj = {
     await expect(canvas.getByText("Something broke")).toBeInTheDocument()
     await userEvent.click(canvas.getByRole("button", { name: "Retry" }))
     await expect((args as any).onRetry).toHaveBeenCalledOnce()
+  }
+}
+
+export const Loading: StoryObj = {
+  render: () => <LoadingState rows={4} />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("status", { name: "Loading" })).toBeInTheDocument()
   }
 }

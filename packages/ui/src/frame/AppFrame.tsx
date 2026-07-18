@@ -1,5 +1,6 @@
 import {
   AppShell,
+  Skeleton,
   Avatar,
   Burger,
   Button,
@@ -145,6 +146,21 @@ export function ErrorState({ title = "Something broke", detail, onRetry }: Error
           Retry
         </Button>
       )}
+    </Stack>
+  )
+}
+
+export interface LoadingStateProps {
+  /** Rough shape of what's loading: rows of skeleton cards. */
+  readonly rows?: number
+}
+
+export function LoadingState({ rows = 3 }: LoadingStateProps) {
+  return (
+    <Stack py="md" role="status" aria-label="Loading">
+      {Array.from({ length: rows }, (_, i) => (
+        <Skeleton key={i} height={72} radius="md" />
+      ))}
     </Stack>
   )
 }
