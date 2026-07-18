@@ -80,3 +80,92 @@ export const palette = {
   amber: "#C08A2D",
   serif: "Georgia, 'Times New Roman', serif"
 }
+
+// ---------- round 2: 3-column contract ----------
+
+/** July 2026 (Wed = 1st). Days with a planned dinner carry it; week 19–25 is the active plan. */
+export const mockMonth = {
+  label: "July 2026",
+  daysInMonth: 31,
+  firstWeekday: 3, // 0 = Sunday; July 1 2026 is a Wednesday
+  planned: {
+    19: "Roast chicken",
+    20: "Chuck braise",
+    21: "Salmon & rice",
+    22: "Pad krapow",
+    23: "Braise rigatoni",
+    24: "Beef & broccoli",
+    25: "Braise tacos"
+  } as Record<number, string>,
+  cookedThrough: 21,
+  markers: { 19: "butcher", 22: "delivery", 24: "thaw" } as Record<number, string>
+}
+
+export interface MockDayDetail {
+  readonly label: string
+  readonly theme: string
+  readonly meals: ReadonlyArray<{
+    readonly slot: string
+    readonly title: string
+    readonly kind: "cook" | "reheat" | "no-cook"
+    readonly kcal: number
+    readonly protein: number
+    readonly minutes?: number
+    readonly note?: string
+    readonly cooked: boolean
+  }>
+  readonly tasks: ReadonlyArray<{ readonly title: string; readonly done: boolean; readonly blocked?: boolean }>
+  readonly orders: ReadonlyArray<{ readonly vendor: string; readonly what: string }>
+}
+
+export const mockDays: Record<number, MockDayDetail> = {
+  22: {
+    label: "Wednesday, July 22",
+    theme: "Freezer chicken night · Voila arrives",
+    meals: [
+      { slot: "Breakfast", title: "Proats", kind: "no-cook", kcal: 420, protein: 42, cooked: true },
+      { slot: "Dinner", title: "Pad krapow (freezer chicken)", kind: "cook", kcal: 580, protein: 46, minutes: 20, note: "Rice first, wok screaming hot. Chicken thawed yesterday.", cooked: false },
+      { slot: "Dessert", title: "Creami: cheesecake", kind: "no-cook", kcal: 240, protein: 28, cooked: false }
+    ],
+    tasks: [
+      { title: "Check in Voila delivery (14 items)", done: false },
+      { title: "Thaw: 2 patties freezer → fridge (Friday)", done: false },
+      { title: "Spin Creami pint", done: true }
+    ],
+    orders: [{ vendor: "Voilà", what: "Delivery expected — 14 items" }]
+  },
+  23: {
+    label: "Thursday, July 23",
+    theme: "Reheat night — braise does the work",
+    meals: [
+      { slot: "Breakfast", title: "Proats", kind: "no-cook", kcal: 420, protein: 42, cooked: false },
+      { slot: "Dinner", title: "Braise rigatoni", kind: "reheat", kcal: 610, protein: 44, minutes: 15, note: "1 banked braise portion + passata + rigatoni.", cooked: false },
+      { slot: "Dessert", title: "Creami: chocolate PB", kind: "no-cook", kcal: 250, protein: 27, cooked: false }
+    ],
+    tasks: [{ title: "Thaw patties for Friday (if not done Wed)", done: false }],
+    orders: []
+  }
+}
+
+export const mockOrdersTimeline = [
+  { when: "Today", vendor: "Voilà", status: "arriving", detail: "14 items · groceries for back half" },
+  { when: "Fri 24", vendor: "Butcher", status: "walk", detail: "Next week's chuck + whole chicken" },
+  { when: "Sun 26", vendor: "Voilà", status: "order by", detail: "Week 2 staples — order Friday" }
+]
+
+export const mockRecipeIndex = [
+  { name: "Pad krapow", meta: "20 min · 580 kcal", when: "Tonight" },
+  { name: "Braise rigatoni", meta: "15 min · 610 kcal", when: "Thu" },
+  { name: "Beef & broccoli", meta: "25 min · 560 kcal", when: "Fri" },
+  { name: "Braise tacos", meta: "15 min · 590 kcal", when: "Sat" }
+]
+
+export const mockConfig = {
+  targets: { kcal: 1800, protein: 140 },
+  household: [
+    { k: "Voilà lead", v: "2 days" },
+    { k: "Butcher", v: "walk-up" },
+    { k: "Fishmonger", v: "walk-up" }
+  ],
+  guidance: "Heart health first. Freezer burn-down. One braise, stretched."
+}
