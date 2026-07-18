@@ -90,7 +90,8 @@ export interface DashOpsVM {
   readonly forecast: ReadonlyArray<DepletionItem>
   readonly eatMeDown: ReadonlyArray<{ readonly name: string; readonly detail: string }>
   readonly targets?: { readonly kcal: number; readonly proteinG: number }
-  readonly weekBars: ReadonlyArray<number>
+  /** One planned day per bar: day initial + planned kcal vs the daily target. */
+  readonly weekBars: ReadonlyArray<{ readonly day: string; readonly kcal: number }>
   readonly vendors: ReadonlyArray<{ readonly name: string; readonly lead: string }>
   readonly guidance?: string
 }
@@ -354,14 +355,25 @@ function OpsPane({ ops }: { ops: DashOpsVM }) {
           </Group>
         </div>
       )}
-      {ops.weekBars.length > 0 && (
+      {ops.weekBars.length > 0 && ops.targets && (
         <div>
-          <Kicker>THIS WEEK VS TARGET</Kicker>
+          <Kicker>PLANNED KCAL VS TARGET</Kicker>
           <Group gap="xs" grow mt={4}>
-            {ops.weekBars.map((frac, i) => (
-              <Progress key={i} value={Math.min(120, frac * 100)} color="terracotta" size="xs" />
+            {ops.weekBars.map((b, i) => (
+              <Stack key={i} gap={2} align="stretch">
+                <Progress
+                  value={Math.min(120, (b.kcal / ops.targets!.kcal) * 100)}
+                  color={b.kcal > ops.targets!.kcal * 1.05 ? "amber" : "terracotta"}
+                  size="xs"
+                  aria-label={`${b.day}: ${b.kcal} kcal`}
+                />
+                <Text size="xs" c="dimmed" ta="center" lh={1}>{b.day}</Text>
+              </Stack>
             ))}
           </Group>
+          <Text size="xs" c="dimmed" mt={4}>
+            planned avg {Math.round(ops.weekBars.reduce((s2, b) => s2 + b.kcal, 0) / ops.weekBars.length)} kcal · target {ops.targets.kcal}
+          </Text>
         </div>
       )}
       {ops.vendors.length > 0 && (
@@ -675,10 +687,18 @@ function DayStrip({ strip, today, selected, onSelect }: {
                 }}
               >
                 <Group justify="space-between" mb={4} wrap="nowrap">
-                  <Text size="xs" fw={700} c={isSelected ? "terracotta.6" : "dimmed"} tt="uppercase" style={{ letterSpacing: "0.08em" }}>
-                    {d.label}
-                    {d.date === today ? " · today" : ""}
-                  </Text>
+                  <Group gap={5} wrap="nowrap">
+                    {d.date === today && <Box w={5} h={5} style={{ borderRadius: 5, background: vAccent }} />}
+                    <Text
+                      size="xs"
+                      fw={700}
+                      c={isSelected || d.date === today ? "terracotta.6" : "dimmed"}
+                      tt="uppercase"
+                      style={{ letterSpacing: "0.08em" }}
+                    >
+                      {d.label}
+                    </Text>
+                  </Group>
                   <Text size="xs" c="dimmed" style={{ whiteSpace: "nowrap" }}>
                     {d.kcal !== undefined ? `${d.kcal} kcal` : ""}
                     {d.taskCount > 0 ? ` · ${d.taskCount} tasks` : ""}

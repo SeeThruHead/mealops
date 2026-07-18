@@ -205,7 +205,9 @@ export function DashboardContainer() {
 
   const weekBars =
     target > 0
-      ? strip.filter((s) => !s.unplanned).map((s) => ((s.kcal ?? 0) / target))
+      ? strip
+          .filter((s) => !s.unplanned && s.kcal !== undefined)
+          .map((s) => ({ day: s.label.slice(0, 2), kcal: s.kcal ?? 0 }))
       : []
 
   return (

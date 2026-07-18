@@ -84,7 +84,7 @@ test("dashboard lands as the main view; calendar drives the action pane", async 
   await expect(page.getByText("PANTRY", { exact: true })).toBeVisible()
   await expect(page.getByText("Monday, July 20")).toBeVisible()
   await expect(page.getByText("July 2026")).toBeVisible()
-  await expect(page.getByText(/Mon 20 · today/i)).toBeVisible()
+  await expect(page.getByRole("button", { name: "Strip: Mon 20" })).toBeVisible()
   // month calendar click swaps the action pane day
   await page.getByRole("button", { name: "View 2026-07-22" }).click()
   await expect(page.getByText("Wednesday, July 22")).toBeVisible()

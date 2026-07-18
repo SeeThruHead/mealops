@@ -60,7 +60,15 @@ const baseProps: DashboardProps = {
     ],
     eatMeDown: [{ name: "Chicken breasts", detail: "6 in freezer" }],
     targets: { kcal: 1800, proteinG: 140 },
-    weekBars: [0.99, 1.0, 0.98, 1.0, 1.01, 1.02, 0.97],
+    weekBars: [
+      { day: "Su", kcal: 1790 },
+      { day: "Mo", kcal: 1810 },
+      { day: "Tu", kcal: 1770 },
+      { day: "We", kcal: 1800 },
+      { day: "Th", kcal: 1930 },
+      { day: "Fr", kcal: 1840 },
+      { day: "Sa", kcal: 1760 }
+    ],
     vendors: [{ name: "Voilà", lead: "2 days" }, { name: "Butcher", lead: "walk-up" }],
     guidance: "Heart health first."
   },
@@ -131,9 +139,11 @@ export const Landing: Story = {
     await expect(canvas.getByText("+2 more in Pantry")).toBeInTheDocument()
     await expect(canvas.queryByText("Tomato passata")).not.toBeInTheDocument()
     await expect(canvas.getByText("July 2026")).toBeInTheDocument()
-    await expect(canvas.getByText(/Sat 18 · today/i)).toBeInTheDocument()
+    await expect(canvas.getByRole("button", { name: "Strip: Sat 18" })).toBeInTheDocument()
     // no past days by default
     await expect(canvas.queryByRole("button", { name: "Strip: Fri 17" })).not.toBeInTheDocument()
+    // week bars carry their meaning: labeled days + a summary line
+    await expect(canvas.getByText(/planned avg 1814 kcal · target 1800/)).toBeInTheDocument()
   }
 }
 

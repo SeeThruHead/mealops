@@ -449,9 +449,18 @@ function DayStrip({ dash }: { dash: Dash }) {
                 }}
               >
                 <Group justify="space-between" mb={4} wrap="nowrap">
-                  <Text size="xs" fw={700} c={selected ? "terracotta.6" : "dimmed"} tt="uppercase" style={{ letterSpacing: "0.08em" }}>
-                    {d.label}{d.num === TODAY ? " · today" : ""}
-                  </Text>
+                  <Group gap={5} wrap="nowrap">
+                    {d.num === TODAY && <Box w={5} h={5} style={{ borderRadius: 5, background: vAccent }} />}
+                    <Text
+                      size="xs"
+                      fw={700}
+                      c={selected || d.num === TODAY ? "terracotta.6" : "dimmed"}
+                      tt="uppercase"
+                      style={{ letterSpacing: "0.08em" }}
+                    >
+                      {d.label}
+                    </Text>
+                  </Group>
                   <Text size="xs" c="dimmed" style={{ whiteSpace: "nowrap" }}>
                     {d.kcal} kcal{d.taskCount > 0 ? ` · ${d.taskCount} tasks` : ""}
                   </Text>

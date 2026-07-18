@@ -46,7 +46,7 @@ export const WithDayStrip: Story = {
   play: async ({ canvas }) => {
     // today-forward: past days hidden until deliberately revealed
     await expect(canvas.queryByRole("button", { name: "Strip: Fri 17" })).not.toBeInTheDocument()
-    await expect(canvas.getByText(/Sat 18 · today/i)).toBeInTheDocument()
+    await expect(canvas.getByRole("button", { name: "Strip: Sat 18" })).toBeInTheDocument()
     // info-dense day cards: meals + kcal + tasks
     const thu = canvas.getByRole("button", { name: "Strip: Thu 23" })
     await expect(thu).toHaveTextContent("Braise rigatoni")
