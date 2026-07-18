@@ -30,8 +30,8 @@ export const Card: CardStory = {
 
 export const CardStatic: CardStory = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("520 kcal")).toBeInTheDocument()
-    await expect(canvas.getByText("4 servings")).toBeInTheDocument()
+    await expect(canvas.getByText(/520 kcal · 46g protein/)).toBeInTheDocument()
+    await expect(canvas.getByText("45 min")).toBeInTheDocument()
   }
 }
 
@@ -62,7 +62,7 @@ export const Detail: StoryObj = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("need")).toBeInTheDocument()
     await expect(canvas.getAllByText("in stock")).toHaveLength(3)
-    await expect(canvas.getByText("560 kcal/serving")).toBeInTheDocument()
+    await expect(canvas.getByText(/560 kcal · 44g protein · 52g carbs · 16g fat/)).toBeInTheDocument()
   }
 }
 

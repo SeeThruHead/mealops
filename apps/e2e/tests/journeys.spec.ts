@@ -10,11 +10,17 @@ import { expect, test } from "@playwright/test"
  */
 
 test.beforeAll(() => {
-  execSync("bun run ../../server/scripts/seed-week1.ts", {
-    cwd: import.meta.dirname,
-    env: { ...process.env, MEALOPS_URL: "http://localhost:8493" },
-    stdio: "inherit"
-  })
+  try {
+    execSync("bun run ../../server/scripts/seed-week1.ts", {
+      cwd: import.meta.dirname,
+      env: { ...process.env, MEALOPS_URL: "http://localhost:8493" },
+      stdio: "pipe"
+    })
+  } catch (e) {
+    const out = String((e as { stderr?: Buffer }).stderr ?? "")
+    // an already-seeded database is a fine starting state
+    if (!out.includes("WeekAlreadyPlanned")) throw e
+  }
 })
 
 test("app shell loads with nav and identity", async ({ page }) => {

@@ -1,5 +1,6 @@
-import { Badge, Checkbox, Divider, Group, List, Stack, Table, Text, Title } from "@mantine/core"
-import { tokens } from "../theme.ts"
+import { Badge, Box, Checkbox, Grid, Group, List, Stack, Table, Text, Title } from "@mantine/core"
+import { IconClock, IconFlame, IconUsers } from "@tabler/icons-react"
+import { heroGradient } from "./heroGradient.ts"
 import type { RecipeMacros } from "./RecipeCard.tsx"
 
 export interface RecipeIngredientLine {
@@ -25,6 +26,12 @@ export interface RecipeDetailProps {
   readonly onToggleStep?: (index: number) => void
 }
 
+const Kicker = ({ children }: { children: string }) => (
+  <Text size="xs" fw={700} tt="uppercase" c="stone.5" style={{ letterSpacing: "0.12em" }}>
+    {children}
+  </Text>
+)
+
 export function RecipeDetail({
   name,
   summary,
@@ -38,100 +45,110 @@ export function RecipeDetail({
   onToggleStep
 }: RecipeDetailProps) {
   return (
-    <Stack>
-      <Stack gap={4}>
-        <Title order={2}>{name}</Title>
-        {summary && <Text c="dimmed">{summary}</Text>}
-        <Group gap="xs" mt={4}>
-          <Badge variant="outline" color="gray">
-            {servings} {servings === 1 ? "serving" : "servings"}
-          </Badge>
+    <Stack gap="lg">
+      <Box
+        h={180}
+        style={{ background: heroGradient(name), borderRadius: "var(--mantine-radius-lg)" }}
+      />
+      <Stack gap={6}>
+        {tags.length > 0 && <Kicker>{tags.join("  ·  ").toUpperCase()}</Kicker>}
+        <Title order={1} fz={34} lh={1.1}>
+          {name}
+        </Title>
+        {summary && (
+          <Text c="dimmed" fz="md">
+            {summary}
+          </Text>
+        )}
+        <Group gap="lg" mt={4} c="stone.6">
           {totalMinutes !== undefined && (
-            <Badge variant="outline" color="gray">
-              {totalMinutes} min
-            </Badge>
+            <Group gap={5}>
+              <IconClock size={16} stroke={1.7} />
+              <Text size="sm">{totalMinutes} minutes</Text>
+            </Group>
           )}
+          <Group gap={5}>
+            <IconUsers size={16} stroke={1.7} />
+            <Text size="sm">
+              {servings} {servings === 1 ? "serving" : "servings"}
+            </Text>
+          </Group>
           {macrosPerServing && (
-            <>
-              <Badge color={tokens.macro.kcal} variant="outline">
-                {macrosPerServing.kcal} kcal/serving
-              </Badge>
-              <Badge color={tokens.macro.protein} variant="outline">
-                {Math.round(macrosPerServing.proteinG)}g protein
-              </Badge>
-              {macrosPerServing.carbsG !== undefined && (
-                <Badge color={tokens.macro.carbs} variant="outline">
-                  {Math.round(macrosPerServing.carbsG)}g carbs
-                </Badge>
-              )}
-              {macrosPerServing.fatG !== undefined && (
-                <Badge color={tokens.macro.fat} variant="outline">
-                  {Math.round(macrosPerServing.fatG)}g fat
-                </Badge>
-              )}
-            </>
+            <Group gap={5}>
+              <IconFlame size={16} stroke={1.7} />
+              <Text size="sm">
+                {macrosPerServing.kcal} kcal · {Math.round(macrosPerServing.proteinG)}g protein
+                {macrosPerServing.carbsG !== undefined && ` · ${Math.round(macrosPerServing.carbsG)}g carbs`}
+                {macrosPerServing.fatG !== undefined && ` · ${Math.round(macrosPerServing.fatG)}g fat`}
+                {" / serving"}
+              </Text>
+            </Group>
           )}
-          {tags.map((t) => (
-            <Badge key={t} color="teal" variant="dot">
-              {t}
-            </Badge>
-          ))}
         </Group>
       </Stack>
 
-      <Divider label="Ingredients" labelPosition="left" />
-      <Table>
-        <Table.Tbody>
-          {ingredients.map((i) => (
-            <Table.Tr key={i.name}>
-              <Table.Td w={130}>
-                <Text size="sm" fw={600}>
-                  {i.quantity}
-                </Text>
-              </Table.Td>
-              <Table.Td>
-                <Text size="sm">
-                  {i.name}
-                  {i.note && (
-                    <Text span c="dimmed">
-                      {" "}
-                      — {i.note}
+      <Grid gutter="xl">
+        <Grid.Col span={{ base: 12, md: 5 }}>
+          <Kicker>INGREDIENTS</Kicker>
+          <Table mt="xs" withRowBorders={false} verticalSpacing={6}>
+            <Table.Tbody>
+              {ingredients.map((i) => (
+                <Table.Tr key={i.name}>
+                  <Table.Td w={90} p={0} pr="sm" style={{ verticalAlign: "top" }}>
+                    <Text size="sm" fw={600} c="terracotta.6">
+                      {i.quantity}
                     </Text>
-                  )}
-                </Text>
-              </Table.Td>
-              <Table.Td w={110} ta="right">
-                {i.inStock !== undefined && (
-                  <Badge size="sm" color={i.inStock ? "green" : "red"} variant="light">
-                    {i.inStock ? "in stock" : "need"}
-                  </Badge>
-                )}
-              </Table.Td>
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
+                  </Table.Td>
+                  <Table.Td p={0}>
+                    <Group gap={6} wrap="nowrap" align="baseline">
+                      <Text size="sm">
+                        {i.name}
+                        {i.note && (
+                          <Text span c="dimmed">
+                            {" "}
+                            — {i.note}
+                          </Text>
+                        )}
+                      </Text>
+                      {i.inStock !== undefined && (
+                        <Badge size="xs" color={i.inStock ? "sage" : "terracotta"} variant="light">
+                          {i.inStock ? "in stock" : "need"}
+                        </Badge>
+                      )}
+                    </Group>
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Grid.Col>
 
-      <Divider label="Steps" labelPosition="left" />
-      {onToggleStep ? (
-        <Stack gap="sm">
-          {steps.map((step, idx) => (
-            <Checkbox
-              key={idx}
-              size="md"
-              checked={completedSteps?.has(idx) ?? false}
-              onChange={() => onToggleStep(idx)}
-              label={<Text size="md">{step}</Text>}
-            />
-          ))}
-        </Stack>
-      ) : (
-        <List type="ordered" spacing="sm">
-          {steps.map((step, idx) => (
-            <List.Item key={idx}>{step}</List.Item>
-          ))}
-        </List>
-      )}
+        <Grid.Col span={{ base: 12, md: 7 }}>
+          <Kicker>METHOD</Kicker>
+          {onToggleStep ? (
+            <Stack gap="sm" mt="xs">
+              {steps.map((step, idx) => (
+                <Checkbox
+                  key={idx}
+                  size="md"
+                  color="terracotta"
+                  checked={completedSteps?.has(idx) ?? false}
+                  onChange={() => onToggleStep(idx)}
+                  label={<Text size="md">{step}</Text>}
+                />
+              ))}
+            </Stack>
+          ) : (
+            <List type="ordered" spacing="sm" mt="xs">
+              {steps.map((step, idx) => (
+                <List.Item key={idx}>
+                  <Text size="md">{step}</Text>
+                </List.Item>
+              ))}
+            </List>
+          )}
+        </Grid.Col>
+      </Grid>
     </Stack>
   )
 }

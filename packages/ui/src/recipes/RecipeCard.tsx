@@ -1,5 +1,6 @@
-import { Badge, Card, Group, Stack, Text } from "@mantine/core"
-import { tokens } from "../theme.ts"
+import { Badge, Box, Card, Group, Stack, Text, UnstyledButton } from "@mantine/core"
+import { IconClock, IconFlame, IconUsers } from "@tabler/icons-react"
+import { heroGradient } from "./heroGradient.ts"
 
 export interface RecipeMacros {
   readonly kcal: number
@@ -27,50 +28,64 @@ export function RecipeCard({
   tags = [],
   onOpen
 }: RecipeCardProps) {
-  return (
-    <Card
-      component={onOpen ? "button" : "div"}
-      onClick={onOpen}
-      style={onOpen ? { cursor: "pointer", textAlign: "left", width: "100%" } : undefined}
-      aria-label={onOpen ? `Open recipe: ${name}` : undefined}
-    >
-      <Stack gap="xs">
-        <Group justify="space-between" wrap="nowrap">
-          <Text fw={600} size="lg">
-            {name}
-          </Text>
-          {totalMinutes !== undefined && (
-            <Badge variant="outline" color="gray">
-              {totalMinutes} min
-            </Badge>
-          )}
-        </Group>
+  const card = (
+    <Card padding={0} style={{ overflow: "hidden", height: "100%" }}>
+      <Box h={140} style={{ background: heroGradient(name) }} />
+      <Stack gap={6} p="lg">
+        <Text
+          fz={20}
+          fw={600}
+          lh={1.2}
+          style={{ fontFamily: "var(--mantine-font-family-headings)" }}
+        >
+          {name}
+        </Text>
         {summary && (
           <Text size="sm" c="dimmed" lineClamp={2}>
             {summary}
           </Text>
         )}
-        <Group gap="xs">
-          <Badge variant="outline" color="gray">
-            {servings} {servings === 1 ? "serving" : "servings"}
-          </Badge>
-          {macrosPerServing && (
-            <>
-              <Badge color={tokens.macro.kcal} variant="outline">
-                {macrosPerServing.kcal} kcal
-              </Badge>
-              <Badge color={tokens.macro.protein} variant="outline">
-                {Math.round(macrosPerServing.proteinG)}g protein
-              </Badge>
-            </>
+        <Group gap="md" mt={4} c="stone.6">
+          {totalMinutes !== undefined && (
+            <Group gap={4}>
+              <IconClock size={15} stroke={1.7} />
+              <Text size="xs">{totalMinutes} min</Text>
+            </Group>
           )}
-          {tags.map((t) => (
-            <Badge key={t} color="teal" variant="dot">
-              {t}
-            </Badge>
-          ))}
+          <Group gap={4}>
+            <IconUsers size={15} stroke={1.7} />
+            <Text size="xs">{servings}</Text>
+          </Group>
+          {macrosPerServing && (
+            <Group gap={4}>
+              <IconFlame size={15} stroke={1.7} />
+              <Text size="xs">
+                {macrosPerServing.kcal} kcal · {Math.round(macrosPerServing.proteinG)}g protein
+              </Text>
+            </Group>
+          )}
         </Group>
+        {tags.length > 0 && (
+          <Group gap={4} mt={2}>
+            {tags.map((t) => (
+              <Badge key={t} size="sm" color="stone" variant="light" styles={{ label: { textTransform: "none" } }}>
+                {t}
+              </Badge>
+            ))}
+          </Group>
+        )}
       </Stack>
     </Card>
+  )
+
+  if (!onOpen) return card
+  return (
+    <UnstyledButton
+      onClick={onOpen}
+      aria-label={`Open recipe: ${name}`}
+      style={{ display: "block", width: "100%", height: "100%" }}
+    >
+      {card}
+    </UnstyledButton>
   )
 }
