@@ -315,7 +315,14 @@ const journal = Command.make("journal").pipe(
               at: makeDateTimeMinute(nowMinute()),
               author,
               text,
-              tags: Option.match(tags, { onNone: () => [], onSome: (t) => t.split(",") })
+              tags: Option.match(tags, {
+                onNone: () => [],
+                onSome: (t) =>
+                  t
+                    .split(",")
+                    .map((tag) => tag.trim())
+                    .filter((tag) => tag.length > 0)
+              })
             }
           })
         ).pipe(Effect.flatMap(show))
