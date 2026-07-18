@@ -70,7 +70,7 @@ export function MealCard({
             </Button>
           )}
           {onCooked && !cooked && (
-            <Button size="xs" color="teal" onClick={onCooked}>
+            <Button size="xs" color="teal" aria-label={`Mark cooked: ${title}`} onClick={onCooked}>
               Mark cooked
             </Button>
           )}

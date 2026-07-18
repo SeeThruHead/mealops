@@ -24,7 +24,7 @@ export const WokNight: Story = {
   play: async ({ args, canvas }) => {
     await expect(canvas.getByText("Pad krapow with jasmine rice")).toBeInTheDocument()
     await expect(canvas.getByText("Dinner")).toBeInTheDocument()
-    await userEvent.click(canvas.getByRole("button", { name: "Mark cooked" }))
+    await userEvent.click(canvas.getByRole("button", { name: /Mark cooked/ }))
     await expect(args.onCooked).toHaveBeenCalledOnce()
     await userEvent.click(canvas.getByRole("button", { name: "Recipe" }))
     await expect(args.onOpenRecipe).toHaveBeenCalledOnce()
@@ -49,7 +49,7 @@ export const AlreadyCooked: Story = {
   args: { cooked: true, onCooked: fn() },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Cooked ✓")).toBeInTheDocument()
-    await expect(canvas.queryByRole("button", { name: "Mark cooked" })).not.toBeInTheDocument()
+    await expect(canvas.queryByRole("button", { name: /Mark cooked/ })).not.toBeInTheDocument()
   }
 }
 

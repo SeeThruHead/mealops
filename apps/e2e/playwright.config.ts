@@ -10,9 +10,9 @@ export default defineConfig({
   },
   webServer: {
     command:
-      "rm -f /tmp/mealops-e2e.db* && MEALOPS_DB=/tmp/mealops-e2e.db PORT=8493 bun run ../server/src/main.ts",
+      "pnpm --dir ../web run build && rm -f /tmp/mealops-e2e.db* && MEALOPS_DB=/tmp/mealops-e2e.db PORT=8493 bun run ../server/src/main.ts",
     url: "http://localhost:8493/api/health",
     reuseExistingServer: false,
-    timeout: 30_000
+    timeout: 120_000
   }
 })

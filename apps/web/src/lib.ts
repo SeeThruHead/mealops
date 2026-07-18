@@ -1,8 +1,13 @@
 import type { Quantity, StockItem, VendorOrder, WeekPlan } from "@mealops/domain/entities"
 import { makeDateISO, type DateISO } from "@mealops/domain/primitives"
 
-export const today = (): DateISO =>
-  makeDateISO(new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" }))
+/** Real clock, unless a test injected `__MEALOPS_TODAY__` (deterministic e2e). */
+export const today = (): DateISO => {
+  const forced = (globalThis as { __MEALOPS_TODAY__?: string }).__MEALOPS_TODAY__
+  return makeDateISO(
+    forced ?? new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" })
+  )
+}
 
 export const quantityLabel = (q: Quantity): string =>
   q._tag === "Mass"

@@ -80,7 +80,7 @@ export const BrainDeadWednesday: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Mark arrived" }))
     await expect(args.onOrderArrived).toHaveBeenCalledWith("o1")
     // cook dinner
-    const cookButtons = canvas.getAllByRole("button", { name: "Mark cooked" })
+    const cookButtons = canvas.getAllByRole("button", { name: /Mark cooked/ })
     await userEvent.click(cookButtons[1])
     await expect(args.onMealCooked).toHaveBeenCalledWith("m2")
   }

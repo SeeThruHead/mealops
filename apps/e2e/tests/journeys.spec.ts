@@ -84,3 +84,37 @@ test("calendar day click opens that day's board", async ({ page }) => {
   await page.getByRole("button", { name: "← Back to calendar" }).click()
   await expect(page.getByText(/Week of Jul/)).toBeVisible()
 })
+
+test("cooking Monday's braise consumes stock and banks leftover portions", async ({ page }) => {
+  await page.addInitScript(() => {
+    ;(globalThis as { __MEALOPS_TODAY__?: string }).__MEALOPS_TODAY__ = "2026-07-20"
+  })
+  await page.goto("/")
+  await expect(page.getByRole("heading", { name: "Monday, July 20" })).toBeVisible()
+  await page.getByRole("button", { name: "Mark cooked: Dutch-oven chuck braise" }).click()
+  await expect(page.getByText("Cooked ✓")).toBeVisible()
+  await page.getByRole("button", { name: "Pantry" }).click()
+  await expect(page.getByText("Leftover: Dutch-oven chuck braise")).toBeVisible()
+})
+
+test("completing the butcher task unblocks the stock task in the prep chain", async ({ page }) => {
+  await page.addInitScript(() => {
+    ;(globalThis as { __MEALOPS_TODAY__?: string }).__MEALOPS_TODAY__ = "2026-07-19"
+  })
+  await page.goto("/")
+  // Monday's stock task is blocked until Sunday's butchering is done
+  await page.getByRole("button", { name: "Calendar" }).click()
+  await page.getByRole("button", { name: "Open day 2026-07-20" }).click()
+  await expect(page.getByText("blocked")).toHaveCount(2)
+  await page.getByRole("button", { name: "← Back to calendar" }).click()
+
+  await page.getByRole("button", { name: "Today" }).click()
+  await page.getByRole("checkbox", { name: /Butcher the whole chicken/ }).click()
+  await expect(page.getByRole("checkbox", { name: /Butcher the whole chicken/ })).toBeChecked()
+
+  await page.getByRole("button", { name: "Calendar" }).click()
+  await page.getByRole("button", { name: "Open day 2026-07-20" }).click()
+  await expect(page.getByText("Pressure-cook carcass stock")).toBeVisible()
+  // the stock task unblocked; only the downstream braise task remains blocked
+  await expect(page.getByText("blocked")).toHaveCount(1)
+})
