@@ -501,9 +501,11 @@ function MealCardRow({ meal, defaultOpen, wide = false, onCook }: {
   )
 }
 
-function ActionPane({ day, cooking, onToggleCooking, onCookMeal, onToggleTask }: {
+function ActionPane({ day, cooking, nextPlanned, onJumpToPlanned, onToggleCooking, onCookMeal, onToggleTask }: {
   day: DashDayVM
   cooking: boolean
+  nextPlanned?: DashDayVM
+  onJumpToPlanned?: (date: string) => void
   onToggleCooking: () => void
   onCookMeal?: (mealId: string) => void
   onToggleTask?: (taskId: string) => void
@@ -511,21 +513,33 @@ function ActionPane({ day, cooking, onToggleCooking, onCookMeal, onToggleTask }:
   return (
     <Stack gap="md">
       <Group justify="space-between" align="baseline" wrap="nowrap">
-        <div>
-          {day.theme && <Kicker>{day.theme.toUpperCase()}</Kicker>}
+        <div style={{ minWidth: 0, flex: 1 }}>
+          {day.theme && (
+            <Text size="xs" fw={700} tt="uppercase" c="dimmed" lineClamp={1} style={{ letterSpacing: "0.12em" }}>
+              {day.theme}
+            </Text>
+          )}
           <Serif size={26}>{day.heading}</Serif>
         </div>
         <Button
           size="xs"
           variant={cooking ? "filled" : "light"}
           color="terracotta"
+          style={{ flexShrink: 0 }}
           onClick={onToggleCooking}
         >
           {cooking ? "Exit cooking mode" : "Cooking mode"}
         </Button>
       </Group>
       {day.meals.length === 0 && (
-        <Text size="sm" c="dimmed">Nothing planned for this day.</Text>
+        <Stack gap="sm" align="flex-start">
+          <Text size="sm" c="dimmed">Nothing planned for this day.</Text>
+          {nextPlanned && onJumpToPlanned && (
+            <Button variant="light" color="terracotta" size="xs" onClick={() => onJumpToPlanned(nextPlanned.date)}>
+              Next planned: {nextPlanned.heading} →
+            </Button>
+          )}
+        </Stack>
       )}
       <Stack gap="sm">
         {day.meals.map((m) => (
@@ -713,11 +727,17 @@ export function Dashboard(props: DashboardProps) {
   const [selected, setSelected] = useState(props.today)
   const [cooking, setCooking] = useState(false)
   const day = props.days.find((d) => d.date === selected) ?? emptyDay(selected, props.days.length > 0)
+  const nextPlanned =
+    day.meals.length === 0
+      ? [...props.days].sort((a, b) => (a.date < b.date ? -1 : 1)).find((d) => d.date > selected && d.meals.length > 0)
+      : undefined
 
   const action = (
     <ActionPane
       day={day}
       cooking={cooking}
+      nextPlanned={nextPlanned}
+      onJumpToPlanned={setSelected}
       onToggleCooking={() => setCooking(!cooking)}
       onCookMeal={props.onCookMeal}
       onToggleTask={props.onToggleTask}

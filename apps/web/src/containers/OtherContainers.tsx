@@ -188,7 +188,10 @@ function OrdersView({ plan }: { plan: import("@mealops/domain/entities").WeekPla
 
   return (
     <Stack>
-      <Title order={2}>Orders — week of {plan.weekStart as string}</Title>
+      <Title order={2}>
+        Orders — week of{" "}
+        {new Date(`${plan.weekStart as string}T00:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric" })}
+      </Title>
       <OrdersBoard
         orders={plan.orders.map((o) => ({
           id: o.id as string,

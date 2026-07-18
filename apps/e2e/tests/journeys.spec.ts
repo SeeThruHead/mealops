@@ -49,7 +49,7 @@ test("pantry shows the freezer burn-down state", async ({ page }) => {
 test("orders page shows the derived vendor orders", async ({ page }) => {
   await page.goto("/")
   await page.getByRole("navigation").getByRole("button", { name: "Orders" }).click()
-  await expect(page.getByRole("heading", { name: /Orders — week of 2026-07-19/ })).toBeVisible()
+  await expect(page.getByRole("heading", { name: /Orders — week of July 19/ })).toBeVisible()
   await expect(page.getByRole("heading", { name: /Voilà/ })).toBeVisible()
   await expect(page.getByRole("heading", { name: /Fishmonger/ })).toBeVisible()
 })

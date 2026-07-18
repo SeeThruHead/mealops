@@ -1,6 +1,6 @@
 ---
 id: mea-k02y
-status: open
+status: in_progress
 deps: []
 links: []
 created: 2026-07-18T06:00:20Z

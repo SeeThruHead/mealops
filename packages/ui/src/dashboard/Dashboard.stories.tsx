@@ -170,6 +170,17 @@ export const CookingMode: Story = {
   }
 }
 
+export const UnplannedDayOffersNextPlanned: Story = {
+  args: { ...baseProps },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "View 2026-07-20" }))
+    await expect(canvas.getByText("Nothing planned for this day.")).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole("button", { name: /Next planned: Wednesday, July 22/ }))
+    await expect(canvas.getByText("Wednesday, July 22")).toBeInTheDocument()
+    await expect(canvas.getByRole("checkbox", { name: "Cook: Pad krapow" })).toBeInTheDocument()
+  }
+}
+
 export const StripNavigatesAndRevealsPast: Story = {
   args: { ...baseProps, onCookMeal: fn() },
   play: async ({ canvas }) => {
