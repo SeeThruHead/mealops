@@ -13,9 +13,12 @@ import {
   RecipeCard,
   RecipeDetail,
   OrdersBoard,
-  type CalendarZoom
+  PalettePicker,
+  type CalendarZoom,
+  type PaletteKey
 } from "@mealops/ui"
 import {
+  appearanceAtom,
   guidanceAtom,
   householdAtom,
   ingredientsAtom,
@@ -27,7 +30,7 @@ import {
 } from "../atoms/queries.ts"
 import { quantityLabel, today } from "../lib.ts"
 import { Query } from "./Query.tsx"
-import { guidanceUpdateMut, householdSaveMut, journalLogMut, orderArrivedMut, orderPlacedMut } from "../atoms/mutations.ts"
+import { appearanceSaveMut, guidanceUpdateMut, householdSaveMut, journalLogMut, orderArrivedMut, orderPlacedMut } from "../atoms/mutations.ts"
 
 // ---------- Calendar ----------
 export function CalendarContainer({ onSelectDay }: { onSelectDay: (date: string) => void }) {
@@ -253,6 +256,18 @@ function JournalView({ notes }: { notes: ReadonlyArray<import("@mealops/domain/e
 }
 
 // ---------- Settings ----------
+function AppearanceSection() {
+  const appearance = valueOrNull(useAtomValue(appearanceAtom))
+  const save = useAtomSet(appearanceSaveMut)
+  if (!appearance) return null
+  return (
+    <PalettePicker
+      value={appearance.palette as PaletteKey}
+      onChange={(palette) => save({ settings: { ...appearance, palette } })}
+    />
+  )
+}
+
 export function SettingsContainer() {
   const guidanceResult = useAtomValue(guidanceAtom)
   const retry = useAtomRefresh(guidanceAtom)
@@ -271,6 +286,10 @@ function SettingsView({ guidance }: { guidance: import("@mealops/domain/entities
   return (
     <Stack maw={720}>
       <Title order={2}>Settings</Title>
+      <div>
+        <Title order={4} mb="xs">Appearance</Title>
+        <AppearanceSection />
+      </div>
       {guidance && (
         <PlanningGuidanceForm
           value={{

@@ -17,6 +17,7 @@ import { guidanceLive, guidanceRepoInMemory, defaultGuidance } from "./guidance.
 import { planningLive } from "./planning.ts"
 import { pantryLive } from "./pantry.ts"
 import { forecastLive } from "./forecast.ts"
+import { appearanceLive, appearanceRepoInMemory } from "./appearance.ts"
 import { kitchenLive } from "./kitchen.ts"
 import { procurementLive } from "./procurement.ts"
 import { recipeCatalogLive, journalLive, householdLive } from "./catalog.ts"
@@ -42,6 +43,7 @@ const emptyWeek: WeekPlan = {
 const testLayer = rpcHandlers.pipe(
   Layer.provide(
     Layer.mergeAll(
+      appearanceLive,
       guidanceLive,
       planningLive,
       pantryLive,
@@ -55,6 +57,7 @@ const testLayer = rpcHandlers.pipe(
   ),
   Layer.provide(
     Layer.mergeAll(
+      appearanceRepoInMemory(),
       guidanceRepoInMemory(),
       stockRepoInMemory(),
       planRepoInMemory(),

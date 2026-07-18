@@ -34,6 +34,7 @@ import {
   stockRepoInMemory
 } from "@mealops/services/repos"
 import { GuidanceRepo, defaultGuidance, guidanceRepoInMemory } from "@mealops/services/guidance"
+import { AppearanceRepo, appearanceRepoInMemory, defaultAppearance } from "@mealops/services/appearance"
 import { sqliteClient, sqliteRepos } from "./index.ts"
 
 const grams = (n: number): Quantity => ({ _tag: "Mass", grams: makeGrams(n) })
@@ -90,7 +91,7 @@ const household: Household = {
   vendorLeadDays: { voila: makeLeadTimeDays(2), butcher: makeLeadTimeDays(0), fishmonger: makeLeadTimeDays(0), other: makeLeadTimeDays(1) }
 }
 
-type Repos = StockRepo | RecipeRepo | PlanRepo | JournalRepo | IngredientRepo | HouseholdRepo | GuidanceRepo
+type Repos = StockRepo | RecipeRepo | PlanRepo | JournalRepo | IngredientRepo | HouseholdRepo | GuidanceRepo | AppearanceRepo
 
 /** The SAME behavioral contract, run against every persistence backend. */
 const contract = (name: string, layer: () => Layer.Layer<Repos>) => {
@@ -182,6 +183,21 @@ const contract = (name: string, layer: () => Layer.Layer<Repos>) => {
       expect(result.saved.guidance).toBe("heart health first")
     })
 
+    it("appearance always reads: flagship default, then the saved palette", async () => {
+      const result = await run(
+        Effect.gen(function* () {
+          const repo = yield* AppearanceRepo
+          const fresh = yield* repo.get()
+          yield* repo.save({ palette: "oxblood", colorScheme: "dark" })
+          const saved = yield* repo.get()
+          return { fresh, saved }
+        })
+      )
+      expect(result.fresh).toEqual(defaultAppearance)
+      expect(result.saved.palette).toBe("oxblood")
+      expect(result.saved.colorScheme).toBe("dark")
+    })
+
     it("journal orders newest first", async () => {
       const timeline = await run(
         Effect.gen(function* () {
@@ -216,7 +232,8 @@ contract("in-memory", () =>
     journalRepoInMemory(),
     ingredientRepoInMemory(),
     householdRepoInMemory(),
-    guidanceRepoInMemory()
+    guidanceRepoInMemory(),
+    appearanceRepoInMemory()
   )
 )
 

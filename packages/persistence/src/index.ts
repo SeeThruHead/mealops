@@ -3,6 +3,7 @@ import { Context, Effect, Layer } from "effect"
 import { SqlClient } from "effect/unstable/sql"
 import { Schema } from "effect"
 import {
+  AppearanceSettings as AppearanceSchema,
   Household as HouseholdSchema,
   JournalNote as JournalNoteSchema,
   PlanningGuidance as GuidanceSchema,
@@ -17,6 +18,11 @@ import {
   defaultGuidance,
   type GuidanceRepoApi
 } from "@mealops/services/guidance"
+import {
+  AppearanceRepo,
+  defaultAppearance,
+  type AppearanceRepoApi
+} from "@mealops/services/appearance"
 import {
   HouseholdRepo,
   IngredientNotFound,
@@ -78,6 +84,10 @@ const MIGRATIONS: ReadonlyArray<readonly [name: string, up: string]> = [
   [
     "0007_guidance",
     `CREATE TABLE IF NOT EXISTS guidance (id INTEGER PRIMARY KEY CHECK (id = 1), doc TEXT NOT NULL)`
+  ],
+  [
+    "0008_appearance",
+    `CREATE TABLE IF NOT EXISTS appearance (id INTEGER PRIMARY KEY CHECK (id = 1), doc TEXT NOT NULL)`
   ]
 ]
 
@@ -102,6 +112,7 @@ const decodeIngredient = Schema.decodeUnknownSync(IngredientSchema)
 const decodeNote = Schema.decodeUnknownSync(JournalNoteSchema)
 const decodeHousehold = Schema.decodeUnknownSync(HouseholdSchema)
 const decodeGuidance = Schema.decodeUnknownSync(GuidanceSchema)
+const decodeAppearance = Schema.decodeUnknownSync(AppearanceSchema)
 
 const docOf = (row: unknown): unknown => JSON.parse((row as { doc: string }).doc)
 
@@ -258,6 +269,19 @@ export const sqliteRepos = Layer.effectContext(
             ON CONFLICT(id) DO UPDATE SET doc = excluded.doc`.pipe(Effect.orDie, Effect.as(guidance))
     }
 
+    const appearanceRepo: AppearanceRepoApi = {
+      get: () =>
+        sql`SELECT doc FROM appearance WHERE id = 1`.pipe(
+          Effect.orDie,
+          Effect.map((rows) =>
+            rows.length > 0 ? decodeAppearance(docOf(rows[0])) : defaultAppearance
+          )
+        ),
+      save: (settings) =>
+        sql`INSERT INTO appearance (id, doc) VALUES (1, ${JSON.stringify(settings)})
+            ON CONFLICT(id) DO UPDATE SET doc = excluded.doc`.pipe(Effect.orDie, Effect.as(settings))
+    }
+
     return Context.empty().pipe(
       Context.add(StockRepo, stockRepo),
       Context.add(RecipeRepo, recipeRepo),
@@ -265,7 +289,8 @@ export const sqliteRepos = Layer.effectContext(
       Context.add(IngredientRepo, ingredientRepo),
       Context.add(JournalRepo, journalRepo),
       Context.add(HouseholdRepo, householdRepo),
-      Context.add(GuidanceRepo, guidanceRepo)
+      Context.add(GuidanceRepo, guidanceRepo),
+      Context.add(AppearanceRepo, appearanceRepo)
     )
   })
 )

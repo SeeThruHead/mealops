@@ -118,3 +118,16 @@ test("completing the butcher task unblocks the stock task in the prep chain", as
   // the stock task unblocked; only the downstream braise task remains blocked
   await expect(page.getByText("blocked")).toHaveCount(1)
 })
+
+test("palette choice persists across reload", async ({ page }) => {
+  await page.goto("/")
+  await page.getByRole("button", { name: "Settings" }).click()
+  await expect(page.getByRole("button", { name: "Palette: Hearth" })).toHaveAttribute("aria-pressed", "true")
+  await page.getByRole("button", { name: "Palette: Oxblood" }).click()
+  await expect(page.getByRole("button", { name: "Palette: Oxblood" })).toHaveAttribute("aria-pressed", "true")
+  await page.reload()
+  await page.getByRole("button", { name: "Settings" }).click()
+  await expect(page.getByRole("button", { name: "Palette: Oxblood" })).toHaveAttribute("aria-pressed", "true")
+  // leave the flagship look for the other journeys
+  await page.getByRole("button", { name: "Palette: Hearth" }).click()
+})

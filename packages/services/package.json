@@ -12,6 +12,7 @@
     "./procurement": "./src/procurement.ts",
     "./catalog": "./src/catalog.ts",
     "./guidance": "./src/guidance.ts",
+    "./appearance": "./src/appearance.ts",
     "./rpc": "./src/rpc.ts"
   },
   "scripts": {

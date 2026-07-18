@@ -23,3 +23,7 @@ Stakeholder liked Concept C direction but wants a strict 3-column dashboard, eac
 **2026-07-18T05:11:33Z**
 
 Five mocks live under 'Dashboard Concepts/Round 2'. All honor: left ops (pantry tiers + targets/vendors/guidance), middle action day view (meals w/ detail + tasks + orders), right temporal (clickable July calendar drives middle pane + Calendar/Orders/Recipes focus lenses), non-day-centric header. Band experiments: V2 top macro band, V3 bottom prep-chain, V4 top order pipeline, V5 bottom journal ticker, V1 none. AWAITING PICK (variant + which bands, mixes welcome).
+
+**2026-07-18T05:20:53Z**
+
+Round-2 verdict: V1 base, V4 rejected. Amendments → mea-<new> round 3.

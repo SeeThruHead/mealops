@@ -20,7 +20,15 @@ const preview: Preview = {
   globalTypes: {
     colorScheme: {
       description: "Mantine color scheme",
-      toolbar: { title: "Scheme", items: ["light", "dark"] }
+      toolbar: {
+        title: "Scheme",
+        icon: "mirror",
+        items: [
+          { value: "light", icon: "sun", title: "Light" },
+          { value: "dark", icon: "moon", title: "Dark" }
+        ],
+        dynamicTitle: true
+      }
     }
   },
   initialGlobals: { colorScheme: "light" }

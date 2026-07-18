@@ -58,6 +58,32 @@ export const Household = Schema.Struct({
 })
 export type Household = typeof Household.Type
 
+/** Appearance preference — palette keys mirror the UI registry in packages/ui/src/palettes.ts. */
+export const PaletteKey = Schema.Literals([
+  "hearth",
+  "olive-grove",
+  "ink-brass",
+  "aubergine",
+  "forest-linen",
+  "slate-saffron",
+  "espresso",
+  "fig",
+  "matcha",
+  "oxblood",
+  "coastal-fog",
+  "juniper",
+  "sandstone",
+  "porcelain-teal",
+  "midnight-plum"
+])
+export type PaletteKey = typeof PaletteKey.Type
+
+export const AppearanceSettings = Schema.Struct({
+  palette: PaletteKey,
+  colorScheme: Schema.Literals(["light", "dark", "auto"])
+})
+export type AppearanceSettings = typeof AppearanceSettings.Type
+
 /** The agent's only memory: everything it needs to plan a week. */
 export const PlanningGuidance = Schema.Struct({
   calorieTarget: Kcal,

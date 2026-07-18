@@ -1,6 +1,7 @@
 import { Effect, Schema } from "effect"
 import { Rpc, RpcGroup } from "effect/unstable/rpc"
 import {
+  AppearanceSettings as AppearanceSchema,
   DepletionLine as DepletionLineSchema,
   Household as HouseholdSchema,
   Ingredient as IngredientSchema,
@@ -23,6 +24,7 @@ import {
 import { RecipeCatalog, HouseholdService, Journal } from "./catalog.ts"
 import { Guidance } from "./guidance.ts"
 import { Kitchen } from "./kitchen.ts"
+import { Appearance } from "./appearance.ts"
 import { Forecast } from "./forecast.ts"
 import { Pantry } from "./pantry.ts"
 import { Planning } from "./planning.ts"
@@ -110,7 +112,11 @@ export const MealOpsRpcs = RpcGroup.make(
 
   // household
   Rpc.make("householdRead", { success: HouseholdSchema, error: RpcFailure }),
-  Rpc.make("householdSave", { payload: { household: HouseholdSchema }, success: HouseholdSchema })
+  Rpc.make("householdSave", { payload: { household: HouseholdSchema }, success: HouseholdSchema }),
+
+  // appearance
+  Rpc.make("appearanceRead", { success: AppearanceSchema }),
+  Rpc.make("appearanceSave", { payload: { settings: AppearanceSchema }, success: AppearanceSchema })
 )
 
 export const rpcHandlers = MealOpsRpcs.toLayer(
@@ -124,6 +130,7 @@ export const rpcHandlers = MealOpsRpcs.toLayer(
     const catalog = yield* RecipeCatalog
     const journal = yield* Journal
     const household = yield* HouseholdService
+    const appearance = yield* Appearance
 
     return {
       guidanceRead: () => guidance.read(),
@@ -165,7 +172,10 @@ export const rpcHandlers = MealOpsRpcs.toLayer(
       journalTimeline: () => journal.timeline(),
 
       householdRead: () => household.household().pipe(Effect.catch(failWith)),
-      householdSave: ({ household: h }) => household.saveHousehold(h)
+      householdSave: ({ household: h }) => household.saveHousehold(h),
+
+      appearanceRead: () => appearance.read(),
+      appearanceSave: ({ settings }) => appearance.update(settings)
     }
   })
 )

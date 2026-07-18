@@ -1,4 +1,5 @@
 import type {
+  AppearanceSettings,
   Household,
   JournalNote,
   PlanningGuidance,
@@ -55,4 +56,9 @@ export const guidanceUpdateMut = appRuntime.fn<{ value: PlanningGuidance }>()(
 export const householdSaveMut = appRuntime.fn<{ household: Household }>()(
   (arg) => withClient((c) => c.householdSave(arg)),
   { reactivityKeys: ["household"] }
+)
+
+export const appearanceSaveMut = appRuntime.fn<{ settings: AppearanceSettings }>()(
+  (arg) => withClient((c) => c.appearanceSave(arg)),
+  { reactivityKeys: ["appearance"] }
 )

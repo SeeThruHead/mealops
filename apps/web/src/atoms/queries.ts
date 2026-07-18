@@ -25,6 +25,8 @@ export const pantryForecastAtom = appRuntime
   .atom(withClient((c) => c.pantryForecast({ date: today() })))
   .pipe(Atom.withReactivity(["pantry", "plan"]))
 
+export const appearanceAtom = appRuntime.atom(withClient((c) => c.appearanceRead())).pipe(Atom.withReactivity(["appearance"]))
+
 export const journalAtom = appRuntime.atom(withClient((c) => c.journalTimeline())).pipe(Atom.withReactivity(["journal"]))
 
 /** Plan for today's week, else the nearest upcoming plan (the agent plans ahead). */
