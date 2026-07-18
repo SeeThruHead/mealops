@@ -1,4 +1,5 @@
 import { Badge, Button, Card, Checkbox, Group, Stack, Text } from "@mantine/core"
+import { IconSnowflake } from "@tabler/icons-react"
 import { tokens } from "../theme.ts"
 
 export interface LeftoverCardProps {
@@ -58,7 +59,8 @@ export function ThawTaskCard({ itemName, forMeal, done, onToggle }: ThawTaskCard
         label={
           <Group gap="xs">
             <Text fw={500} td={done ? "line-through" : undefined}>
-              ❄️→🧊 Move {itemName} to the fridge
+              <IconSnowflake size={14} style={{ verticalAlign: "-2px", marginRight: 4 }} />
+              Move {itemName} to the fridge
             </Text>
             <Text size="sm" c="dimmed">
               for {forMeal}

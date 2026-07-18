@@ -1,3 +1,5 @@
+import "@fontsource-variable/fraunces"
+import "@fontsource-variable/inter"
 import "@mantine/core/styles.css"
 import { MantineProvider } from "@mantine/core"
 import type { Preview } from "@storybook/react-vite"

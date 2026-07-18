@@ -12,22 +12,37 @@ import {
   Title
 } from "@mantine/core"
 import { useDisclosure } from "@mantine/hooks"
+import { useMantineColorScheme } from "@mantine/core"
+import {
+  IconBook2,
+  IconCalendarWeek,
+  IconChefHat,
+  IconLayoutDashboard,
+  IconMoon,
+  IconNotebook,
+  IconSettings,
+  IconShoppingCart,
+  IconSun,
+  IconToolsKitchen2
+} from "@tabler/icons-react"
 import type { ReactNode } from "react"
 
 export interface NavItem {
   readonly key: string
   readonly label: string
-  readonly icon: string
+  readonly icon: ReactNode
 }
 
+const iconProps = { size: 18, stroke: 1.7 } as const
+
 export const DEFAULT_NAV: ReadonlyArray<NavItem> = [
-  { key: "today", label: "Today", icon: "📅" },
-  { key: "calendar", label: "Calendar", icon: "🗓️" },
-  { key: "pantry", label: "Pantry", icon: "🥫" },
-  { key: "recipes", label: "Recipes", icon: "📖" },
-  { key: "orders", label: "Orders", icon: "🛒" },
-  { key: "journal", label: "Journal", icon: "📓" },
-  { key: "settings", label: "Settings", icon: "⚙️" }
+  { key: "today", label: "Today", icon: <IconLayoutDashboard {...iconProps} /> },
+  { key: "calendar", label: "Calendar", icon: <IconCalendarWeek {...iconProps} /> },
+  { key: "pantry", label: "Pantry", icon: <IconToolsKitchen2 {...iconProps} /> },
+  { key: "recipes", label: "Recipes", icon: <IconBook2 {...iconProps} /> },
+  { key: "orders", label: "Orders", icon: <IconShoppingCart {...iconProps} /> },
+  { key: "journal", label: "Journal", icon: <IconNotebook {...iconProps} /> },
+  { key: "settings", label: "Settings", icon: <IconSettings {...iconProps} /> }
 ]
 
 export interface AppFrameProps {
@@ -50,8 +65,13 @@ export function AppFrame({ nav = DEFAULT_NAV, activeKey, onNavigate, userName, c
         <Group h="100%" px="md" justify="space-between">
           <Group>
             <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" aria-label="Toggle navigation" />
-            <Title order={3}>🍳 MealOps</Title>
+            <Group gap={8}>
+              <IconChefHat size={24} stroke={1.6} />
+              <Title order={3}>MealOps</Title>
+            </Group>
           </Group>
+          <Group gap="xs">
+            <SchemeToggle />
           {userName && (
             <Menu position="bottom-end">
               <Menu.Target>
@@ -72,6 +92,7 @@ export function AppFrame({ nav = DEFAULT_NAV, activeKey, onNavigate, userName, c
               </Menu.Dropdown>
             </Menu>
           )}
+          </Group>
         </Group>
       </AppShell.Header>
       <AppShell.Navbar p="xs">
@@ -80,7 +101,7 @@ export function AppFrame({ nav = DEFAULT_NAV, activeKey, onNavigate, userName, c
             key={item.key}
             component="button"
             label={item.label}
-            leftSection={<span aria-hidden>{item.icon}</span>}
+            leftSection={item.icon}
             active={item.key === activeKey}
             onClick={() => {
               onNavigate(item.key)
@@ -91,6 +112,21 @@ export function AppFrame({ nav = DEFAULT_NAV, activeKey, onNavigate, userName, c
       </AppShell.Navbar>
       <AppShell.Main>{children}</AppShell.Main>
     </AppShell>
+  )
+}
+
+function SchemeToggle() {
+  const { colorScheme, toggleColorScheme } = useMantineColorScheme()
+  return (
+    <Button
+      variant="subtle"
+      color="stone"
+      px="xs"
+      aria-label={colorScheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+      onClick={() => toggleColorScheme()}
+    >
+      {colorScheme === "dark" ? <IconSun size={18} /> : <IconMoon size={18} />}
+    </Button>
   )
 }
 

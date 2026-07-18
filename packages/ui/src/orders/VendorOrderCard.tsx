@@ -1,3 +1,5 @@
+import { IconBuildingStore, IconFish, IconMeat, IconPackage } from "@tabler/icons-react"
+import type { ReactNode } from "react"
 import { Badge, Button, Card, Checkbox, Group, Stack, Text, Title } from "@mantine/core"
 import { tokens, type OrderStatusKey, type VendorKey } from "../theme.ts"
 
@@ -8,11 +10,11 @@ const vendorLabels: Record<VendorKey, string> = {
   other: "Other"
 }
 
-const vendorEmoji: Record<VendorKey, string> = {
-  voila: "🛒",
-  butcher: "🥩",
-  fishmonger: "🐟",
-  other: "📦"
+const vendorIcon: Record<VendorKey, ReactNode> = {
+  voila: <IconBuildingStore size={20} stroke={1.7} />,
+  butcher: <IconMeat size={20} stroke={1.7} />,
+  fishmonger: <IconFish size={20} stroke={1.7} />,
+  other: <IconPackage size={20} stroke={1.7} />
 }
 
 export interface OrderLineItem {
@@ -55,7 +57,7 @@ export function VendorOrderCard({
         <Group justify="space-between" wrap="nowrap">
           <Group gap="xs">
             <Title order={4}>
-              {vendorEmoji[vendor]} {vendorLabels[vendor]}
+              {vendorIcon[vendor]} {vendorLabels[vendor]}
             </Title>
             <Badge color={tokens.orderStatus[status]}>{status}</Badge>
             {dueToday && status === "proposed" && (

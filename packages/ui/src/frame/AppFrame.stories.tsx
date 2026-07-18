@@ -24,7 +24,7 @@ type Story = StoryObj<typeof meta>
 
 export const Shell: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("🍳 MealOps")).toBeInTheDocument()
+    await expect(canvas.getByText("MealOps")).toBeInTheDocument()
     await userEvent.click(canvas.getByRole("button", { name: /Pantry/ }))
     await expect(canvas.getByText("Active page: pantry")).toBeInTheDocument()
   }

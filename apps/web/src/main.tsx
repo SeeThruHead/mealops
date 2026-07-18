@@ -1,3 +1,5 @@
+import "@fontsource-variable/fraunces"
+import "@fontsource-variable/inter"
 import "@mantine/core/styles.css"
 import { MantineProvider } from "@mantine/core"
 import React from "react"
@@ -9,7 +11,7 @@ import { App } from "./App.tsx"
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <RegistryProvider>
-      <MantineProvider theme={mealopsTheme} defaultColorScheme="auto">
+      <MantineProvider theme={mealopsTheme} defaultColorScheme="light">
         <App />
       </MantineProvider>
     </RegistryProvider>

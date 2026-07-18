@@ -1,12 +1,14 @@
 import { Badge, Card, Checkbox, Group, Stack, Text, Tooltip } from "@mantine/core"
+import { IconAlarm, IconChefHat, IconCut, IconShoppingCart } from "@tabler/icons-react"
+import type { ReactNode } from "react"
 
 export type TaskKind = "prep" | "cook" | "order" | "reminder"
 
-const kindConfig: Record<TaskKind, { color: string; icon: string; label: string }> = {
-  prep: { color: "indigo", icon: "🔪", label: "Prep" },
-  cook: { color: "orange", icon: "🍳", label: "Cook" },
-  order: { color: "green", icon: "🛒", label: "Order" },
-  reminder: { color: "gray", icon: "⏰", label: "Reminder" }
+const kindConfig: Record<TaskKind, { color: string; icon: ReactNode; label: string }> = {
+  prep: { color: "amber", icon: <IconCut size={16} stroke={1.7} />, label: "Prep" },
+  cook: { color: "terracotta", icon: <IconChefHat size={16} stroke={1.7} />, label: "Cook" },
+  order: { color: "sage", icon: <IconShoppingCart size={16} stroke={1.7} />, label: "Order" },
+  reminder: { color: "stone", icon: <IconAlarm size={16} stroke={1.7} />, label: "Reminder" }
 }
 
 export interface KitchenTask {
@@ -45,7 +47,7 @@ export function TaskChecklist({ tasks, onToggle }: TaskChecklistProps) {
             onChange={() => onToggle(task.id)}
             label={
               <Group gap="xs" wrap="nowrap">
-                <Text span aria-hidden>
+                <Text span aria-hidden display="inline-flex">
                   {icon}
                 </Text>
                 <Text fw={500} td={task.done ? "line-through" : undefined}>

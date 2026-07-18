@@ -1,6 +1,6 @@
 ---
 id: mea-7jig
-status: open
+status: closed
 deps: [mea-2hqg]
 links: []
 created: 2026-07-18T03:11:39Z

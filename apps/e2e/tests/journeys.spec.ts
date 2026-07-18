@@ -19,7 +19,7 @@ test.beforeAll(() => {
 
 test("app shell loads with nav and identity", async ({ page }) => {
   await page.goto("/")
-  await expect(page.getByText("🍳 MealOps")).toBeVisible()
+  await expect(page.getByText("MealOps", { exact: true })).toBeVisible()
   await expect(page.getByRole("button", { name: "Pantry" })).toBeVisible()
 })
 

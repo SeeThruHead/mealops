@@ -69,7 +69,7 @@ export function TodayView({
         <>
           {orders.length > 0 && (
             <Stack gap="sm">
-              <Divider label="🛒 Orders & deliveries" labelPosition="left" />
+              <Divider label="Orders & deliveries" labelPosition="left" />
               {orders.map(({ id, ...order }) => (
                 <VendorOrderCard
                   key={id}
@@ -83,7 +83,7 @@ export function TodayView({
 
           {(tasks.length > 0 || thawTasks.length > 0) && (
             <Stack gap="sm">
-              <Divider label="🔪 Prep & tasks" labelPosition="left" />
+              <Divider label="Prep & tasks" labelPosition="left" />
               {thawTasks.map(({ id, ...t }) => (
                 <ThawTaskCard key={id} {...t} onToggle={() => onThawToggle(id)} />
               ))}
@@ -95,7 +95,7 @@ export function TodayView({
 
           {meals.length > 0 && (
             <Stack gap="sm">
-              <Divider label="🍳 Eat" labelPosition="left" />
+              <Divider label="Eat" labelPosition="left" />
               {meals.map(({ id, ...meal }) => (
                 <MealCard
                   key={id}
