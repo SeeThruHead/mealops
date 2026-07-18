@@ -1,28 +1,39 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
-import type { Quantity, Recipe, StockItem, WeekPlan } from "@mealops/domain/entities"
+import type { Household, Ingredient, Quantity, Recipe, StockItem, WeekPlan } from "@mealops/domain/entities"
 import {
   makeDateISO,
+  makeEmail,
   makeGrams,
+  makeHouseholdId,
   makeIngredientId,
+  makeKcal,
+  makeLeadTimeDays,
   makeMealId,
   makeNoteId,
   makePlanId,
   makePortionCount,
+  makeProteinGrams,
   makeRecipeId,
   makeStockItemId,
+  makeUserId,
   makeWeekStart
 } from "@mealops/domain/primitives"
 import {
+  HouseholdRepo,
+  IngredientRepo,
   JournalRepo,
   PlanRepo,
   RecipeRepo,
   StockRepo,
+  householdRepoInMemory,
+  ingredientRepoInMemory,
   journalRepoInMemory,
   planRepoInMemory,
   recipeRepoInMemory,
   stockRepoInMemory
 } from "@mealops/services/repos"
+import { GuidanceRepo, defaultGuidance, guidanceRepoInMemory } from "@mealops/services/guidance"
 import { sqliteClient, sqliteRepos } from "./index.ts"
 
 const grams = (n: number): Quantity => ({ _tag: "Mass", grams: makeGrams(n) })
@@ -64,7 +75,22 @@ const plan: WeekPlan = {
   orders: []
 }
 
-type Repos = StockRepo | RecipeRepo | PlanRepo | JournalRepo
+const ingredient: Ingredient = {
+  id: makeIngredientId("i-rice"),
+  name: "Jasmine rice",
+  defaultLocation: "pantry",
+  category: "grain",
+  preferredVendor: "voila",
+  parLevel: grams(3000)
+}
+
+const household: Household = {
+  id: makeHouseholdId("h-1"),
+  members: [{ id: makeUserId("u-1"), name: "Shane", email: makeEmail("shane@example.com") }],
+  vendorLeadDays: { voila: makeLeadTimeDays(2), butcher: makeLeadTimeDays(0), fishmonger: makeLeadTimeDays(0), other: makeLeadTimeDays(1) }
+}
+
+type Repos = StockRepo | RecipeRepo | PlanRepo | JournalRepo | IngredientRepo | HouseholdRepo | GuidanceRepo
 
 /** The SAME behavioral contract, run against every persistence backend. */
 const contract = (name: string, layer: () => Layer.Layer<Repos>) => {
@@ -108,6 +134,54 @@ const contract = (name: string, layer: () => Layer.Layer<Repos>) => {
       expect(result.all).toHaveLength(1)
     })
 
+    it("ingredients round-trip with optional fields and typed misses", async () => {
+      const result = await run(
+        Effect.gen(function* () {
+          const repo = yield* IngredientRepo
+          yield* repo.upsert(ingredient)
+          const loaded = yield* repo.get(ingredient.id)
+          const all = yield* repo.all()
+          const miss = yield* repo.get(makeIngredientId("i-missing")).pipe(Effect.flip)
+          return { loaded, all, miss }
+        })
+      )
+      expect(result.loaded).toEqual(ingredient)
+      expect(result.all).toHaveLength(1)
+      expect(result.miss._tag).toBe("IngredientNotFound")
+    })
+
+    it("household is a single row: empty fails typed, save then get round-trips", async () => {
+      const result = await run(
+        Effect.gen(function* () {
+          const repo = yield* HouseholdRepo
+          const empty = yield* repo.get().pipe(Effect.flip)
+          yield* repo.save(household)
+          const loaded = yield* repo.get()
+          yield* repo.save({ ...household, vendorLeadDays: { ...household.vendorLeadDays, voila: makeLeadTimeDays(3) } })
+          const updated = yield* repo.get()
+          return { empty, loaded, updated }
+        })
+      )
+      expect(result.empty._tag).toBe("NoHousehold")
+      expect(result.loaded).toEqual(household)
+      expect(result.updated.vendorLeadDays.voila).toBe(3)
+    })
+
+    it("guidance always reads: defaults before any save, then persists updates", async () => {
+      const result = await run(
+        Effect.gen(function* () {
+          const repo = yield* GuidanceRepo
+          const fresh = yield* repo.get()
+          yield* repo.save({ calorieTarget: makeKcal(1800), proteinTarget: makeProteinGrams(140), guidance: "heart health first" })
+          const saved = yield* repo.get()
+          return { fresh, saved }
+        })
+      )
+      expect(result.fresh).toEqual(defaultGuidance)
+      expect(result.saved.calorieTarget).toBe(1800)
+      expect(result.saved.guidance).toBe("heart health first")
+    })
+
     it("journal orders newest first", async () => {
       const timeline = await run(
         Effect.gen(function* () {
@@ -139,7 +213,10 @@ contract("in-memory", () =>
     stockRepoInMemory(),
     recipeRepoInMemory(),
     planRepoInMemory(),
-    journalRepoInMemory()
+    journalRepoInMemory(),
+    ingredientRepoInMemory(),
+    householdRepoInMemory(),
+    guidanceRepoInMemory()
   )
 )
 
