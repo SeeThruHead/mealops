@@ -30,8 +30,8 @@ export function PalettePicker({ value, onChange }: PalettePickerProps) {
           >
             <Stack gap={6} align="center">
               <Box
-                w={72}
-                h={44}
+                w={84}
+                h={52}
                 style={{
                   borderRadius: 8,
                   background: p.ground,
@@ -47,7 +47,7 @@ export function PalettePicker({ value, onChange }: PalettePickerProps) {
                   <Box key={i} style={{ flex: 1, height: 16 + (i === 0 ? 10 : 0), borderRadius: 3, background: c }} />
                 ))}
               </Box>
-              <Text size="xs" fw={selected ? 700 : 500} c={selected ? undefined : "dimmed"}>
+              <Text size="xs" fw={selected ? 700 : 600} c={selected ? "terracotta.6" : undefined}>
                 {p.name}
               </Text>
             </Stack>

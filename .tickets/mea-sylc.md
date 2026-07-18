@@ -1,6 +1,6 @@
 ---
 id: mea-sylc
-status: open
+status: in_progress
 deps: []
 links: []
 created: 2026-07-18T06:00:20Z
@@ -16,3 +16,9 @@ Audit F: palette swatch bars ambiguous / low label contrast; household vendor-le
 
 swatches readable, no clipped labels, pantry rail differentiated
 
+
+## Notes
+
+**2026-07-18T06:18:03Z**
+
+Forecast dedupe judged resolved by mea-kkct: dashboard rail is the capped summary (+N more in Pantry); Pantry page keeps the full-detail tier panel — differentiated by depth, as the audit suggested.

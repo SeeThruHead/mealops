@@ -1,4 +1,4 @@
-import { Button, Card, Group, NumberInput, Stack, Text, Textarea, Title } from "@mantine/core"
+import { Button, Card, Group, NumberInput, SimpleGrid, Stack, Text, Textarea, Title } from "@mantine/core"
 import { useState } from "react"
 import { tokens, type VendorKey } from "../theme.ts"
 
@@ -94,7 +94,7 @@ export function HouseholdSettingsForm({ value, onSave }: HouseholdSettingsFormPr
           onChange={(v) => setDraft({ ...draft, memberCount: Number(v) || 1 })}
           w={160}
         />
-        <Group grow>
+        <SimpleGrid cols={2} spacing="md">
           {(Object.keys(vendorLabels) as ReadonlyArray<VendorKey>).map((vendor) => (
             <NumberInput
               key={vendor}
@@ -109,7 +109,7 @@ export function HouseholdSettingsForm({ value, onSave }: HouseholdSettingsFormPr
               }
             />
           ))}
-        </Group>
+        </SimpleGrid>
         <Group justify="flex-end">
           <Button disabled={!dirty} onClick={() => onSave(draft)}>
             Save settings
