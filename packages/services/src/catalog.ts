@@ -10,6 +10,7 @@ import {
   RecipeNotFound,
   RecipeRepo
 } from "./repos.ts"
+import { withSpans } from "./tracing.ts"
 
 /** RecipeCatalogService — the cookbook and the ingredient dictionary. */
 export interface RecipeCatalogApi {
@@ -31,7 +32,7 @@ export const recipeCatalogLive: Layer.Layer<RecipeCatalog, never, RecipeRepo | I
     Effect.gen(function* () {
       const recipes = yield* RecipeRepo
       const ingredients = yield* IngredientRepo
-      return {
+      return withSpans("RecipeCatalog", {
         recipes: () => recipes.all(),
         recipe: (id) => recipes.get(id),
         saveRecipe: (r) => recipes.upsert(r),
@@ -49,7 +50,7 @@ export const recipeCatalogLive: Layer.Layer<RecipeCatalog, never, RecipeRepo | I
         ingredients: () => ingredients.all(),
         ingredient: (id) => ingredients.get(id),
         saveIngredient: (i) => ingredients.upsert(i)
-      } satisfies RecipeCatalogApi
+      } satisfies RecipeCatalogApi)
     })
   )
 
@@ -64,10 +65,10 @@ export class Journal extends Context.Service<Journal, JournalApi>()("mealops/Jou
 export const journalLive: Layer.Layer<Journal, never, JournalRepo> = Layer.effect(Journal)(
   Effect.gen(function* () {
     const repo = yield* JournalRepo
-    return {
+    return withSpans("Journal", {
       log: (note) => repo.append(note),
       timeline: () => repo.newestFirst()
-    } satisfies JournalApi
+    } satisfies JournalApi)
   })
 )
 
@@ -86,9 +87,9 @@ export const householdLive: Layer.Layer<HouseholdService, never, HouseholdRepo> 
 )(
   Effect.gen(function* () {
     const repo = yield* HouseholdRepo
-    return {
+    return withSpans("HouseholdService", {
       household: () => repo.get(),
       saveHousehold: (h) => repo.save(h)
-    } satisfies HouseholdApi
+    } satisfies HouseholdApi)
   })
 )

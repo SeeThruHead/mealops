@@ -1,3 +1,4 @@
+import { withSpans } from "./tracing.ts"
 import { Context, Data, Effect, Layer } from "effect"
 import type { CookKind, WeekPlan } from "@mealops/domain/entities"
 import type { DateISO, MealId, PlanId, RecipeId, WeekStart } from "@mealops/domain/primitives"
@@ -50,7 +51,7 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
   Effect.gen(function* () {
     const repo = yield* PlanRepo
 
-    return {
+    return withSpans("Planning", {
       draftWeek: (plan) =>
         Effect.gen(function* () {
           const existing = (yield* repo.all()).find((p) => p.weekStart === plan.weekStart)
@@ -102,6 +103,6 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
         }),
 
       allPlans: () => repo.all()
-    } satisfies PlanningApi
+    } satisfies PlanningApi)
   })
 )

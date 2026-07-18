@@ -1,6 +1,6 @@
 ---
 id: mea-6cvs
-status: open
+status: closed
 deps: [mea-p911]
 links: []
 created: 2026-07-18T03:11:39Z

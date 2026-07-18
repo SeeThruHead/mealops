@@ -1,3 +1,4 @@
+import { withSpans } from "./tracing.ts"
 import { Context, Data, Effect, Layer } from "effect"
 import type {
   OrderItem,
@@ -102,7 +103,7 @@ export const procurementLive: Layer.Layer<
     const stockRepo = yield* StockRepo
     const ingredientRepo = yield* IngredientRepo
 
-    return {
+    return withSpans("Procurement", {
       proposeOrders: (planId, today, vendorLeadDays) =>
         Effect.gen(function* () {
           const plan = yield* planRepo.get(planId)
@@ -227,6 +228,6 @@ export const procurementLive: Layer.Layer<
             })
           )
         )
-    } satisfies ProcurementApi
+    } satisfies ProcurementApi)
   })
 )

@@ -1,3 +1,4 @@
+import { withSpans } from "./tracing.ts"
 import { Context, Effect, Layer } from "effect"
 import type { Quantity, StockItem, StockLocation } from "@mealops/domain/entities"
 import type { DateISO, IngredientId, StockItemId } from "@mealops/domain/primitives"
@@ -66,7 +67,7 @@ export const pantryLive: Layer.Layer<Pantry, never, StockRepo> = Layer.effect(Pa
       return next <= 0 ? null : { ...item, quantity: { _tag: "Pieces", count: next as never } }
     }
 
-    return {
+    return withSpans("Pantry", {
       wholePantry: () => repo.all(),
 
       inLocation: (location) =>
@@ -146,6 +147,6 @@ export const pantryLive: Layer.Layer<Pantry, never, StockRepo> = Layer.effect(Pa
             )
           )
         )
-    } satisfies PantryApi
+    } satisfies PantryApi)
   })
 )

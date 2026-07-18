@@ -1,3 +1,4 @@
+import { withSpans } from "./tracing.ts"
 import { Context, Effect, Layer } from "effect"
 import type { PlanningGuidance } from "@mealops/domain/entities"
 import { makeKcal, makeProteinGrams } from "@mealops/domain/primitives"
@@ -56,7 +57,7 @@ export class Guidance extends Context.Service<Guidance, PlanningGuidanceApi>()(
 export const guidanceLive: Layer.Layer<Guidance, never, GuidanceRepo> = Layer.effect(Guidance)(
   Effect.gen(function* () {
     const repo = yield* GuidanceRepo
-    return {
+    return withSpans("Guidance", {
       read: () => repo.get(),
       update: (g) => repo.save(g),
       appendGuidance: (line) =>
@@ -65,6 +66,6 @@ export const guidanceLive: Layer.Layer<Guidance, never, GuidanceRepo> = Layer.ef
             repo.save({ ...g, guidance: g.guidance ? `${g.guidance}\n${line}` : line })
           )
         )
-    } satisfies PlanningGuidanceApi
+    } satisfies PlanningGuidanceApi)
   })
 )
