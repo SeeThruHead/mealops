@@ -42,6 +42,17 @@ export const tokens = {
   stockLocation: { fridge: "sage", freezer: "stone", pantry: "amber" },
   vendor: { voila: "sage", butcher: "terracotta", fishmonger: "stone", other: "stone" },
   orderStatus: { proposed: "amber", placed: "stone", arrived: "sage" },
+  ingredientCategory: {
+    produce: "sage",
+    protein: "terracotta",
+    dairy: "stone",
+    grain: "amber",
+    sauce: "terracotta",
+    spice: "amber",
+    frozen: "stone",
+    staple: "stone",
+    other: "stone"
+  },
   leftoverWarnAfterDays: 3
 } as const
 
@@ -49,6 +60,7 @@ export type MacroKey = keyof typeof tokens.macro
 export type StockLocation = keyof typeof tokens.stockLocation
 export type VendorKey = keyof typeof tokens.vendor
 export type OrderStatusKey = keyof typeof tokens.orderStatus
+export type IngredientCategoryKey = keyof typeof tokens.ingredientCategory
 
 export const mealopsTheme = createTheme({
   primaryColor: "terracotta",

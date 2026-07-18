@@ -67,10 +67,25 @@ export const PlanningGuidance = Schema.Struct({
 export type PlanningGuidance = typeof PlanningGuidance.Type
 
 // ---------- catalog ----------
+export const IngredientCategory = Schema.Literals([
+  "produce",
+  "protein",
+  "dairy",
+  "grain",
+  "sauce",
+  "spice",
+  "frozen",
+  "staple",
+  "other"
+])
+export type IngredientCategory = typeof IngredientCategory.Type
+
 export const Ingredient = Schema.Struct({
   id: IngredientId,
   name: Schema.String.check(Schema.isNonEmpty()),
   defaultLocation: StockLocation,
+  /** Shopping/browsing category; absent means uncategorized. */
+  category: Schema.optionalKey(IngredientCategory),
   /** Where this ingredient is normally bought. */
   preferredVendor: Vendor,
   /** Par level for staples; absent for non-staples. */

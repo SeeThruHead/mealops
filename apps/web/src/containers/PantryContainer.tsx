@@ -2,13 +2,7 @@ import { Divider, Stack, Title } from "@mantine/core"
 import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react"
 import { useState } from "react"
 import type { StockItem } from "@mealops/domain/entities"
-import {
-  LeftoverCard,
-  PantryTable,
-  StockLocationTabs,
-  type PantryItem,
-  type StockLocation
-} from "@mealops/ui"
+import { LeftoverCard, PantryBrowser, type PantryItem } from "@mealops/ui"
 import { ingredientsAtom, pantryAtom, valueOr } from "../atoms/queries.ts"
 import { ageDays, leftovers, quantityLabel, today } from "../lib.ts"
 import { takeLeftoverMut } from "../atoms/mutations.ts"
@@ -27,9 +21,9 @@ export function PantryContainer() {
 function PantryView({ stock }: { stock: ReadonlyArray<StockItem> }) {
   const ingredients = valueOr(useAtomValue(ingredientsAtom), [])
   const takeLeftover = useAtomSet(takeLeftoverMut)
-  const [location, setLocation] = useState<StockLocation>("fridge")
 
   const nameOf = new Map(ingredients.map((i) => [i.id as string, i.name]))
+  const categoryOf = new Map(ingredients.map((i) => [i.id as string, i.category]))
   const parOf = new Map(
     ingredients.filter((i) => i.parLevel !== undefined).map((i) => [i.id as string, i.parLevel!])
   )
@@ -44,7 +38,9 @@ function PantryView({ stock }: { stock: ReadonlyArray<StockItem> }) {
         id: s.id as string,
         name: nameOf.get(s.ingredientId as string) ?? (s.ingredientId as string),
         quantity: quantityLabel(s.quantity),
+        quantityValue: amount(s.quantity),
         location: s.location,
+        category: categoryOf.get(s.ingredientId as string),
         parFraction:
           par && par._tag === s.quantity._tag ? amount(s.quantity) / amount(par) : undefined,
         eatMeDown: s.eatMeDown,
@@ -57,8 +53,7 @@ function PantryView({ stock }: { stock: ReadonlyArray<StockItem> }) {
   return (
     <Stack>
       <Title order={2}>Pantry</Title>
-      <StockLocationTabs items={items} activeLocation={location} onLocationChange={setLocation} />
-      <PantryTable items={items} location={location} />
+      <PantryBrowser items={items} />
       {leftoverItems.length > 0 && (
         <>
           <Divider label="Leftovers" labelPosition="left" />
