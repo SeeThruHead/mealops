@@ -1,6 +1,6 @@
 ---
 id: mea-nhgr
-status: in_progress
+status: closed
 deps: []
 links: []
 created: 2026-07-18T05:06:25Z
@@ -17,3 +17,9 @@ Stakeholder liked Concept C direction but wants a strict 3-column dashboard, eac
 
 5 stories under Dashboard Concepts/Round 2, each a full 3-column mock; tk note asking for the pick; storybook tests pass
 
+
+## Notes
+
+**2026-07-18T05:11:33Z**
+
+Five mocks live under 'Dashboard Concepts/Round 2'. All honor: left ops (pantry tiers + targets/vendors/guidance), middle action day view (meals w/ detail + tasks + orders), right temporal (clickable July calendar drives middle pane + Calendar/Orders/Recipes focus lenses), non-day-centric header. Band experiments: V2 top macro band, V3 bottom prep-chain, V4 top order pipeline, V5 bottom journal ticker, V1 none. AWAITING PICK (variant + which bands, mixes welcome).
