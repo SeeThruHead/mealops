@@ -3,6 +3,7 @@ import * as Atom from "effect/unstable/reactivity/Atom"
 import { FetchHttpClient } from "effect/unstable/http"
 import { RpcClient, RpcSerialization } from "effect/unstable/rpc"
 import { MealOpsRpcs } from "@mealops/services/rpc"
+import { webTelemetryLayer } from "./telemetry.ts"
 
 /**
  * The app's Atom runtime: one layer providing the ndjson RPC protocol,
@@ -21,7 +22,7 @@ export class MealOpsClient extends Context.Service<MealOpsClient, Client>()("web
 
 export const clientLayer: Layer.Layer<MealOpsClient> = Layer.effect(MealOpsClient)(
   clientEffect
-).pipe(Layer.provide(protocol))
+).pipe(Layer.provide(protocol), Layer.provideMerge(webTelemetryLayer))
 
 export const appRuntime = Atom.runtime(clientLayer)
 

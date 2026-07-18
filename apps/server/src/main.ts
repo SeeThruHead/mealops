@@ -68,6 +68,16 @@ Bun.serve({
       return handler(normalized)
     }
     if (url.pathname === "/api/health") return Response.json({ ok: true })
+    if (url.pathname === "/otlp" && request.method === "POST") {
+      // browser span passthrough to the collector (CORS/Tailscale friendly)
+      const target = process.env.MEALOPS_OTLP
+      if (!target) return new Response(null, { status: 404 })
+      return fetch(target, {
+        method: "POST",
+        headers: { "content-type": request.headers.get("content-type") ?? "application/json" },
+        body: await request.arrayBuffer()
+      }).then((r) => new Response(null, { status: r.status }))
+    }
     if (url.pathname === "/api/me") {
       // Tailscale-only deployment: identity arrives via forward-auth headers
       // (TinyAuth / Pocket ID). Fall back to a local identity in dev.
