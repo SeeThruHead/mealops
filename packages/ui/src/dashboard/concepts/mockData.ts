@@ -169,3 +169,63 @@ export const mockConfig = {
   ],
   guidance: "Heart health first. Freezer burn-down. One braise, stretched."
 }
+
+/** Inline-expandable recipe bodies for the round-3 action pane. */
+export const mockRecipeBodies: Record<string, {
+  readonly ingredients: ReadonlyArray<readonly [string, string]>
+  readonly steps: ReadonlyArray<string>
+}> = {
+  "Pad krapow (freezer chicken)": {
+    ingredients: [
+      ["300 g", "chicken breast, rough-chopped"],
+      ["3", "bird's eye chilies, smashed"],
+      ["4 cloves", "garlic, smashed"],
+      ["1 tbsp", "oyster sauce"],
+      ["1 tbsp", "soy sauce"],
+      ["1 tsp", "dark soy"],
+      ["1 cup", "Thai basil"],
+      ["180 g", "jasmine rice, cooked"]
+    ],
+    steps: [
+      "Rice first — it holds. Wok on max until smoking.",
+      "Garlic and chilies 20 seconds; do not walk away.",
+      "Chicken hard-seared, broken up, 2–3 minutes.",
+      "Sauces in, one minute to glaze.",
+      "Heat off, basil folded through. Over rice."
+    ]
+  },
+  "Braise rigatoni": {
+    ingredients: [
+      ["1 portion", "banked chuck braise"],
+      ["120 g", "rigatoni"],
+      ["200 ml", "tomato passata"],
+      ["", "parm, black pepper"]
+    ],
+    steps: [
+      "Rigatoni into salted boiling water.",
+      "Braise portion + passata in a wide pan, loosened with pasta water.",
+      "Pasta into sauce for the last minute. Parm off heat."
+    ]
+  },
+  "Proats": {
+    ingredients: [
+      ["60 g", "rolled oats"],
+      ["1 scoop", "whey"],
+      ["150 g", "Greek yogurt 0%"],
+      ["80 g", "frozen berries"]
+    ],
+    steps: ["Everything in a jar the night before. Eat cold."]
+  },
+  "Creami: cheesecake": {
+    ingredients: [
+      ["1 pint", "frozen base (milk + whey + pudding mix)"]
+    ],
+    steps: ["Spin on lite ice cream. Respin with a splash of milk if crumbly."]
+  },
+  "Creami: chocolate PB": {
+    ingredients: [
+      ["1 pint", "frozen base (milk + choc whey + PB2)"]
+    ],
+    steps: ["Spin on lite ice cream."]
+  }
+}

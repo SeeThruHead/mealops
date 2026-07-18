@@ -1,6 +1,6 @@
 ---
 id: mea-4cfb
-status: in_progress
+status: closed
 deps: [mea-2mi3]
 links: []
 created: 2026-07-18T05:06:38Z
