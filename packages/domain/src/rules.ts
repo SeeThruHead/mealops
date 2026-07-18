@@ -156,7 +156,7 @@ export const projectDepletion = (
   today: DateISO
 ): ReadonlyArray<DepletionProjection> => {
   const recipeById = new Map(recipes.map((r) => [r.id, r]))
-  const remaining = meals.filter((m) => !m.cooked && m.date >= today)
+  const remaining = meals.filter((m) => m.state._tag === "Planned" && m.date >= today)
 
   const need = new Map<IngredientId, Quantity>()
   for (const meal of remaining) {
@@ -239,18 +239,22 @@ export const weekDates = (weekStart: WeekStart): ReadonlyArray<DateISO> =>
 
 /** An order slipped when its ETA lands after a meal that needs its goods. */
 export const orderSlipsPast = (order: VendorOrder, mealDate: DateISO): boolean =>
-  order.eta !== undefined && order.eta > mealDate
+  order.state._tag === "Placed" && order.state.eta !== undefined && order.state.eta > mealDate
 
 // ---------- prep chains ----------
 
 /** A task is ready when it isn't done and everything it depends on is done. */
 export const readyTasks = (tasks: ReadonlyArray<PrepTask>): ReadonlyArray<PrepTask> => {
-  const done = new Set(tasks.filter((t) => t.done).map((t) => t.id))
-  return tasks.filter((t) => !t.done && (t.dependsOn === undefined || done.has(t.dependsOn)))
+  const done = new Set(tasks.filter((t) => t.state._tag === "Done").map((t) => t.id))
+  return tasks.filter(
+    (t) => t.state._tag === "Open" && (t.dependsOn === undefined || done.has(t.dependsOn))
+  )
 }
 
 /** Tasks that cannot start yet because their upstream task isn't done. */
 export const blockedTasks = (tasks: ReadonlyArray<PrepTask>): ReadonlyArray<PrepTask> => {
-  const done = new Set(tasks.filter((t) => t.done).map((t) => t.id))
-  return tasks.filter((t) => !t.done && t.dependsOn !== undefined && !done.has(t.dependsOn))
+  const done = new Set(tasks.filter((t) => t.state._tag === "Done").map((t) => t.id))
+  return tasks.filter(
+    (t) => t.state._tag === "Open" && t.dependsOn !== undefined && !done.has(t.dependsOn)
+  )
 }

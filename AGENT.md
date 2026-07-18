@@ -30,7 +30,9 @@ Typed service errors surface as `RpcFailure { reason: "<ErrorTag>" }`.
 
 1. **Read state**: `guidanceRead` (targets + free-text preferences), `journalTimeline` (what
    happened since last time), `pantryAll` (what exists — honor `eatMeDown` flags), `planFor`
-   today (how the current week actually went — `cooked` flags tell the truth).
+   today (how the current week actually went — meal `state` tells the truth:
+   `Planned` or `Cooked { on }`; tasks are `Open | Done`, orders
+   `Proposed | Placed { eta? } | Arrived { on }`).
 2. **Talk to Shane**: flavors for the week, off-plan events, target changes.
 3. **Write recipes first**: `recipeSave` for anything new. Recipes need ≥1 ingredient (with real
    gram/ml/piece quantities — these drive pantry math), ≥1 step, macros per serving.
@@ -50,8 +52,9 @@ Typed service errors surface as `RpcFailure { reason: "<ErrorTag>" }`.
   meal with `planFor` + recipe changes via `planDraft`? No — use targeted mutations:
   meal swaps go through the Planning service (`swapMeal` — exposed in a future rpc rev; today,
   re-draft only if the week is still a draft; otherwise adjust by adding recipes + journal note).
-- "Ate Subway twice" → `journalLog` (honesty tag). Cooked flags stay false; the pantry stays truthful.
+- "Ate Subway twice" → `journalLog` (honesty tag). Meals stay `Planned`; the pantry stays truthful.
 - Order slipped → `orderPlaced` with the new eta; check `slippedOrders` policy on next plan.
+- Delivery landed → `orderArrived { planId, orderId, date }` — the date becomes `Arrived { on }`.
 - Whole chicken butchered → `pantryTransform` (source disappears, parts + carcass appear).
 
 ## Rules the app enforces (don't fight them)

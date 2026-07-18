@@ -3,7 +3,7 @@ import * as AsyncResult from "effect/unstable/reactivity/AsyncResult"
 import type { DateISO } from "@mealops/domain/primitives"
 import { ErrorState, LoadingState, TodayView, type KitchenTask } from "@mealops/ui"
 import { ingredientsAtom, planAtom, recipesAtom, valueOr, vendorsAtom } from "../atoms/queries.ts"
-import { deliveriesToday, ordersDueToday, quantityLabel, today } from "../lib.ts"
+import { deliveriesToday, orderEta, ordersDueToday, orderStatusKey, quantityLabel, today } from "../lib.ts"
 import { completeTaskMut, cookMealMut, orderArrivedMut, orderPlacedMut } from "../atoms/mutations.ts"
 
 export function TodayContainer({
@@ -46,11 +46,11 @@ export function TodayContainer({
         kcalPerPortion: recipe?.macrosPerServing?.kcal,
         proteinGPerPortion: recipe?.macrosPerServing?.protein,
         portions: m.portions as number,
-        cooked: m.cooked
+        cooked: m.state._tag === "Cooked"
       }
     })
 
-  const done = new Set((plan?.tasks ?? []).filter((t) => t.done).map((t) => t.id))
+  const done = new Set((plan?.tasks ?? []).filter((t) => t.state._tag === "Done").map((t) => t.id))
   const titleOf = new Map((plan?.tasks ?? []).map((t) => [t.id, t.title]))
   const tasks: ReadonlyArray<KitchenTask> = (plan?.tasks ?? [])
     .filter((t) => t.date === date)
@@ -59,7 +59,7 @@ export function TodayContainer({
       title: t.title,
       kind: "prep",
       details: t.details,
-      done: t.done,
+      done: t.state._tag === "Done",
       blockedBy:
         t.dependsOn !== undefined && !done.has(t.dependsOn) ? titleOf.get(t.dependsOn) : undefined
     }))
@@ -69,10 +69,10 @@ export function TodayContainer({
         id: o.id as string,
         vendorName: vendorOf(o.vendor as string)?.name ?? (o.vendor as string),
         methodKind: vendorOf(o.vendor as string)?.method._tag ?? ("SelfSourced" as const),
-        status: o.status,
+        status: orderStatusKey(o),
         orderByDate: o.orderBy as string,
-        etaDate: o.eta as string | undefined,
-        dueToday: o.status === "proposed",
+        etaDate: orderEta(o) as string | undefined,
+        dueToday: o.state._tag === "Proposed",
         items: o.items.map((i, idx) => ({
           id: `${o.id}-${idx}`,
           name: ingredients.find((n) => n.id === i.ingredientId)?.name ?? (i.ingredientId as string),
@@ -109,7 +109,7 @@ export function TodayContainer({
         if (plan) placeOrder({ planId: plan.id, orderId: orderId as never })
       }}
       onOrderArrived={(orderId) => {
-        if (plan) arriveOrder({ planId: plan.id, orderId: orderId as never })
+        if (plan) arriveOrder({ planId: plan.id, orderId: orderId as never, date })
       }}
     />
   )

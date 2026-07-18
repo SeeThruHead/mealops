@@ -73,7 +73,7 @@ const plan: WeekPlan = {
       recipeId: recipe.id,
       cookKind: "cook",
       portions: makePortionCount(2),
-      cooked: false
+      state: { _tag: "Planned" }
     }
   ],
   tasks: [],

@@ -78,18 +78,18 @@ describe("WeekPlan aggregate", () => {
         recipeId: "r-roast",
         cookKind: "cook",
         portions: 1,
-        cooked: false
+        state: { _tag: "Planned" }
       }
     ],
     tasks: [
-      { id: "t-1", date: "2026-07-19", title: "Butcher whole chicken", done: false },
-      { id: "t-2", date: "2026-07-20", title: "Carcass → stock", dependsOn: "t-1", done: false }
+      { id: "t-1", date: "2026-07-19", title: "Butcher whole chicken", state: { _tag: "Open" } },
+      { id: "t-2", date: "2026-07-20", title: "Carcass → stock", dependsOn: "t-1", state: { _tag: "Open" } }
     ],
     orders: [
       {
         id: "o-1",
         vendor: "voila",
-        status: "proposed",
+        state: { _tag: "Proposed" },
         orderBy: "2026-07-20",
         items: [
           { ingredientId: "i-rice", quantity: { _tag: "Mass", grams: 2000 }, received: false }

@@ -64,17 +64,22 @@ const plan: WeekPlan = {
       recipeId: braiseRecipe.id,
       cookKind: "cook",
       portions: makePortionCount(4),
-      cooked: false
+      state: { _tag: "Planned" }
     }
   ],
   tasks: [
-    { id: makeTaskId("t-butcher"), date: makeDateISO("2026-07-19"), title: "Butcher chicken", done: false },
+    {
+      id: makeTaskId("t-butcher"),
+      date: makeDateISO("2026-07-19"),
+      title: "Butcher chicken",
+      state: { _tag: "Open" }
+    },
     {
       id: makeTaskId("t-stock"),
       date: makeDateISO("2026-07-19"),
       title: "Carcass → stock",
       dependsOn: makeTaskId("t-butcher"),
-      done: false
+      state: { _tag: "Open" }
     }
   ],
   orders: []
@@ -101,7 +106,7 @@ describe("Kitchen", () => {
       })
     )
     expect(report(result).shortfalls).toHaveLength(0)
-    expect(report(result).plan.meals[0].cooked).toBe(true)
+    expect(report(result).plan.meals[0].state).toEqual({ _tag: "Cooked", on: "2026-07-21" })
     expect(report(result).leftovers?.portions).toBe(3)
     expect(report(result).leftovers?.recipeId).toBe(braiseRecipe.id)
     const raw = result.fridge.filter((h): h is IngredientStock => h._tag === "IngredientStock")

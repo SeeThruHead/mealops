@@ -74,7 +74,7 @@ export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | Rec
             const plan = yield* planRepo.get(planId)
             const meal = plan.meals.find((m) => m.id === mealId)
             if (!meal) return yield* new MealNotFound({ planId, mealId })
-            if (meal.cooked) return yield* new MealAlreadyCooked({ mealId })
+            if (meal.state._tag === "Cooked") return yield* new MealAlreadyCooked({ mealId })
             const recipe = yield* recipeRepo.get(meal.recipeId)
 
             // consume ingredients: fridge first, then pantry, freezer last.
@@ -107,7 +107,9 @@ export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | Rec
 
             const updated: WeekPlan = {
               ...plan,
-              meals: plan.meals.map((m) => (m.id === mealId ? { ...m, cooked: true } : m))
+              meals: plan.meals.map((m) =>
+                m.id === mealId ? { ...m, state: { _tag: "Cooked", on: cookedOn } } : m
+              )
             }
             const saved = yield* planRepo.upsert(updated)
             return { plan: saved, shortfalls, leftovers }
@@ -121,7 +123,7 @@ export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | Rec
             }
             const updated: WeekPlan = {
               ...plan,
-              tasks: plan.tasks.map((t) => (t.id === taskId ? { ...t, done: true } : t))
+              tasks: plan.tasks.map((t) => (t.id === taskId ? { ...t, state: { _tag: "Done" } } : t))
             }
             return yield* planRepo.upsert(updated)
           }),

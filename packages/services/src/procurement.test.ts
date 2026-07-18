@@ -83,7 +83,7 @@ const plan: WeekPlan = {
       recipeId: salmonRice.id,
       cookKind: "cook",
       portions: makePortionCount(1),
-      cooked: false
+      state: { _tag: "Planned" }
     }
   ],
   tasks: [],
@@ -132,7 +132,7 @@ describe("Procurement", () => {
         const withOrders = yield* proc.proposeOrders(plan.id, makeDateISO("2026-07-19"))
         const fish = withOrders.orders.find((o) => o.vendor === "fishmonger")!
         yield* proc.markPlaced(plan.id, fish.id)
-        yield* proc.recordArrival(plan.id, fish.id)
+        yield* proc.recordArrival(plan.id, fish.id, makeDateISO("2026-07-22"))
         return {
           fridge: yield* pantrySvc.inLocation("fridge"),
           pantry: yield* pantrySvc.inLocation("pantry")

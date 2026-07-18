@@ -30,7 +30,7 @@ import {
   valueOr,
   valueOrNull
 } from "../atoms/queries.ts"
-import { quantityLabel, today } from "../lib.ts"
+import { orderEta, orderStatusKey, quantityLabel, today } from "../lib.ts"
 import { Query } from "./Query.tsx"
 import { appearanceSaveMut, guidanceUpdateMut, householdSaveMut, vendorRemoveMut, vendorSaveMut, journalLogMut, orderArrivedMut, orderPlacedMut } from "../atoms/mutations.ts"
 
@@ -69,7 +69,7 @@ function CalendarView({ plan, onSelectDay }: { plan: NonNullable<ReturnType<type
         id: m.id as string,
         slot: m.slot,
         title: nameOf.get(m.recipeId as string) ?? (m.recipeId as string),
-        cooked: m.cooked
+        cooked: m.state._tag === "Cooked"
       })),
     markers: [
       ...plan.tasks
@@ -79,7 +79,7 @@ function CalendarView({ plan, onSelectDay }: { plan: NonNullable<ReturnType<type
         .filter((o) => (o.orderBy as string) === d)
         .map((o) => ({ kind: "order" as const, label: `${vendorName(o.vendor as string)} order`, vendor: o.vendor as string })),
       ...plan.orders
-        .filter((o) => (o.eta as string | undefined) === d)
+        .filter((o) => (orderEta(o) as string | undefined) === d)
         .map((o) => ({ kind: "delivery" as const, label: `${vendorName(o.vendor as string)} arrives`, vendor: o.vendor as string }))
     ]
   }))
@@ -203,10 +203,10 @@ function OrdersView({ plan }: { plan: import("@mealops/domain/entities").WeekPla
           id: o.id as string,
           vendorName: vendorOf(o.vendor as string)?.name ?? (o.vendor as string),
           methodKind: vendorOf(o.vendor as string)?.method._tag ?? "SelfSourced",
-          status: o.status,
+          status: orderStatusKey(o),
           orderByDate: o.orderBy as string,
-          etaDate: o.eta as string | undefined,
-          dueToday: o.status === "proposed" && (o.orderBy as string) <= (date as string),
+          etaDate: orderEta(o) as string | undefined,
+          dueToday: o.state._tag === "Proposed" && (o.orderBy as string) <= (date as string),
           notes: o.notes,
           items: o.items.map((i, idx) => ({
             id: `${o.id}-${idx}`,
@@ -215,7 +215,7 @@ function OrdersView({ plan }: { plan: import("@mealops/domain/entities").WeekPla
             received: i.received
           })),
           onMarkPlaced: () => placeOrder({ planId: plan.id, orderId: o.id }),
-          onMarkArrived: () => arriveOrder({ planId: plan.id, orderId: o.id })
+          onMarkArrived: () => arriveOrder({ planId: plan.id, orderId: o.id, date })
         }))}
       />
     </Stack>

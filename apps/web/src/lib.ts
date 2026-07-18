@@ -24,10 +24,18 @@ export const ageDays = (from: string, to: string): number =>
   Math.max(0, Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000))
 
 export const ordersDueToday = (plan: WeekPlan, date: DateISO): ReadonlyArray<VendorOrder> =>
-  plan.orders.filter((o) => o.status === "proposed" && o.orderBy <= date)
+  plan.orders.filter((o) => o.state._tag === "Proposed" && o.orderBy <= date)
 
 export const deliveriesToday = (plan: WeekPlan, date: DateISO): ReadonlyArray<VendorOrder> =>
-  plan.orders.filter((o) => o.status === "placed" && o.eta === date)
+  plan.orders.filter((o) => o.state._tag === "Placed" && o.state.eta === date)
+
+/** The date an order is expected (or arrived), when its state knows one. */
+export const orderEta = (o: VendorOrder): DateISO | undefined =>
+  o.state._tag === "Placed" ? o.state.eta : o.state._tag === "Arrived" ? o.state.on : undefined
+
+/** Presentation key for order badges: the state tag, lowercased. */
+export const orderStatusKey = (o: VendorOrder): "proposed" | "placed" | "arrived" =>
+  o.state._tag === "Proposed" ? "proposed" : o.state._tag === "Placed" ? "placed" : "arrived"
 
 export const leftovers = (stock: ReadonlyArray<StockHolding>): ReadonlyArray<Leftover> =>
   stock.filter((s): s is Leftover => s._tag === "Leftover")

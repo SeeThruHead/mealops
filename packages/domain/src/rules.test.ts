@@ -110,20 +110,25 @@ describe("procurement timing", () => {
 
 describe("prep chains", () => {
   const tasks: ReadonlyArray<PrepTask> = [
-    { id: makeTaskId("t1"), date: makeDateISO("2026-07-19"), title: "Butcher chicken", done: false },
+    {
+      id: makeTaskId("t1"),
+      date: makeDateISO("2026-07-19"),
+      title: "Butcher chicken",
+      state: { _tag: "Open" }
+    },
     {
       id: makeTaskId("t2"),
       date: makeDateISO("2026-07-20"),
       title: "Carcass → stock",
       dependsOn: makeTaskId("t1"),
-      done: false
+      state: { _tag: "Open" }
     },
     {
       id: makeTaskId("t3"),
       date: makeDateISO("2026-07-21"),
       title: "Braise",
       dependsOn: makeTaskId("t2"),
-      done: false
+      state: { _tag: "Open" }
     }
   ]
 
@@ -133,7 +138,7 @@ describe("prep chains", () => {
   })
 
   it("completing upstream unlocks the next link", () => {
-    const after = tasks.map((t) => (t.id === "t1" ? { ...t, done: true } : t))
+    const after = tasks.map((t) => (t.id === "t1" ? { ...t, state: { _tag: "Done" as const } } : t))
     expect(readyTasks(after).map((t) => t.title)).toEqual(["Carcass → stock"])
   })
 })

@@ -207,6 +207,14 @@ export const DepletionLine = Schema.Struct({
 export type DepletionLine = typeof DepletionLine.Type
 
 // ---------- planning aggregate ----------
+
+/** Cooking is an event: once it happens, the model remembers when. */
+export const CookState = Schema.Union([
+  Schema.TaggedStruct("Planned", {}),
+  Schema.TaggedStruct("Cooked", { on: DateISO })
+])
+export type CookState = typeof CookState.Type
+
 export const PlannedMeal = Schema.Struct({
   id: MealId,
   date: DateISO,
@@ -214,9 +222,15 @@ export const PlannedMeal = Schema.Struct({
   recipeId: RecipeId,
   cookKind: CookKind,
   portions: PortionCount,
-  cooked: Schema.Boolean
+  state: CookState
 })
 export type PlannedMeal = typeof PlannedMeal.Type
+
+export const TaskState = Schema.Union([
+  Schema.TaggedStruct("Open", {}),
+  Schema.TaggedStruct("Done", {})
+])
+export type TaskState = typeof TaskState.Type
 
 export const PrepTask = Schema.Struct({
   id: TaskId,
@@ -225,7 +239,7 @@ export const PrepTask = Schema.Struct({
   details: Schema.optionalKey(Schema.String),
   /** Upstream task in the prep chain that must complete first. */
   dependsOn: Schema.optionalKey(TaskId),
-  done: Schema.Boolean
+  state: TaskState
 })
 export type PrepTask = typeof PrepTask.Type
 
@@ -237,15 +251,23 @@ export const OrderItem = Schema.Struct({
 })
 export type OrderItem = typeof OrderItem.Type
 
-export const OrderStatus = Schema.Literals(["proposed", "placed", "arrived"])
-export type OrderStatus = typeof OrderStatus.Type
+/**
+ * An order's life, one arm per stage. An ETA exists only once the order is
+ * placed; an arrival date exists exactly when it arrived — a proposed order
+ * with an ETA or an arrived order without a date is unrepresentable.
+ */
+export const OrderState = Schema.Union([
+  Schema.TaggedStruct("Proposed", {}),
+  Schema.TaggedStruct("Placed", { eta: Schema.optionalKey(DateISO) }),
+  Schema.TaggedStruct("Arrived", { on: DateISO })
+])
+export type OrderState = typeof OrderState.Type
 
 export const VendorOrder = Schema.Struct({
   id: OrderId,
   vendor: VendorId,
-  status: OrderStatus,
+  state: OrderState,
   orderBy: DateISO,
-  eta: Schema.optionalKey(DateISO),
   items: Schema.Array(OrderItem).check(Schema.isMinLength(1)),
   notes: Schema.optionalKey(Schema.String)
 })

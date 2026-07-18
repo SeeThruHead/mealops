@@ -236,7 +236,7 @@ const meal = (offset: number, slot: "breakfast" | "lunch" | "dinner" | "dessert"
   recipeId: makeRecipeId(recipeId),
   cookKind,
   portions: makePortionCount(portions),
-  cooked: false
+  state: { _tag: "Planned" as const }
 })
 
 const MEALS = [
@@ -269,7 +269,7 @@ const task = (id: string, offset: number, title: string, details?: string, depen
   title,
   ...(details ? { details } : {}),
   ...(dependsOn ? { dependsOn: makeTaskId(dependsOn) } : {}),
-  done: false
+  state: { _tag: "Open" as const }
 })
 
 const TASKS = [

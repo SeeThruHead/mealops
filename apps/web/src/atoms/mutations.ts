@@ -29,7 +29,7 @@ export const orderPlacedMut = appRuntime.fn<{ planId: PlanId; orderId: OrderId; 
   { reactivityKeys: ["plan"] }
 )
 
-export const orderArrivedMut = appRuntime.fn<{ planId: PlanId; orderId: OrderId }>()(
+export const orderArrivedMut = appRuntime.fn<{ planId: PlanId; orderId: OrderId; date: DateISO }>()(
   (arg) => withClient((c) => c.orderArrived(arg)),
   { reactivityKeys: ["plan", "pantry"] }
 )

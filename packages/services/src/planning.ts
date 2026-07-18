@@ -76,7 +76,7 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
           const plan = yield* repo.get(planId)
           const meal = plan.meals.find((m) => m.id === mealId)
           if (!meal) return yield* new MealNotFound({ planId, mealId })
-          if (meal.cooked) return yield* new MealAlreadyHappened({ mealId })
+          if (meal.state._tag === "Cooked") return yield* new MealAlreadyHappened({ mealId })
           return yield* repo.upsert({
             ...plan,
             meals: plan.meals.map((m) =>

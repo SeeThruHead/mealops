@@ -94,7 +94,7 @@ export const MealOpsRpcs = RpcGroup.make(
     error: RpcFailure
   }),
   Rpc.make("orderArrived", {
-    payload: { planId: PlanId, orderId: OrderId },
+    payload: { planId: PlanId, orderId: OrderId, date: DateISO },
     success: WeekPlanSchema,
     error: RpcFailure
   }),
@@ -163,8 +163,8 @@ export const rpcHandlers = MealOpsRpcs.toLayer(
         procurement.proposeOrders(planId, today).pipe(Effect.catch(failWith)),
       orderPlaced: ({ planId, orderId, eta }) =>
         procurement.markPlaced(planId, orderId, eta).pipe(Effect.catch(failWith)),
-      orderArrived: ({ planId, orderId }) =>
-        procurement.recordArrival(planId, orderId).pipe(Effect.catch(failWith)),
+      orderArrived: ({ planId, orderId, date }) =>
+        procurement.recordArrival(planId, orderId, date).pipe(Effect.catch(failWith)),
 
       recipesAll: () => catalog.recipes(),
       recipeSave: ({ recipe }) => catalog.saveRecipe(recipe),

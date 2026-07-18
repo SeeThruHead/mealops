@@ -25,7 +25,7 @@ const basePlan = (id: string, status: WeekPlan["status"]): WeekPlan => ({
       recipeId: makeRecipeId("r-wok"),
       cookKind: "cook",
       portions: makePortionCount(1),
-      cooked: false
+      state: { _tag: "Planned" }
     }
   ],
   tasks: [],
@@ -99,7 +99,12 @@ describe("Planning", () => {
       [
         {
           ...basePlan("p-1", "active"),
-          meals: [{ ...basePlan("p-1", "active").meals[0], cooked: true }]
+          meals: [
+            {
+              ...basePlan("p-1", "active").meals[0],
+              state: { _tag: "Cooked", on: makeDateISO("2026-07-21") }
+            }
+          ]
         }
       ],
       Effect.gen(function* () {

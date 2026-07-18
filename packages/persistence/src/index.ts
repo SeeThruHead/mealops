@@ -58,7 +58,20 @@ import {
  * row can never leak an invalid aggregate into the domain.
  */
 
-const MIGRATIONS: ReadonlyArray<readonly [name: string, up: string]> = [
+/** Rewrites every plan doc through `fix` — for doc-shape migrations SQL can't express. */
+const rewritePlanDocs = (fix: (doc: any) => void) => (sql: SqlClient.SqlClient) =>
+  Effect.gen(function* () {
+    const rows = (yield* sql`SELECT id, doc FROM plans`) as ReadonlyArray<{ id: string; doc: string }>
+    for (const row of rows) {
+      const doc = JSON.parse(row.doc)
+      fix(doc)
+      yield* sql`UPDATE plans SET doc = ${JSON.stringify(doc)} WHERE id = ${row.id}`
+    }
+  })
+
+const MIGRATIONS: ReadonlyArray<
+  readonly [name: string, up: string | ((sql: SqlClient.SqlClient) => Effect.Effect<void, unknown>)]
+> = [
   [
     "0001_stock_items",
     `CREATE TABLE IF NOT EXISTS stock_items (
@@ -115,6 +128,34 @@ const MIGRATIONS: ReadonlyArray<readonly [name: string, up: string]> = [
   [
     "0008_appearance",
     `CREATE TABLE IF NOT EXISTS appearance (id INTEGER PRIMARY KEY CHECK (id = 1), doc TEXT NOT NULL)`
+  ],
+  [
+    "0011_event_states",
+    rewritePlanDocs((doc) => {
+      for (const meal of doc.meals ?? []) {
+        if (meal.state === undefined) {
+          meal.state = meal.cooked ? { _tag: "Cooked", on: meal.date } : { _tag: "Planned" }
+        }
+        delete meal.cooked
+      }
+      for (const task of doc.tasks ?? []) {
+        if (task.state === undefined) task.state = task.done ? { _tag: "Done" } : { _tag: "Open" }
+        delete task.done
+      }
+      for (const order of doc.orders ?? []) {
+        if (order.state === undefined) {
+          // arrival dates were never stored; the ETA (else order-by) is the best truth we have
+          order.state =
+            order.status === "arrived"
+              ? { _tag: "Arrived", on: order.eta ?? order.orderBy }
+              : order.status === "placed"
+                ? { _tag: "Placed", ...(order.eta !== undefined ? { eta: order.eta } : {}) }
+                : { _tag: "Proposed" }
+        }
+        delete order.status
+        delete order.eta
+      }
+    })
   ]
 ]
 
@@ -127,7 +168,7 @@ export const migrate = Effect.gen(function* () {
   )
   for (const [name, up] of MIGRATIONS) {
     if (applied.has(name)) continue
-    yield* sql.unsafe(up)
+    yield* typeof up === "string" ? sql.unsafe(up) : up(sql)
     yield* sql`INSERT INTO _migrations (name) VALUES (${name})`
   }
 })

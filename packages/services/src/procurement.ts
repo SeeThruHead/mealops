@@ -71,7 +71,8 @@ export interface ProcurementApi {
   /** Delivery intake: order becomes stock at each ingredient's default location. */
   readonly recordArrival: (
     planId: PlanId,
-    orderId: OrderId
+    orderId: OrderId,
+    arrivedOn: DateISO
   ) => Effect.Effect<WeekPlan, PlanNotFound | OrderNotFound>
 
   /** Orders whose ETA lands after the day their goods were needed. */
@@ -112,7 +113,7 @@ export const procurementLive: Layer.Layer<
           // total need per ingredient across future, uncooked meals; track earliest meal date
           const needs = new Map<string, { qty: Quantity; earliest: DateISO }>()
           for (const meal of plan.meals) {
-            if (meal.cooked || meal.date < today) continue
+            if (meal.state._tag === "Cooked" || meal.date < today) continue
             const recipe = yield* recipeRepo
               .get(meal.recipeId)
               .pipe(Effect.orElseSucceed(() => null))
@@ -166,11 +167,11 @@ export const procurementLive: Layer.Layer<
             byVendor.set(vendor.id, entry)
           }
 
-          const kept = plan.orders.filter((o) => o.status !== "proposed")
+          const kept = plan.orders.filter((o) => o.state._tag !== "Proposed")
           const proposed: Array<VendorOrder> = [...byVendor].map(([vendor, o]) => ({
             id: makeOrderId(`order-${planId}-${vendor}`),
             vendor,
-            status: "proposed",
+            state: { _tag: "Proposed" },
             orderBy: o.orderBy,
             items: o.items
           }))
@@ -187,12 +188,14 @@ export const procurementLive: Layer.Layer<
           return yield* planRepo.upsert({
             ...plan,
             orders: plan.orders.map((o) =>
-              o.id === orderId ? { ...o, status: "placed" as const, ...(eta ? { eta } : {}) } : o
+              o.id === orderId
+                ? { ...o, state: { _tag: "Placed" as const, ...(eta !== undefined ? { eta } : {}) } }
+                : o
             )
           })
         }),
 
-      recordArrival: (planId, orderId) =>
+      recordArrival: (planId, orderId, arrivedOn) =>
         Effect.gen(function* () {
           const plan = yield* planRepo.get(planId)
           const order = plan.orders.find((o) => o.id === orderId)
@@ -217,7 +220,7 @@ export const procurementLive: Layer.Layer<
               o.id === orderId
                 ? {
                     ...o,
-                    status: "arrived" as const,
+                    state: { _tag: "Arrived" as const, on: arrivedOn },
                     items: o.items.map((i) => ({ ...i, received: true }))
                   }
                 : o
@@ -230,11 +233,11 @@ export const procurementLive: Layer.Layer<
           const plan = yield* planRepo.get(planId)
           const vendors = new Map((yield* vendorRepo.all()).map((v) => [v.id, v]))
           return plan.orders.filter((o) => {
-            if (o.eta === undefined || o.status === "arrived") return false
+            if (o.state._tag !== "Placed" || o.state.eta === undefined) return false
             const method = vendors.get(o.vendor)?.method
             if (method === undefined) return false
             const neededBy = addDaysRaw(o.orderBy, leadDaysFor(method))
-            return o.eta > neededBy
+            return o.state.eta > neededBy
           })
         })
     } satisfies ProcurementApi)

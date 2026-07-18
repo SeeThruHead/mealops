@@ -55,7 +55,7 @@ const meal = (id: string, date: string, recipeId: string, cooked = false): Plann
   recipeId: makeRecipeId(recipeId),
   cookKind: "cook",
   portions: makePortionCount(2),
-  cooked
+  state: cooked ? { _tag: "Cooked", on: makeDateISO(date) } : { _tag: "Planned" }
 })
 
 const TODAY = makeDateISO("2026-07-21")
