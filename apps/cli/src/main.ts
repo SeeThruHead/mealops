@@ -56,7 +56,8 @@ const root = Command.make("mealops").pipe(
 const withRpc = <A, E>(f: (client: MealOpsClient) => Effect.Effect<A, E>) =>
   Effect.gen(function* () {
     const { url } = yield* root
-    const protocol = RpcClient.layerProtocolHttp({ url: `${url}/rpc` }).pipe(
+    const base = url.replace(/\/+$/, "")
+    const protocol = RpcClient.layerProtocolHttp({ url: `${base}/rpc` }).pipe(
       Layer.provide(FetchHttpClient.layer),
       Layer.provide(RpcSerialization.layerNdjson)
     )
