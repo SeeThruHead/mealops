@@ -2,6 +2,7 @@ import { Schema } from "effect"
 import {
   Count,
   DateISO,
+  DateTimeMinute,
   Email,
   Grams,
   HouseholdId,
@@ -294,7 +295,7 @@ export type NoteAuthor = typeof NoteAuthor.Type
 
 export const JournalNote = Schema.Struct({
   id: NoteId,
-  at: Schema.String.check(Schema.isNonEmpty()),
+  at: DateTimeMinute,
   author: NoteAuthor,
   text: Schema.String.check(Schema.isNonEmpty()),
   tags: Schema.Array(Schema.String)

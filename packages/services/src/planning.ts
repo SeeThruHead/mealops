@@ -15,6 +15,11 @@ export class NoCurrentPlan extends Data.TaggedError("NoCurrentPlan")<{
   readonly date: DateISO
 }> {}
 
+/** What a swap changes — at least one of recipe/cook kind; `{}` does not typecheck. */
+export type MealChange =
+  | { readonly recipeId: RecipeId; readonly cookKind?: CookKind }
+  | { readonly recipeId?: RecipeId; readonly cookKind: CookKind }
+
 /**
  * PlanningService — how weeks come into being and change shape.
  *
@@ -32,7 +37,7 @@ export interface PlanningApi {
   readonly swapMeal: (
     planId: PlanId,
     mealId: MealId,
-    change: { recipeId?: RecipeId; cookKind?: CookKind }
+    change: MealChange
   ) => Effect.Effect<WeekPlan, PlanNotFound | MealNotFound | MealAlreadyHappened>
 
   /** The plan whose week contains `date`, active preferred over draft. */

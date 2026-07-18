@@ -9,7 +9,7 @@ import {
   makeRecipeId,
   makeWeekStart
 } from "@mealops/domain/primitives"
-import { Planning, planningLive } from "./planning.ts"
+import { Planning, planningLive, type PlanningApi } from "./planning.ts"
 import { planRepoInMemory } from "./repos.ts"
 
 const basePlan = (id: string, status: WeekPlan["status"]): WeekPlan => ({
@@ -115,6 +115,13 @@ describe("Planning", () => {
       })
     )
     expect(err._tag).toBe("MealAlreadyHappened")
+  })
+
+  it("swapMeal with an empty change does not typecheck", () => {
+    const planning = null as unknown as PlanningApi
+    // @ts-expect-error MealChange requires at least one of recipeId/cookKind
+    const _empty = () => planning.swapMeal(makePlanId("p-1"), makeMealId("m-1"), {})
+    expect(_empty).toBeTypeOf("function")
   })
 
   it("planFor with no plans is a typed error", async () => {

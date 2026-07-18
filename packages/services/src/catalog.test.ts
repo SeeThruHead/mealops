@@ -2,6 +2,7 @@ import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
 import type { Recipe } from "@mealops/domain/entities"
 import {
+  makeDateTimeMinute,
   makeGrams,
   makeIngredientId,
   makeNoteId,
@@ -61,14 +62,14 @@ describe("Journal", () => {
         const journal = yield* Journal
         yield* journal.log({
           id: makeNoteId("n-1"),
-          at: "2026-07-15 08:00",
+          at: makeDateTimeMinute("2026-07-15 08:00"),
           author: "user",
           text: "BP 138/88",
           tags: ["labs"]
         })
         yield* journal.log({
           id: makeNoteId("n-2"),
-          at: "2026-07-16 09:00",
+          at: makeDateTimeMinute("2026-07-16 09:00"),
           author: "agent",
           text: "Swapped Thursday for reheat night.",
           tags: ["plan-adjustment"]

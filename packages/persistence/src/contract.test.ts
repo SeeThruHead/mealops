@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import type { Household, Ingredient, Quantity, Recipe, StockHolding, Vendor, WeekPlan } from "@mealops/domain/entities"
 import {
   makeDateISO,
+  makeDateTimeMinute,
   makeEmail,
   makeGrams,
   makeHouseholdId,
@@ -229,14 +230,14 @@ const contract = (name: string, layer: () => Layer.Layer<Repos>) => {
           const journal = yield* JournalRepo
           yield* journal.append({
             id: makeNoteId("n-1"),
-            at: "2026-07-15 08:00",
+            at: makeDateTimeMinute("2026-07-15 08:00"),
             author: "user",
             text: "older",
             tags: []
           })
           yield* journal.append({
             id: makeNoteId("n-2"),
-            at: "2026-07-16 08:00",
+            at: makeDateTimeMinute("2026-07-16 08:00"),
             author: "agent",
             text: "newer",
             tags: []

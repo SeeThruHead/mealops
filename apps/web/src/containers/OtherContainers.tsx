@@ -2,7 +2,7 @@ import { Grid, Modal, Stack, Title } from "@mantine/core"
 import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react"
 import { useState } from "react"
 import type { Recipe } from "@mealops/domain/entities"
-import { makeLeadTimeDays, makeNoteId, makeVendorId } from "@mealops/domain/primitives"
+import { makeDateTimeMinute, makeLeadTimeDays, makeNoteId, makeVendorId } from "@mealops/domain/primitives"
 import {
   Calendar,
   EmptyState,
@@ -244,7 +244,7 @@ function JournalView({ notes }: { notes: ReadonlyArray<import("@mealops/domain/e
           logNote({
             note: {
               id: makeNoteId(crypto.randomUUID()),
-              at: new Date().toISOString().slice(0, 16).replace("T", " "),
+              at: makeDateTimeMinute(new Date().toISOString().slice(0, 16).replace("T", " ")),
               author: "user",
               text,
               tags: []

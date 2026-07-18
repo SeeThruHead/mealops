@@ -112,6 +112,15 @@ export const DateISO = Schema.String.check(
 ).pipe(Schema.brand("DateISO"))
 export type DateISO = typeof DateISO.Type
 
+/** A wall-clock moment to the minute, "YYYY-MM-DD HH:MM", date validated to exist. */
+export const DateTimeMinute = Schema.String.check(
+  Schema.isPattern(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01]) ([01]\d|2[0-3]):[0-5]\d$/),
+  Schema.makeFilter<string>(
+    (s) => isRealDate(s.slice(0, 10)) || "expected a real calendar date"
+  )
+).pipe(Schema.brand("DateTimeMinute"))
+export type DateTimeMinute = typeof DateTimeMinute.Type
+
 /** A DateISO that falls on a Sunday — every MealOps week starts on Sunday. */
 export const WeekStart = Schema.String.check(
   Schema.isPattern(ISO_DATE),
@@ -143,4 +152,5 @@ export const makeLeadTimeDays = Schema.decodeUnknownSync(LeadTimeDays)
 export const makeKcal = Schema.decodeUnknownSync(Kcal)
 export const makeProteinGrams = Schema.decodeUnknownSync(ProteinGrams)
 export const makeDateISO = Schema.decodeUnknownSync(DateISO)
+export const makeDateTimeMinute = Schema.decodeUnknownSync(DateTimeMinute)
 export const makeWeekStart = Schema.decodeUnknownSync(WeekStart)
