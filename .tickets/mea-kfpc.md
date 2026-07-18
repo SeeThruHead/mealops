@@ -1,6 +1,6 @@
 ---
 id: mea-kfpc
-status: in_progress
+status: closed
 deps: []
 links: []
 created: 2026-07-18T05:32:00Z
@@ -17,3 +17,9 @@ Stakeholder picked Round 3 WithDayStrip (V3). Fix in the mock before building re
 
 Round 3 V3 story updated: no gradients in strip, info-dense day cards, today-forward strip with back-reveal, cooking mode opens recipes expanded, theme-token colors, side cards visibly full height; play tests cover strip content + auto-expand
 
+
+## Notes
+
+**2026-07-18T05:37:54Z**
+
+All verdict items addressed + live feedback: floating hover-only chevron (left=reveal past, Today pill=return), fixed 230px cards, unplanned next-week fillers, hidden scrollbar. Dark-mode screenshot verified via Playwright — mock now themes correctly.

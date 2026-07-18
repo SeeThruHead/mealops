@@ -54,8 +54,12 @@ export const WithDayStrip: Story = {
     await userEvent.click(thu)
     await expect(canvas.getByText("Thursday, July 23")).toBeInTheDocument()
     // the chevron reveals the past (it fades in near the left edge)
-    await userEvent.hover(canvas.getByRole("button", { name: /Strip: Wed 22/ }))
+    await userEvent.hover(canvas.getByRole("button", { name: /Strip: Thu 23/ }))
     await userEvent.click(canvas.getByRole("button", { name: "Show past days" }))
     await expect(canvas.getByRole("button", { name: "Strip: Sun 19" })).toBeInTheDocument()
+    // and the Today pill snaps back, leaving the story in its default state
+    await userEvent.hover(canvas.getByRole("button", { name: "Strip: Sun 19" }))
+    await userEvent.click(canvas.getByRole("button", { name: "Hide past days" }))
+    await expect(canvas.queryByRole("button", { name: "Strip: Sun 19" })).not.toBeInTheDocument()
   }
 }
