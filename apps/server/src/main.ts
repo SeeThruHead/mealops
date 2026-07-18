@@ -3,6 +3,7 @@ import { Effect } from "effect"
 import { HttpRouter } from "effect/unstable/http"
 import { RpcSerialization, RpcServer } from "effect/unstable/rpc"
 import { sqliteClient, sqliteRepos } from "@mealops/persistence"
+import { telemetryLayer } from "./telemetry.ts"
 import {
   MealOpsRpcs,
   rpcHandlers,
@@ -34,7 +35,8 @@ const services = Layer.mergeAll(
 const appLayer = rpcHandlers.pipe(
   Layer.provide(services),
   Layer.provide(sqliteRepos),
-  Layer.provide(sqliteClient(DB_PATH))
+  Layer.provide(sqliteClient(DB_PATH)),
+  Layer.provideMerge(telemetryLayer)
 )
 
 const RpcRoute = HttpRouter.use((router) =>
@@ -82,4 +84,4 @@ Bun.serve({
   }
 })
 
-console.log(`mealops server on :${PORT} (db: ${DB_PATH}, rpc: /rpc)`)
+console.log(`mealops server on :${PORT} (db: ${DB_PATH}, rpc: /rpc, otlp: ${process.env.MEALOPS_OTLP ?? "off"})`)
