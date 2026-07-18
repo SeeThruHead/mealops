@@ -41,7 +41,7 @@ test("recipes from the seeded week are browsable with full detail", async ({ pag
 test("pantry shows the freezer burn-down state", async ({ page }) => {
   await page.goto("/")
   await page.getByRole("navigation").getByRole("button", { name: "Pantry" }).click()
-  await page.getByRole("tab", { name: /Freezer/ }).click()
+  await page.getByText(/Freezer · /).click()
   await expect(page.getByText("Chicken breasts")).toBeVisible()
   await expect(page.getByText("eat me down").first()).toBeVisible()
 })
