@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import type { Ingredient, PlannedMeal, Quantity, Recipe, StockItem } from "./entities.ts"
+import type { Ingredient, PlannedMeal, Quantity, Recipe, IngredientStock } from "./entities.ts"
 import { projectDepletion } from "./rules.ts"
 import {
   makeCount,
@@ -26,7 +26,8 @@ const ing = (id: string, parLevel?: Quantity): Ingredient => ({
   ...(parLevel ? { parLevel } : {})
 })
 
-const stock = (id: string, ingredientId: string, quantity: Quantity): StockItem => ({
+const stock = (id: string, ingredientId: string, quantity: Quantity): IngredientStock => ({
+  _tag: "IngredientStock",
   id: makeStockItemId(id),
   ingredientId: makeIngredientId(ingredientId),
   location: "pantry",

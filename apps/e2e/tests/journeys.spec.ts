@@ -114,7 +114,7 @@ test("cooking Monday's braise consumes stock and banks leftover portions", async
   await page.getByRole("checkbox", { name: "Cook: Dutch-oven chuck braise" }).click()
   await expect(page.getByRole("checkbox", { name: "Cook: Dutch-oven chuck braise" })).toBeChecked()
   await page.getByRole("navigation").getByRole("button", { name: "Pantry" }).click()
-  await expect(page.getByText("Leftover: Dutch-oven chuck braise")).toBeVisible()
+  await expect(page.getByText("Dutch-oven chuck braise").first()).toBeVisible()
 })
 
 test("completing the butcher task unblocks the stock task in the prep chain", async ({ page }) => {

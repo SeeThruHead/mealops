@@ -1,5 +1,5 @@
 import { Data, Result } from "effect"
-import type { DepletionTier, Ingredient, PlannedMeal, PrepTask, Quantity, Recipe, RecipeIngredient, StockItem, VendorOrder } from "./entities.ts"
+import type { DepletionTier, Ingredient, IngredientStock, PlannedMeal, PrepTask, Quantity, Recipe, RecipeIngredient, VendorOrder } from "./entities.ts"
 import { makeCount, makeDateISO, makeGrams, makeMillilitres, type DateISO, type IngredientId, type LeadTimeDays, type PortionCount, type WeekStart } from "./primitives.ts"
 
 // ---------- errors (part of the domain language) ----------
@@ -67,7 +67,7 @@ export const isBelowPar = (have: Quantity, par: Quantity): boolean => {
 
 export interface CookOutcome {
   /** Stock after the meal's ingredients are consumed (empty lines removed). */
-  readonly stockAfter: ReadonlyArray<StockItem>
+  readonly stockAfter: ReadonlyArray<IngredientStock>
   /** Ingredients the pantry couldn't fully cover. Empty when the cook is clean. */
   readonly shortfalls: ReadonlyArray<InsufficientStock>
 }
@@ -79,7 +79,7 @@ export interface CookOutcome {
  * the caller's ordering choice).
  */
 export const consumeForCook = (
-  stock: ReadonlyArray<StockItem>,
+  stock: ReadonlyArray<IngredientStock>,
   ingredients: ReadonlyArray<RecipeIngredient>,
   recipeServings: PortionCount,
   portionsCooked: PortionCount
@@ -149,7 +149,7 @@ const TIER_ORDER: Record<DepletionTier, number> = {
  * its par level, else its first recipe use, else its first stock line.
  */
 export const projectDepletion = (
-  stock: ReadonlyArray<StockItem>,
+  stock: ReadonlyArray<IngredientStock>,
   meals: ReadonlyArray<PlannedMeal>,
   recipes: ReadonlyArray<Recipe>,
   ingredients: ReadonlyArray<Ingredient>,
@@ -178,17 +178,12 @@ export const projectDepletion = (
   for (const ingredient of ingredients) {
     const par = ingredient.parLevel
     const firstNeed = need.get(ingredient.id)
-    const firstStock = stock.find((s) => s.ingredientId === ingredient.id && s.cookedOn === undefined)
+    const firstStock = stock.find((s) => s.ingredientId === ingredient.id)
     const unit = par ?? firstNeed ?? firstStock?.quantity
     if (unit === undefined) continue
 
     const available = stock
-      .filter(
-        (s) =>
-          s.ingredientId === ingredient.id &&
-          s.cookedOn === undefined &&
-          s.quantity._tag === unit._tag
-      )
+      .filter((s) => s.ingredientId === ingredient.id && s.quantity._tag === unit._tag)
       .reduce((sum, s) => sum + amountOf(s.quantity), 0)
     const needed = firstNeed !== undefined && firstNeed._tag === unit._tag ? amountOf(firstNeed) : 0
     const endOfWeek = available - needed

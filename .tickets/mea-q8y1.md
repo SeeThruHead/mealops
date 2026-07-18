@@ -1,6 +1,6 @@
 ---
 id: mea-q8y1
-status: open
+status: in_progress
 deps: []
 links: []
 created: 2026-07-18T06:52:12Z

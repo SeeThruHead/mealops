@@ -8,7 +8,8 @@ import {
   JournalNote as JournalNoteSchema,
   PlanningGuidance as GuidanceSchema,
   Recipe as RecipeSchema,
-  StockItem as StockItemSchema,
+  StockHolding as StockHoldingSchema,
+  Leftover as LeftoverSchema,
   WeekPlan as WeekPlanSchema,
   Vendor as VendorSchema
 } from "@mealops/domain/entities"
@@ -55,17 +56,17 @@ export const MealOpsRpcs = RpcGroup.make(
   Rpc.make("planAll", { success: Schema.Array(WeekPlanSchema) }),
 
   // pantry
-  Rpc.make("pantryAll", { success: Schema.Array(StockItemSchema) }),
+  Rpc.make("pantryAll", { success: Schema.Array(StockHoldingSchema) }),
   Rpc.make("pantryForecast", { payload: { date: DateISO }, success: Schema.Array(DepletionLineSchema) }),
-  Rpc.make("pantryArrived", { payload: { item: StockItemSchema }, success: StockItemSchema }),
+  Rpc.make("pantryArrived", { payload: { item: StockHoldingSchema }, success: StockHoldingSchema }),
   Rpc.make("pantryTransform", {
-    payload: { sourceId: StockItemId, products: Schema.Array(StockItemSchema) },
-    success: Schema.Array(StockItemSchema),
+    payload: { sourceId: StockItemId, products: Schema.Array(StockHoldingSchema) },
+    success: Schema.Array(StockHoldingSchema),
     error: RpcFailure
   }),
   Rpc.make("pantryTakeLeftover", {
     payload: { id: StockItemId },
-    success: Schema.NullOr(StockItemSchema),
+    success: Schema.NullOr(LeftoverSchema),
     error: RpcFailure
   }),
 

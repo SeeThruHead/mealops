@@ -163,18 +163,34 @@ export const Recipe = Schema.Struct({
 export type Recipe = typeof Recipe.Type
 
 // ---------- pantry ----------
-export const StockItem = Schema.Struct({
+
+/** Raw ingredient on hand. Never a leftover — that's the other arm. */
+export const IngredientStock = Schema.TaggedStruct("IngredientStock", {
   id: StockItemId,
   ingredientId: IngredientId,
   location: StockLocation,
   quantity: Quantity,
   /** Set when the app should push to use this up (freezer burn-down). */
   eatMeDown: Schema.Boolean,
-  /** Present for leftovers: when they were cooked. */
-  cookedOn: Schema.optionalKey(DateISO),
   note: Schema.optionalKey(Schema.String)
 })
-export type StockItem = typeof StockItem.Type
+export type IngredientStock = typeof IngredientStock.Type
+
+/**
+ * A cooked portion bank. Points at the RECIPE that produced it — no ghost
+ * ingredient ids. A pantry-shelf leftover is unrepresentable.
+ */
+export const Leftover = Schema.TaggedStruct("Leftover", {
+  id: StockItemId,
+  recipeId: RecipeId,
+  portions: PortionCount,
+  cookedOn: DateISO,
+  location: Schema.Literals(["fridge", "freezer"])
+})
+export type Leftover = typeof Leftover.Type
+
+export const StockHolding = Schema.Union([IngredientStock, Leftover])
+export type StockHolding = typeof StockHolding.Type
 
 /** Read model for the pantry status rail: how urgently an ingredient is running out. */
 export const DepletionTier = Schema.Literals(["low-now", "low-during-week", "low-after-week"])
@@ -266,7 +282,7 @@ export type JournalNote = typeof JournalNote.Type
 // ---------- decoders ----------
 export const decodeWeekPlan = Schema.decodeUnknownSync(WeekPlan)
 export const decodeRecipe = Schema.decodeUnknownSync(Recipe)
-export const decodeStockItem = Schema.decodeUnknownSync(StockItem)
+export const decodeStockHolding = Schema.decodeUnknownSync(StockHolding)
 export const decodeHousehold = Schema.decodeUnknownSync(Household)
 export const decodeJournalNote = Schema.decodeUnknownSync(JournalNote)
 export const decodePlanningGuidance = Schema.decodeUnknownSync(PlanningGuidance)

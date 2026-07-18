@@ -1,8 +1,8 @@
 import { withSpans } from "./tracing.ts"
 import { Context, Data, Effect, Layer } from "effect"
-import type { PrepTask, StockItem, WeekPlan } from "@mealops/domain/entities"
+import type { IngredientStock, Leftover, PrepTask, WeekPlan } from "@mealops/domain/entities"
 import type { DateISO, MealId, PlanId, TaskId } from "@mealops/domain/primitives"
-import { makeCount, makeIngredientId, makeStockItemId } from "@mealops/domain/primitives"
+import { makePortionCount, makeStockItemId } from "@mealops/domain/primitives"
 import { blockedTasks, consumeForCook, readyTasks, type InsufficientStock } from "@mealops/domain/rules"
 import {
   PlanNotFound,
@@ -30,7 +30,7 @@ export interface CookedMealReport {
   /** Ingredients the pantry couldn't fully cover — cook happened anyway, reality wins. */
   readonly shortfalls: ReadonlyArray<InsufficientStock>
   /** Leftover stock line created, when the cook produced more than one portion. */
-  readonly leftovers: StockItem | null
+  readonly leftovers: Leftover | null
 }
 
 /**
@@ -77,8 +77,11 @@ export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | Rec
             if (meal.cooked) return yield* new MealAlreadyCooked({ mealId })
             const recipe = yield* recipeRepo.get(meal.recipeId)
 
-            // consume ingredients: fridge first, then pantry, freezer last
-            const stock = yield* stockRepo.all()
+            // consume ingredients: fridge first, then pantry, freezer last.
+            // Leftovers are untouchable here — cooking eats raw stock only.
+            const holdings = yield* stockRepo.all()
+            const leftoverHoldings = holdings.filter((h): h is Leftover => h._tag === "Leftover")
+            const stock = holdings.filter((h): h is IngredientStock => h._tag === "IngredientStock")
             const order = { fridge: 0, pantry: 1, freezer: 2 } as const
             const sorted = [...stock].sort((a, b) => order[a.location] - order[b.location])
             const { stockAfter, shortfalls } = consumeForCook(
@@ -87,20 +90,19 @@ export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | Rec
               recipe.servings,
               meal.portions
             )
-            yield* stockRepo.replaceAll(stockAfter)
+            yield* stockRepo.replaceAll([...stockAfter, ...leftoverHoldings])
 
-            // leftovers: portions beyond tonight's become fridge stock
-            let leftovers: StockItem | null = null
+            // leftovers: portions beyond tonight's become a fridge portion bank
+            let leftovers: Leftover | null = null
             if (meal.portions > 1) {
-              leftovers = yield* stockRepo.upsert({
+              leftovers = (yield* stockRepo.upsert({
+                _tag: "Leftover",
                 id: makeStockItemId(`leftover-${mealId}`),
-                ingredientId: makeIngredientId(`leftover-${recipe.id}`),
-                location: "fridge",
-                quantity: { _tag: "Pieces", count: makeCount(meal.portions - 1) },
-                eatMeDown: false,
+                recipeId: recipe.id,
+                portions: makePortionCount(meal.portions - 1),
                 cookedOn,
-                note: `Leftover: ${recipe.name}`
-              })
+                location: "fridge"
+              })) as Leftover
             }
 
             const updated: WeekPlan = {

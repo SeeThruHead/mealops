@@ -11,9 +11,9 @@ import {
   Recipe as RecipeSchema,
   WeekPlan as WeekPlanSchema,
   Ingredient as IngredientSchema,
-  StockItem as StockItemSchema
+  StockHolding as StockHoldingSchema
 } from "@mealops/domain/entities"
-import type { StockItem } from "@mealops/domain/entities"
+import type { StockHolding } from "@mealops/domain/entities"
 import {
   GuidanceRepo,
   defaultGuidance,
@@ -90,6 +90,25 @@ const MIGRATIONS: ReadonlyArray<readonly [name: string, up: string]> = [
     `CREATE TABLE IF NOT EXISTS guidance (id INTEGER PRIMARY KEY CHECK (id = 1), doc TEXT NOT NULL)`
   ],
   [
+    "0010_stock_holdings",
+    `UPDATE stock_items SET doc = json_set(doc, '$._tag', 'IngredientStock')
+     WHERE json_extract(doc, '$.cookedOn') IS NULL AND json_extract(doc, '$._tag') IS NULL`
+  ],
+  [
+    "0010b_stock_leftovers",
+    `UPDATE stock_items SET doc = json_object(
+       '_tag', 'Leftover',
+       'id', json_extract(doc, '$.id'),
+       'recipeId', CASE WHEN json_extract(doc, '$.ingredientId') LIKE 'leftover-%'
+                        THEN substr(json_extract(doc, '$.ingredientId'), 10)
+                        ELSE json_extract(doc, '$.ingredientId') END,
+       'portions', COALESCE(json_extract(doc, '$.quantity.count'), 1),
+       'cookedOn', json_extract(doc, '$.cookedOn'),
+       'location', CASE WHEN json_extract(doc, '$.location') = 'freezer' THEN 'freezer' ELSE 'fridge' END
+     )
+     WHERE json_extract(doc, '$.cookedOn') IS NOT NULL AND json_extract(doc, '$._tag') IS NULL`
+  ],
+  [
     "0009_vendors",
     `CREATE TABLE IF NOT EXISTS vendors (id TEXT PRIMARY KEY, doc TEXT NOT NULL)`
   ],
@@ -113,7 +132,7 @@ export const migrate = Effect.gen(function* () {
   }
 })
 
-const decodeStock = Schema.decodeUnknownSync(StockItemSchema)
+const decodeStock = Schema.decodeUnknownSync(StockHoldingSchema)
 const decodeRecipe = Schema.decodeUnknownSync(RecipeSchema)
 const decodePlan = Schema.decodeUnknownSync(WeekPlanSchema)
 const decodeIngredient = Schema.decodeUnknownSync(IngredientSchema)
@@ -146,9 +165,9 @@ export const sqliteRepos = Layer.effectContext(
               : Effect.fail(new StockNotFound({ id }))
           )
         ),
-      upsert: (item: StockItem) =>
+      upsert: (item: StockHolding) =>
         sql`INSERT INTO stock_items (id, ingredient_id, location, doc)
-            VALUES (${item.id}, ${item.ingredientId}, ${item.location}, ${JSON.stringify(item)})
+            VALUES (${item.id}, ${item._tag === "IngredientStock" ? item.ingredientId : item.recipeId}, ${item.location}, ${JSON.stringify(item)})
             ON CONFLICT(id) DO UPDATE SET ingredient_id = excluded.ingredient_id, location = excluded.location, doc = excluded.doc`.pipe(
           Effect.orDie,
           Effect.as(item)
@@ -167,7 +186,7 @@ export const sqliteRepos = Layer.effectContext(
           yield* sql`DELETE FROM stock_items`.pipe(Effect.orDie)
           for (const item of items) {
             yield* sql`INSERT INTO stock_items (id, ingredient_id, location, doc)
-              VALUES (${item.id}, ${item.ingredientId}, ${item.location}, ${JSON.stringify(item)})`.pipe(
+              VALUES (${item.id}, ${item._tag === "IngredientStock" ? item.ingredientId : item.recipeId}, ${item.location}, ${JSON.stringify(item)})`.pipe(
               Effect.orDie
             )
           }

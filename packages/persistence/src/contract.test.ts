@@ -1,6 +1,6 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
-import type { Household, Ingredient, Quantity, Recipe, StockItem, Vendor, WeekPlan } from "@mealops/domain/entities"
+import type { Household, Ingredient, Quantity, Recipe, StockHolding, Vendor, WeekPlan } from "@mealops/domain/entities"
 import {
   makeDateISO,
   makeEmail,
@@ -42,7 +42,8 @@ import { sqliteClient, sqliteRepos } from "./index.ts"
 
 const grams = (n: number): Quantity => ({ _tag: "Mass", grams: makeGrams(n) })
 
-const stockItem: StockItem = {
+const stockItem: StockHolding = {
+  _tag: "IngredientStock",
   id: makeStockItemId("s-1"),
   ingredientId: makeIngredientId("i-rice"),
   location: "pantry",

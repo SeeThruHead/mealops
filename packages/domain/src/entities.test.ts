@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { decodeRecipe, decodeStockItem, decodeWeekPlan } from "./entities.ts"
+import { decodeRecipe, decodeStockHolding, decodeWeekPlan } from "./entities.ts"
 
 const padKrapow = {
   id: "r-padkrapow",
@@ -32,18 +32,19 @@ describe("Recipe", () => {
 
 describe("StockItem", () => {
   it("decodes freezer burn-down stock", () => {
-    const s = decodeStockItem({
+    const s = decodeStockHolding({
+      _tag: "IngredientStock",
       id: "s-1",
       ingredientId: "i-chicken-breast",
       location: "freezer",
       quantity: { _tag: "Pieces", count: 6 },
       eatMeDown: true
     })
-    expect(s.eatMeDown).toBe(true)
+    expect(s._tag === "IngredientStock" && s.eatMeDown).toBe(true)
   })
   it("rejects unknown locations and negative quantities", () => {
     expect(() =>
-      decodeStockItem({
+      decodeStockHolding({
         id: "s-2",
         ingredientId: "i-x",
         location: "garage",
@@ -52,7 +53,7 @@ describe("StockItem", () => {
       })
     ).toThrow()
     expect(() =>
-      decodeStockItem({
+      decodeStockHolding({
         id: "s-3",
         ingredientId: "i-x",
         location: "fridge",

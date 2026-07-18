@@ -1,6 +1,6 @@
 import { Result } from "effect"
 import { describe, expect, it } from "vitest"
-import type { PrepTask, StockItem } from "./entities.ts"
+import type { PrepTask, IngredientStock } from "./entities.ts"
 import {
   addQuantities,
   blockedTasks,
@@ -43,8 +43,9 @@ describe("quantity arithmetic", () => {
 })
 
 describe("consumeForCook (MealCooked rule)", () => {
-  const stock: ReadonlyArray<StockItem> = [
+  const stock: ReadonlyArray<IngredientStock> = [
     {
+      _tag: "IngredientStock",
       id: makeStockItemId("s-rice"),
       ingredientId: makeIngredientId("i-rice"),
       location: "pantry",
@@ -52,6 +53,7 @@ describe("consumeForCook (MealCooked rule)", () => {
       eatMeDown: false
     },
     {
+      _tag: "IngredientStock",
       id: makeStockItemId("s-chicken"),
       ingredientId: makeIngredientId("i-chicken"),
       location: "freezer",

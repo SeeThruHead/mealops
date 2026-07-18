@@ -1,11 +1,13 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
-import type { StockItem } from "@mealops/domain/entities"
+import type { IngredientStock, Leftover, StockHolding } from "@mealops/domain/entities"
 import {
   makeCount,
   makeDateISO,
   makeGrams,
   makeIngredientId,
+  makePortionCount,
+  makeRecipeId,
   makeStockItemId,
   type IngredientId
 } from "@mealops/domain/primitives"
@@ -16,7 +18,8 @@ import { stockRepoInMemory } from "./repos.ts"
 const grams = (n: number): Quantity => ({ _tag: "Mass", grams: makeGrams(n) })
 const pieces = (n: number): Quantity => ({ _tag: "Pieces", count: makeCount(n) })
 
-const wholeChicken: StockItem = {
+const wholeChicken: IngredientStock = {
+  _tag: "IngredientStock",
   id: makeStockItemId("s-whole-chicken"),
   ingredientId: makeIngredientId("i-whole-chicken"),
   location: "fridge",
@@ -24,7 +27,8 @@ const wholeChicken: StockItem = {
   eatMeDown: false
 }
 
-const soySauce: StockItem = {
+const soySauce: IngredientStock = {
+  _tag: "IngredientStock",
   id: makeStockItemId("s-soy"),
   ingredientId: makeIngredientId("i-soy"),
   location: "pantry",
@@ -32,17 +36,17 @@ const soySauce: StockItem = {
   eatMeDown: false
 }
 
-const braise: StockItem = {
+const braise: Leftover = {
+  _tag: "Leftover",
   id: makeStockItemId("s-braise"),
-  ingredientId: makeIngredientId("i-braise-leftover"),
-  location: "fridge",
-  quantity: pieces(3),
-  eatMeDown: false,
-  cookedOn: makeDateISO("2026-07-12")
+  recipeId: makeRecipeId("r-chuck-braise"),
+  portions: makePortionCount(3),
+  cookedOn: makeDateISO("2026-07-12"),
+  location: "fridge"
 }
 
 const runWith = <A, E>(
-  initial: ReadonlyArray<StockItem>,
+  initial: ReadonlyArray<StockHolding>,
   program: Effect.Effect<A, E, Pantry>
 ): Promise<A> =>
   Effect.runPromise(
@@ -57,6 +61,7 @@ describe("Pantry", () => {
         const pantry = yield* Pantry
         yield* pantry.transformStock(wholeChicken.id, [
           {
+            _tag: "IngredientStock",
             id: makeStockItemId("s-breasts"),
             ingredientId: makeIngredientId("i-chicken-breast"),
             location: "fridge",
@@ -64,6 +69,7 @@ describe("Pantry", () => {
             eatMeDown: false
           },
           {
+            _tag: "IngredientStock",
             id: makeStockItemId("s-carcass"),
             ingredientId: makeIngredientId("i-carcass"),
             location: "fridge",
@@ -74,12 +80,17 @@ describe("Pantry", () => {
         return yield* pantry.wholePantry()
       })
     )
-    expect(after.map((i) => i.ingredientId).sort()).toEqual(["i-carcass", "i-chicken-breast"])
+    expect(
+      after
+        .filter((h): h is IngredientStock => h._tag === "IngredientStock")
+        .map((i) => i.ingredientId)
+        .sort()
+    ).toEqual(["i-carcass", "i-chicken-breast"])
   })
 
   it("taking the last leftover portion removes the line", async () => {
     const result = await runWith(
-      [{ ...braise, quantity: pieces(1) }],
+      [{ ...braise, portions: makePortionCount(1) }],
       Effect.gen(function* () {
         const pantry = yield* Pantry
         const after = yield* pantry.takeLeftover(braise.id)
@@ -105,7 +116,7 @@ describe("Pantry", () => {
   })
 
   it("finds stale fridge leftovers but not frozen ones", async () => {
-    const frozen: StockItem = { ...braise, id: makeStockItemId("s-frozen"), location: "freezer" }
+    const frozen: Leftover = { ...braise, id: makeStockItemId("s-frozen"), location: "freezer" }
     const stale = await runWith(
       [braise, frozen],
       Effect.gen(function* () {

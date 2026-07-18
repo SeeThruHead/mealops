@@ -1,9 +1,9 @@
 import { Divider, Stack, Title } from "@mantine/core"
 import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react"
 import { useState } from "react"
-import type { StockItem } from "@mealops/domain/entities"
+import type { IngredientStock, StockHolding } from "@mealops/domain/entities"
 import { LeftoverCard, PantryBrowser, PantryStatusPanel, type PantryItem } from "@mealops/ui"
-import { ingredientsAtom, pantryAtom, pantryForecastAtom, valueOr } from "../atoms/queries.ts"
+import { ingredientsAtom, pantryAtom, pantryForecastAtom, recipesAtom, valueOr } from "../atoms/queries.ts"
 import { ageDays, leftovers, quantityLabel, today } from "../lib.ts"
 import { takeLeftoverMut } from "../atoms/mutations.ts"
 import { Query } from "./Query.tsx"
@@ -18,10 +18,12 @@ export function PantryContainer() {
   )
 }
 
-function PantryView({ stock }: { stock: ReadonlyArray<StockItem> }) {
+function PantryView({ stock }: { stock: ReadonlyArray<StockHolding> }) {
   const ingredients = valueOr(useAtomValue(ingredientsAtom), [])
   const takeLeftover = useAtomSet(takeLeftoverMut)
 
+  const recipes = valueOr(useAtomValue(recipesAtom), [])
+  const recipeName = (id: string) => recipes.find((r) => (r.id as string) === id)?.name ?? id
   const nameOf = new Map(ingredients.map((i) => [i.id as string, i.name]))
   const categoryOf = new Map(ingredients.map((i) => [i.id as string, i.category]))
   const parOf = new Map(
@@ -29,7 +31,7 @@ function PantryView({ stock }: { stock: ReadonlyArray<StockItem> }) {
   )
 
   const items: ReadonlyArray<PantryItem> = stock
-    .filter((s) => s.cookedOn === undefined)
+    .filter((s): s is IngredientStock => s._tag === "IngredientStock")
     .map((s) => {
       const par = parOf.get(s.ingredientId as string)
       const amount = (q: typeof s.quantity) =>
@@ -76,10 +78,10 @@ function PantryView({ stock }: { stock: ReadonlyArray<StockItem> }) {
           {leftoverItems.map((l) => (
             <LeftoverCard
               key={l.id as string}
-              name={l.note ?? (l.ingredientId as string)}
-              portions={l.quantity._tag === "Pieces" ? l.quantity.count : 1}
+              name={recipeName(l.recipeId as string)}
+              portions={l.portions as number}
               ageDays={ageDays(l.cookedOn as string, today())}
-              location={l.location === "freezer" ? "freezer" : "fridge"}
+              location={l.location}
               onTakePortion={() => takeLeftover({ id: l.id })}
             />
           ))}

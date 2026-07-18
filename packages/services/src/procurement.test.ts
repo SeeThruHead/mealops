@@ -1,6 +1,6 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
-import type { Ingredient, Quantity, Recipe, StockItem, Vendor, WeekPlan } from "@mealops/domain/entities"
+import type { Ingredient, Quantity, Recipe, StockHolding, Vendor, WeekPlan } from "@mealops/domain/entities"
 import {
   makeDateISO,
   makeGrams,
@@ -59,8 +59,9 @@ const salmonRice: Recipe = {
   tags: []
 }
 
-const stock: ReadonlyArray<StockItem> = [
+const stock: ReadonlyArray<StockHolding> = [
   {
+    _tag: "IngredientStock",
     id: makeStockItemId("s-rice"),
     ingredientId: makeIngredientId("i-rice"),
     location: "pantry",
@@ -138,8 +139,8 @@ describe("Procurement", () => {
         }
       })
     )
-    expect(fridge.some((s) => s.ingredientId === "i-salmon")).toBe(true)
-    expect(pantry.some((s) => s.ingredientId === "i-rice")).toBe(true)
+    expect(fridge.some((s) => s._tag === "IngredientStock" && s.ingredientId === "i-salmon")).toBe(true)
+    expect(pantry.some((s) => s._tag === "IngredientStock" && s.ingredientId === "i-rice")).toBe(true)
   })
 
   it("flags orders whose ETA lands after the needed-by date", async () => {

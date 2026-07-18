@@ -1,5 +1,5 @@
 import { Context, Data, Effect, Layer } from "effect"
-import type { StockItem } from "@mealops/domain/entities"
+import type { StockHolding } from "@mealops/domain/entities"
 import type { StockItemId } from "@mealops/domain/primitives"
 
 /**
@@ -14,22 +14,22 @@ export class StockNotFound extends Data.TaggedError("StockNotFound")<{
 }> {}
 
 export interface StockRepoApi {
-  readonly all: () => Effect.Effect<ReadonlyArray<StockItem>>
-  readonly get: (id: StockItemId) => Effect.Effect<StockItem, StockNotFound>
-  readonly upsert: (item: StockItem) => Effect.Effect<StockItem>
+  readonly all: () => Effect.Effect<ReadonlyArray<StockHolding>>
+  readonly get: (id: StockItemId) => Effect.Effect<StockHolding, StockNotFound>
+  readonly upsert: (item: StockHolding) => Effect.Effect<StockHolding>
   readonly remove: (id: StockItemId) => Effect.Effect<void, StockNotFound>
-  readonly replaceAll: (items: ReadonlyArray<StockItem>) => Effect.Effect<void>
+  readonly replaceAll: (items: ReadonlyArray<StockHolding>) => Effect.Effect<void>
 }
 
 export class StockRepo extends Context.Service<StockRepo, StockRepoApi>()("mealops/StockRepo") {}
 
 /** In-memory StockRepo for tests and prototyping. */
 export const stockRepoInMemory = (
-  initial: ReadonlyArray<StockItem> = []
+  initial: ReadonlyArray<StockHolding> = []
 ): Layer.Layer<StockRepo> =>
   Layer.effect(StockRepo)(
     Effect.sync(() => {
-      const items = new Map<StockItemId, StockItem>(initial.map((i) => [i.id, i]))
+      const items = new Map<StockItemId, StockHolding>(initial.map((i) => [i.id, i]))
       return {
         all: () => Effect.sync(() => [...items.values()]),
         get: (id) =>

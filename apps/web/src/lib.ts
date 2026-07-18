@@ -1,4 +1,4 @@
-import type { Quantity, StockItem, VendorOrder, WeekPlan } from "@mealops/domain/entities"
+import type { Leftover, Quantity, StockHolding, VendorOrder, WeekPlan } from "@mealops/domain/entities"
 import { makeDateISO, type DateISO } from "@mealops/domain/primitives"
 
 /** Real clock, unless a test injected `__MEALOPS_TODAY__` (deterministic e2e). */
@@ -29,8 +29,8 @@ export const ordersDueToday = (plan: WeekPlan, date: DateISO): ReadonlyArray<Ven
 export const deliveriesToday = (plan: WeekPlan, date: DateISO): ReadonlyArray<VendorOrder> =>
   plan.orders.filter((o) => o.status === "placed" && o.eta === date)
 
-export const leftovers = (stock: ReadonlyArray<StockItem>): ReadonlyArray<StockItem> =>
-  stock.filter((s) => s.cookedOn !== undefined)
+export const leftovers = (stock: ReadonlyArray<StockHolding>): ReadonlyArray<Leftover> =>
+  stock.filter((s): s is Leftover => s._tag === "Leftover")
 
 /** BRIDGE until mea-45uc: map a VendorId onto the legacy UI vendor keys. */
 export const vendorKeyOf = (id: string): "voila" | "butcher" | "fishmonger" | "other" =>

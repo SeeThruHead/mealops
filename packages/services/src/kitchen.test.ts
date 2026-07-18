@@ -1,6 +1,6 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
-import type { Quantity, Recipe, StockItem, WeekPlan } from "@mealops/domain/entities"
+import type { IngredientStock, Leftover, Quantity, Recipe, StockHolding, WeekPlan } from "@mealops/domain/entities"
 import {
   makeCount,
   makeDateISO,
@@ -32,8 +32,9 @@ const braiseRecipe: Recipe = {
   tags: ["braise"]
 }
 
-const stock: ReadonlyArray<StockItem> = [
+const stock: ReadonlyArray<StockHolding> = [
   {
+    _tag: "IngredientStock",
     id: makeStockItemId("s-chuck"),
     ingredientId: makeIngredientId("i-chuck"),
     location: "fridge",
@@ -41,6 +42,7 @@ const stock: ReadonlyArray<StockItem> = [
     eatMeDown: false
   },
   {
+    _tag: "IngredientStock",
     id: makeStockItemId("s-stock"),
     ingredientId: makeIngredientId("i-stock"),
     location: "fridge",
@@ -100,10 +102,14 @@ describe("Kitchen", () => {
     )
     expect(report(result).shortfalls).toHaveLength(0)
     expect(report(result).plan.meals[0].cooked).toBe(true)
-    expect(report(result).leftovers?.quantity).toEqual({ _tag: "Pieces", count: makeCount(3) })
-    const chuck = result.fridge.find((s) => s.ingredientId === "i-chuck")
+    expect(report(result).leftovers?.portions).toBe(3)
+    expect(report(result).leftovers?.recipeId).toBe(braiseRecipe.id)
+    const raw = result.fridge.filter((h): h is IngredientStock => h._tag === "IngredientStock")
+    const chuck = raw.find((s) => s.ingredientId === "i-chuck")
     expect(chuck?.quantity).toEqual(grams(100)) // 1300 - 1200
-    expect(result.fridge.some((s) => s.note === "Leftover: Dutch-oven chuck braise")).toBe(true)
+    expect(
+      result.fridge.some((h) => h._tag === "Leftover" && h.recipeId === braiseRecipe.id)
+    ).toBe(true)
   })
 
   it("cooking twice is a domain error", async () => {
@@ -145,5 +151,5 @@ describe("Kitchen", () => {
 const report = (r: { report: unknown }) => r.report as {
   shortfalls: ReadonlyArray<unknown>
   plan: WeekPlan
-  leftovers: StockItem | null
+  leftovers: Leftover | null
 }

@@ -197,11 +197,14 @@ export function DashboardContainer() {
     })
 
   const eatMeDown = stock
-    .filter((s) => s.eatMeDown && s.cookedOn === undefined)
-    .map((s) => ({
-      name: ingredientName(s.ingredientId as string),
-      detail: quantityLabel(s.quantity)
-    }))
+    .filter((s) => s._tag === "IngredientStock" && s.eatMeDown)
+    .map((s) => {
+      const raw = s as Extract<typeof s, { _tag: "IngredientStock" }>
+      return {
+        name: ingredientName(raw.ingredientId as string),
+        detail: quantityLabel(raw.quantity)
+      }
+    })
 
   const weekBars =
     target > 0

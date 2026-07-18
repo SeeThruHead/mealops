@@ -3,7 +3,7 @@ import { Context, Data, Effect, Layer } from "effect"
 import type {
   OrderItem,
   Quantity,
-  StockItem,
+  IngredientStock,
   VendorOrder,
   WeekPlan
 } from "@mealops/domain/entities"
@@ -136,7 +136,12 @@ export const procurementLive: Layer.Layer<
           const shortfalls = new Map<string, { qty: Quantity; earliest: DateISO }>()
           for (const [ingredientId, need] of needs) {
             const onHand = stock
-              .filter((s) => s.ingredientId === ingredientId && s.quantity._tag === need.qty._tag)
+              .filter(
+                (s): s is IngredientStock =>
+                  s._tag === "IngredientStock" &&
+                  s.ingredientId === ingredientId &&
+                  s.quantity._tag === need.qty._tag
+              )
               .reduce((sum, s) => sum + amountOf(s.quantity), 0)
             const net = minus(need.qty, onHand)
             if (amountOf(net) > 0) shortfalls.set(ingredientId, { qty: net, earliest: need.earliest })
@@ -196,7 +201,8 @@ export const procurementLive: Layer.Layer<
             const meta = yield* ingredientRepo
               .get(item.ingredientId)
               .pipe(Effect.orElseSucceed(() => null))
-            const stockItem: StockItem = {
+            const stockItem: IngredientStock = {
+              _tag: "IngredientStock",
               id: makeStockItemId(`arrived-${orderId}-${item.ingredientId}`),
               ingredientId: item.ingredientId,
               location: meta?.defaultLocation ?? "pantry",

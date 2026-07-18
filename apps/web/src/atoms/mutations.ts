@@ -3,7 +3,7 @@ import type {
   Household,
   JournalNote,
   PlanningGuidance,
-  StockItem
+  StockHolding
 } from "@mealops/domain/entities"
 import type { DateISO, MealId, OrderId, PlanId, StockItemId, TaskId } from "@mealops/domain/primitives"
 import { appRuntime, withClient } from "./runtime.ts"
@@ -38,7 +38,7 @@ export const takeLeftoverMut = appRuntime.fn<{ id: StockItemId }>()(
   { reactivityKeys: ["pantry"] }
 )
 
-export const pantryArrivedMut = appRuntime.fn<{ item: StockItem }>()(
+export const pantryArrivedMut = appRuntime.fn<{ item: StockHolding }>()(
   (arg) => withClient((c) => c.pantryArrived(arg)),
   { reactivityKeys: ["pantry"] }
 )
