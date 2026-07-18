@@ -1,6 +1,6 @@
 ---
 id: mea-g9qd
-status: open
+status: in_progress
 deps: []
 links: []
 created: 2026-07-18T02:40:39Z
