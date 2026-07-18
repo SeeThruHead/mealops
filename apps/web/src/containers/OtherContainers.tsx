@@ -1,5 +1,5 @@
 import { Grid, Modal, Stack, Title } from "@mantine/core"
-import { useAtomRefresh, useAtomValue } from "@effect/atom-react"
+import { useAtomSet, useAtomValue } from "@effect/atom-react"
 import { useState } from "react"
 import type { Recipe } from "@mealops/domain/entities"
 import { makeNoteId } from "@mealops/domain/primitives"
@@ -26,7 +26,7 @@ import {
   valueOrNull
 } from "../atoms/queries.ts"
 import { quantityLabel, today } from "../lib.ts"
-import { rpc } from "../rpc.ts"
+import { guidanceUpdateMut, householdSaveMut, journalLogMut, orderArrivedMut, orderPlacedMut } from "../atoms/mutations.ts"
 
 // ---------- Calendar ----------
 export function CalendarContainer({ onSelectDay }: { onSelectDay: (date: string) => void }) {
@@ -143,7 +143,8 @@ export function RecipeViewer({ recipe }: { recipe: Recipe }) {
 export function OrdersContainer() {
   const plan = valueOrNull(useAtomValue(planAtom))
   const ingredients = valueOr(useAtomValue(ingredientsAtom), [])
-  const load = useAtomRefresh(planAtom)
+  const placeOrder = useAtomSet(orderPlacedMut)
+  const arriveOrder = useAtomSet(orderArrivedMut)
   const date = today()
   const ingredientName = (id: string) => ingredients.find((i) => (i.id as string) === id)?.name ?? id
 
@@ -167,8 +168,8 @@ export function OrdersContainer() {
             quantity: quantityLabel(i.quantity),
             received: i.received
           })),
-          onMarkPlaced: () => rpc((c) => c.orderPlaced({ planId: plan.id, orderId: o.id })).then(load),
-          onMarkArrived: () => rpc((c) => c.orderArrived({ planId: plan.id, orderId: o.id })).then(load)
+          onMarkPlaced: () => placeOrder({ planId: plan.id, orderId: o.id }),
+          onMarkArrived: () => arriveOrder({ planId: plan.id, orderId: o.id })
         }))}
       />
     </Stack>
@@ -178,24 +179,22 @@ export function OrdersContainer() {
 // ---------- Journal ----------
 export function JournalContainer() {
   const notes = valueOr(useAtomValue(journalAtom), [])
-  const load = useAtomRefresh(journalAtom)
+  const logNote = useAtomSet(journalLogMut)
 
   return (
     <Stack maw={720}>
       <Title order={2}>Journal</Title>
       <NoteComposer
         onSubmit={(text) =>
-          rpc((c) =>
-            c.journalLog({
-              note: {
-                id: makeNoteId(crypto.randomUUID()),
-                at: new Date().toISOString().slice(0, 16).replace("T", " "),
-                author: "user",
-                text,
-                tags: []
-              }
-            })
-          ).then(load)
+          logNote({
+            note: {
+              id: makeNoteId(crypto.randomUUID()),
+              at: new Date().toISOString().slice(0, 16).replace("T", " "),
+              author: "user",
+              text,
+              tags: []
+            }
+          })
         }
       />
       <JournalTimeline
@@ -215,8 +214,8 @@ export function JournalContainer() {
 export function SettingsContainer() {
   const guidance = valueOrNull(useAtomValue(guidanceAtom))
   const household = valueOrNull(useAtomValue(householdAtom))
-  const refreshGuidance = useAtomRefresh(guidanceAtom)
-  const refreshHousehold = useAtomRefresh(householdAtom)
+  const updateGuidance = useAtomSet(guidanceUpdateMut)
+  const saveHousehold = useAtomSet(householdSaveMut)
 
   return (
     <Stack maw={720}>
@@ -229,15 +228,13 @@ export function SettingsContainer() {
             guidance: guidance.guidance
           }}
           onSave={(v) =>
-            rpc((c) =>
-              c.guidanceUpdate({
-                value: {
-                  calorieTarget: v.calorieTarget as never,
-                  proteinTarget: v.proteinTargetG as never,
-                  guidance: v.guidance
-                }
-              })
-            ).then(refreshGuidance)
+            updateGuidance({
+              value: {
+                calorieTarget: v.calorieTarget as never,
+                proteinTarget: v.proteinTargetG as never,
+                guidance: v.guidance
+              }
+            })
           }
         />
       )}
@@ -248,11 +245,9 @@ export function SettingsContainer() {
             vendorLeadDays: household.vendorLeadDays as never
           }}
           onSave={(v) =>
-            rpc((c) =>
-              c.householdSave({
-                household: { ...household, vendorLeadDays: v.vendorLeadDays as never }
-              })
-            ).then(refreshHousehold)
+            saveHousehold({
+              household: { ...household, vendorLeadDays: v.vendorLeadDays as never }
+            })
           }
         />
       )}

@@ -1,4 +1,5 @@
 import { Effect } from "effect"
+import * as Atom from "effect/unstable/reactivity/Atom"
 import * as AsyncResult from "effect/unstable/reactivity/AsyncResult"
 import type { WeekPlan } from "@mealops/domain/entities"
 import { today } from "../lib.ts"
@@ -10,17 +11,17 @@ import { appRuntime, withClient } from "./runtime.ts"
  * via reactivity keys (mutations ticket).
  */
 
-export const guidanceAtom = appRuntime.atom(withClient((c) => c.guidanceRead()))
+export const guidanceAtom = appRuntime.atom(withClient((c) => c.guidanceRead())).pipe(Atom.withReactivity(["guidance"]))
 
-export const householdAtom = appRuntime.atom(withClient((c) => c.householdRead()))
+export const householdAtom = appRuntime.atom(withClient((c) => c.householdRead())).pipe(Atom.withReactivity(["household"]))
 
 export const recipesAtom = appRuntime.atom(withClient((c) => c.recipesAll()))
 
 export const ingredientsAtom = appRuntime.atom(withClient((c) => c.ingredientsAll()))
 
-export const pantryAtom = appRuntime.atom(withClient((c) => c.pantryAll()))
+export const pantryAtom = appRuntime.atom(withClient((c) => c.pantryAll())).pipe(Atom.withReactivity(["pantry"]))
 
-export const journalAtom = appRuntime.atom(withClient((c) => c.journalTimeline()))
+export const journalAtom = appRuntime.atom(withClient((c) => c.journalTimeline())).pipe(Atom.withReactivity(["journal"]))
 
 /** Plan for today's week, else the nearest upcoming plan (the agent plans ahead). */
 export const planAtom = appRuntime.atom(
@@ -39,7 +40,7 @@ export const planAtom = appRuntime.atom(
       )
     )
   )
-)
+).pipe(Atom.withReactivity(["plan"]))
 
 export const meAtom = appRuntime.atom(
   Effect.promise(() => fetch("/api/me").then((r) => r.json() as Promise<{ name: string }>))

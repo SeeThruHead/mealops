@@ -1,10 +1,10 @@
-import { useAtomRefresh, useAtomValue } from "@effect/atom-react"
+import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react"
 import * as AsyncResult from "effect/unstable/reactivity/AsyncResult"
 import type { DateISO } from "@mealops/domain/primitives"
 import { ErrorState, TodayView, type KitchenTask } from "@mealops/ui"
 import { ingredientsAtom, planAtom, recipesAtom, valueOr } from "../atoms/queries.ts"
 import { deliveriesToday, ordersDueToday, quantityLabel, today } from "../lib.ts"
-import { rpc } from "../rpc.ts"
+import { completeTaskMut, cookMealMut, orderArrivedMut, orderPlacedMut } from "../atoms/mutations.ts"
 
 export function TodayContainer({
   onOpenRecipe,
@@ -18,6 +18,10 @@ export function TodayContainer({
   const recipes = valueOr(useAtomValue(recipesAtom), [])
   const ingredients = valueOr(useAtomValue(ingredientsAtom), [])
   const refreshPlan = useAtomRefresh(planAtom)
+  const cook = useAtomSet(cookMealMut)
+  const completeTask = useAtomSet(completeTaskMut)
+  const placeOrder = useAtomSet(orderPlacedMut)
+  const arriveOrder = useAtomSet(orderArrivedMut)
   const date = dateProp ?? today()
 
   if (AsyncResult.isFailure(planResult)) {
@@ -87,25 +91,21 @@ export function TodayContainer({
       orders={orderCards}
       nudges={[]}
       onMealCooked={(mealId) => {
-        if (!plan) return
-        rpc((c) => c.kitchenCook({ planId: plan.id, mealId: mealId as never, date })).then(refreshPlan)
+        if (plan) cook({ planId: plan.id, mealId: mealId as never, date })
       }}
       onOpenRecipe={(mealId) => {
         const meal = plan?.meals.find((m) => (m.id as string) === mealId)
         if (meal) onOpenRecipe(meal.recipeId as string)
       }}
       onTaskToggle={(taskId) => {
-        if (!plan) return
-        rpc((c) => c.kitchenCompleteTask({ planId: plan.id, taskId: taskId as never })).then(refreshPlan)
+        if (plan) completeTask({ planId: plan.id, taskId: taskId as never })
       }}
       onThawToggle={() => {}}
       onOrderPlaced={(orderId) => {
-        if (!plan) return
-        rpc((c) => c.orderPlaced({ planId: plan.id, orderId: orderId as never })).then(refreshPlan)
+        if (plan) placeOrder({ planId: plan.id, orderId: orderId as never })
       }}
       onOrderArrived={(orderId) => {
-        if (!plan) return
-        rpc((c) => c.orderArrived({ planId: plan.id, orderId: orderId as never })).then(refreshPlan)
+        if (plan) arriveOrder({ planId: plan.id, orderId: orderId as never })
       }}
     />
   )

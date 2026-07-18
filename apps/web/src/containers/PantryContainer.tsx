@@ -1,5 +1,5 @@
 import { Divider, Stack, Title } from "@mantine/core"
-import { useAtomRefresh, useAtomValue } from "@effect/atom-react"
+import { useAtomSet, useAtomValue } from "@effect/atom-react"
 import { useState } from "react"
 import {
   LeftoverCard,
@@ -10,12 +10,12 @@ import {
 } from "@mealops/ui"
 import { ingredientsAtom, pantryAtom, valueOr } from "../atoms/queries.ts"
 import { ageDays, leftovers, quantityLabel, today } from "../lib.ts"
-import { rpc } from "../rpc.ts"
+import { takeLeftoverMut } from "../atoms/mutations.ts"
 
 export function PantryContainer() {
   const stock = valueOr(useAtomValue(pantryAtom), [])
   const ingredients = valueOr(useAtomValue(ingredientsAtom), [])
-  const load = useAtomRefresh(pantryAtom)
+  const takeLeftover = useAtomSet(takeLeftoverMut)
   const [location, setLocation] = useState<StockLocation>("fridge")
 
   const nameOf = new Map(ingredients.map((i) => [i.id as string, i.name]))
@@ -58,7 +58,7 @@ export function PantryContainer() {
               portions={l.quantity._tag === "Pieces" ? l.quantity.count : 1}
               ageDays={ageDays(l.cookedOn as string, today())}
               location={l.location === "freezer" ? "freezer" : "fridge"}
-              onTakePortion={() => rpc((c) => c.pantryTakeLeftover({ id: l.id })).then(load)}
+              onTakePortion={() => takeLeftover({ id: l.id })}
             />
           ))}
         </>
