@@ -27,17 +27,17 @@ import {
   WeekPlan
 } from "@mealops/domain/entities"
 import {
-  makeDateISO,
+  DateISO,
+  Kcal,
+  MealId,
+  OrderId,
+  PlanId,
+  ProteinGrams,
+  StockItemId,
+  TaskId,
+  VendorId,
   makeDateTimeMinute,
-  makeKcal,
-  makeMealId,
-  makeNoteId,
-  makeOrderId,
-  makePlanId,
-  makeProteinGrams,
-  makeStockItemId,
-  makeTaskId,
-  makeVendorId
+  makeNoteId
 } from "@mealops/domain/primitives"
 
 type MealOpsClient = RpcClient.FromGroup<typeof MealOpsRpcs, RpcClientError.RpcClientError>
@@ -68,6 +68,11 @@ const withRpc = <A, E>(f: (client: MealOpsClient) => Effect.Effect<A, E>) =>
   })
 
 const show = (value: unknown) => Console.log(JSON.stringify(value, null, 2))
+
+// Branded args/flags validate at parse time (CliError.InvalidValue with the
+// schema's message) instead of throwing make* constructors mid-handler.
+const dateArg = (name: string) => Argument.string(name).pipe(Argument.withSchema(DateISO))
+const planArg = () => Argument.string("planId").pipe(Argument.withSchema(PlanId))
 
 // ---------- JSON payload plumbing ----------
 const jsonFlag = Flag.string("json").pipe(
@@ -122,8 +127,8 @@ const guidanceShow = listCommand("show", "Read targets + free-text guidance", (c
 const guidanceSet = Command.make(
   "set",
   {
-    calories: Flag.integer("calories").pipe(Flag.withDescription("Daily kcal target"), Flag.optional),
-    protein: Flag.integer("protein").pipe(Flag.withDescription("Daily protein grams target"), Flag.optional),
+    calories: Flag.integer("calories").pipe(Flag.withSchema(Kcal), Flag.withDescription("Daily kcal target"), Flag.optional),
+    protein: Flag.integer("protein").pipe(Flag.withSchema(ProteinGrams), Flag.withDescription("Daily protein grams target"), Flag.optional),
     text: Flag.string("text").pipe(Flag.withDescription("Replace the free-text guidance"), Flag.optional)
   },
   ({ calories, protein, text }) =>
@@ -132,8 +137,8 @@ const guidanceSet = Command.make(
         const current = yield* c.guidanceRead()
         return yield* c.guidanceUpdate({
           value: {
-            calorieTarget: Option.match(calories, { onNone: () => current.calorieTarget, onSome: makeKcal }),
-            proteinTarget: Option.match(protein, { onNone: () => current.proteinTarget, onSome: makeProteinGrams }),
+            calorieTarget: Option.getOrElse(calories, () => current.calorieTarget),
+            proteinTarget: Option.getOrElse(protein, () => current.proteinTarget),
             guidance: Option.getOrElse(text, () => current.guidance)
           }
         })
@@ -169,8 +174,8 @@ const vendor = Command.make("vendor").pipe(
   Command.withSubcommands([
     listCommand("list", "All vendors", (c) => c.vendorsAll()),
     saveCommand("save", "Create/update a vendor (Vendor JSON)", Vendor, (c, v) => c.vendorSave({ vendor: v })),
-    Command.make("remove", { id: Argument.string("id") }, ({ id }) =>
-      withRpc((c) => c.vendorRemove({ id: makeVendorId(id) })).pipe(
+    Command.make("remove", { id: Argument.string("id").pipe(Argument.withSchema(VendorId)) }, ({ id }) =>
+      withRpc((c) => c.vendorRemove({ id })).pipe(
         Effect.flatMap(() => Console.log(`vendor ${id} removed`))
       )
     ).pipe(Command.withDescription("Remove a vendor"))
@@ -182,25 +187,25 @@ const pantry = Command.make("pantry").pipe(
   Command.withDescription("What's physically in the kitchen"),
   Command.withSubcommands([
     listCommand("list", "Every stock holding (raw + leftovers)", (c) => c.pantryAll()),
-    Command.make("forecast", { date: Argument.string("date") }, ({ date }) =>
-      withRpc((c) => c.pantryForecast({ date: makeDateISO(date) })).pipe(Effect.flatMap(show))
+    Command.make("forecast", { date: dateArg("date") }, ({ date }) =>
+      withRpc((c) => c.pantryForecast({ date })).pipe(Effect.flatMap(show))
     ).pipe(Command.withDescription("Depletion forecast as of a date (YYYY-MM-DD)")),
     saveCommand("arrived", "Record stock arriving (StockHolding JSON)", StockHolding, (c, item) =>
       c.pantryArrived({ item })
     ),
     Command.make(
       "transform",
-      { source: Flag.string("source").pipe(Flag.withDescription("Stock item id to consume")), json: jsonFlag, file: fileFlag },
+      { source: Flag.string("source").pipe(Flag.withSchema(StockItemId), Flag.withDescription("Stock item id to consume")), json: jsonFlag, file: fileFlag },
       ({ source, json, file }) =>
         decodePayload(Schema.Array(StockHolding), json, file).pipe(
           Effect.flatMap((products) =>
-            withRpc((c) => c.pantryTransform({ sourceId: makeStockItemId(source), products }))
+            withRpc((c) => c.pantryTransform({ sourceId: source, products }))
           ),
           Effect.flatMap(show)
         )
     ).pipe(Command.withDescription("Turn one stock item into others (butchering, portioning)")),
-    Command.make("take-leftover", { id: Argument.string("id") }, ({ id }) =>
-      withRpc((c) => c.pantryTakeLeftover({ id: makeStockItemId(id) })).pipe(Effect.flatMap(show))
+    Command.make("take-leftover", { id: Argument.string("id").pipe(Argument.withSchema(StockItemId)) }, ({ id }) =>
+      withRpc((c) => c.pantryTakeLeftover({ id })).pipe(Effect.flatMap(show))
     ).pipe(Command.withDescription("Consume one leftover portion"))
   ])
 )
@@ -210,18 +215,18 @@ const plan = Command.make("plan").pipe(
   Command.withDescription("Week plans: meals, prep tasks, orders"),
   Command.withSubcommands([
     listCommand("list", "All plans", (c) => c.planAll()),
-    Command.make("show", { date: Argument.string("date") }, ({ date }) =>
-      withRpc((c) => c.planFor({ date: makeDateISO(date) })).pipe(Effect.flatMap(show))
+    Command.make("show", { date: dateArg("date") }, ({ date }) =>
+      withRpc((c) => c.planFor({ date })).pipe(Effect.flatMap(show))
     ).pipe(Command.withDescription("The plan covering a date (YYYY-MM-DD)")),
     saveCommand("draft", "Draft a week (WeekPlan JSON)", WeekPlan, (c, p) => c.planDraft({ plan: p })),
-    Command.make("activate", { id: Argument.string("planId") }, ({ id }) =>
-      withRpc((c) => c.planActivate({ planId: makePlanId(id) })).pipe(Effect.flatMap(show))
+    Command.make("activate", { id: planArg() }, ({ id }) =>
+      withRpc((c) => c.planActivate({ planId: id })).pipe(Effect.flatMap(show))
     ).pipe(Command.withDescription("Activate a drafted plan")),
     Command.make(
       "propose-orders",
-      { id: Argument.string("planId"), today: Flag.string("today").pipe(Flag.withDescription("YYYY-MM-DD")) },
+      { id: planArg(), today: Flag.string("today").pipe(Flag.withSchema(DateISO), Flag.withDescription("YYYY-MM-DD")) },
       ({ id, today }) =>
-        withRpc((c) => c.ordersPropose({ planId: makePlanId(id), today: makeDateISO(today) })).pipe(
+        withRpc((c) => c.ordersPropose({ planId: id, today })).pipe(
           Effect.flatMap(show)
         )
     ).pipe(Command.withDescription("Derive vendor orders: plan needs net of pantry"))
@@ -231,18 +236,18 @@ const plan = Command.make("plan").pipe(
 // ---------- kitchen ----------
 const cook = Command.make(
   "cook",
-  { plan: Argument.string("planId"), meal: Argument.string("mealId"), date: Argument.string("date") },
+  { plan: planArg(), meal: Argument.string("mealId").pipe(Argument.withSchema(MealId)), date: dateArg("date") },
   ({ plan: planId, meal, date }) =>
     withRpc((c) =>
-      c.kitchenCook({ planId: makePlanId(planId), mealId: makeMealId(meal), date: makeDateISO(date) })
+      c.kitchenCook({ planId, mealId: meal, date })
     ).pipe(Effect.flatMap(show))
 ).pipe(Command.withDescription("Mark a meal cooked (pantry math + leftovers happen server-side)"))
 
 const taskDone = Command.make(
   "task-done",
-  { plan: Argument.string("planId"), task: Argument.string("taskId") },
+  { plan: planArg(), task: Argument.string("taskId").pipe(Argument.withSchema(TaskId)) },
   ({ plan: planId, task }) =>
-    withRpc((c) => c.kitchenCompleteTask({ planId: makePlanId(planId), taskId: makeTaskId(task) })).pipe(
+    withRpc((c) => c.kitchenCompleteTask({ planId, taskId: task })).pipe(
       Effect.flatMap(show)
     )
 ).pipe(Command.withDescription("Complete a prep task"))
@@ -254,25 +259,25 @@ const order = Command.make("order").pipe(
     Command.make(
       "placed",
       {
-        plan: Argument.string("planId"),
-        order: Argument.string("orderId"),
-        eta: Flag.string("eta").pipe(Flag.withDescription("Expected arrival YYYY-MM-DD"), Flag.optional)
+        plan: planArg(),
+        order: Argument.string("orderId").pipe(Argument.withSchema(OrderId)),
+        eta: Flag.string("eta").pipe(Flag.withSchema(DateISO), Flag.withDescription("Expected arrival YYYY-MM-DD"), Flag.optional)
       },
       ({ plan: planId, order: orderId, eta }) =>
         withRpc((c) =>
           c.orderPlaced({
-            planId: makePlanId(planId),
-            orderId: makeOrderId(orderId),
-            ...Option.match(eta, { onNone: () => ({}), onSome: (d) => ({ eta: makeDateISO(d) }) })
+            planId,
+            orderId,
+            ...Option.match(eta, { onNone: () => ({}), onSome: (d) => ({ eta: d }) })
           })
         ).pipe(Effect.flatMap(show))
     ).pipe(Command.withDescription("Mark a proposed order as placed")),
     Command.make(
       "arrived",
-      { plan: Argument.string("planId"), order: Argument.string("orderId"), date: Argument.string("date") },
+      { plan: planArg(), order: Argument.string("orderId").pipe(Argument.withSchema(OrderId)), date: dateArg("date") },
       ({ plan: planId, order: orderId, date }) =>
         withRpc((c) =>
-          c.orderArrived({ planId: makePlanId(planId), orderId: makeOrderId(orderId), date: makeDateISO(date) })
+          c.orderArrived({ planId, orderId, date })
         ).pipe(Effect.flatMap(show))
     ).pipe(Command.withDescription("Record an order arriving (stocks the pantry)"))
   ])
