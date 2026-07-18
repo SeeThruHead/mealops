@@ -1,23 +1,26 @@
 import { useCallback, useEffect, useState } from "react"
-import type { Recipe, WeekPlan } from "@mealops/domain/entities"
+import type { Ingredient, Recipe, WeekPlan } from "@mealops/domain/entities"
 import { ErrorState, TodayView, type KitchenTask } from "@mealops/ui"
-import { deliveriesToday, ordersDueToday, today } from "../lib.ts"
+import { deliveriesToday, ordersDueToday, quantityLabel, today } from "../lib.ts"
 import { rpc } from "../rpc.ts"
 
 export function TodayContainer({ onOpenRecipe }: { onOpenRecipe: (recipeId: string) => void }) {
   const [plan, setPlan] = useState<WeekPlan | null>(null)
   const [recipes, setRecipes] = useState<ReadonlyArray<Recipe>>([])
+  const [ingredients, setIngredients] = useState<ReadonlyArray<Ingredient>>([])
   const [failed, setFailed] = useState(false)
   const date = today()
 
   const load = useCallback(() => {
     Promise.all([
       rpc((c) => c.planFor({ date })).catch(() => null),
-      rpc((c) => c.recipesAll())
+      rpc((c) => c.recipesAll()),
+      rpc((c) => c.ingredientsAll())
     ])
-      .then(([p, r]) => {
+      .then(([p, r, ings]) => {
         setPlan(p)
         setRecipes(r)
+        setIngredients(ings)
         setFailed(false)
       })
       .catch(() => setFailed(true))
@@ -69,8 +72,8 @@ export function TodayContainer({ onOpenRecipe }: { onOpenRecipe: (recipeId: stri
         dueToday: o.status === "proposed",
         items: o.items.map((i, idx) => ({
           id: `${o.id}-${idx}`,
-          name: i.ingredientId as string,
-          quantity: "",
+          name: ingredients.find((n) => n.id === i.ingredientId)?.name ?? (i.ingredientId as string),
+          quantity: quantityLabel(i.quantity),
           received: i.received
         }))
       }))

@@ -2,6 +2,7 @@ import { Grid, Modal, Stack, Title } from "@mantine/core"
 import { useCallback, useEffect, useState } from "react"
 import type {
   Household,
+  Ingredient,
   JournalNote,
   PlanningGuidance,
   Recipe,
@@ -150,6 +151,7 @@ export function RecipeViewer({ recipe }: { recipe: Recipe }) {
 // ---------- Orders ----------
 export function OrdersContainer() {
   const [plan, setPlan] = useState<WeekPlan | null>(null)
+  const [ingredients, setIngredients] = useState<ReadonlyArray<Ingredient>>([])
   const date = today()
   const load = useCallback(() => {
     relevantPlan(
@@ -157,8 +159,10 @@ export function OrdersContainer() {
       () => rpc((c) => c.planAll()),
       date
     ).then(setPlan)
+    rpc((c) => c.ingredientsAll()).then(setIngredients)
   }, [date])
   useEffect(load, [load])
+  const ingredientName = (id: string) => ingredients.find((i) => (i.id as string) === id)?.name ?? id
 
   if (!plan) return <EmptyState icon="🛒" title="No active plan" />
 
@@ -176,7 +180,7 @@ export function OrdersContainer() {
           notes: o.notes,
           items: o.items.map((i, idx) => ({
             id: `${o.id}-${idx}`,
-            name: i.ingredientId as string,
+            name: ingredientName(i.ingredientId as string),
             quantity: quantityLabel(i.quantity),
             received: i.received
           })),
