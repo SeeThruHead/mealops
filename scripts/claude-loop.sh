@@ -18,7 +18,7 @@ LOG="${LOG:-/tmp/claude-loop.log}"
 log() { printf '[%s] %s
 ' "$(date +%H:%M:%S)" "$*" | tee -a "$LOG"; }
 
-PROMPT='In ~/code/mealops: run `tk ready`, pick ONE ticket, highest priority first (mea-45uc vendor UI, then mea-flh9 event-shaped states, then mea-7ev7, then anything else open). If a ticket is already in_progress, continue it instead of starting another. `tk start` it, implement fully per CLAUDE.md, docs/DOMAIN-AUDIT.md and ticket notes — make illegal states unrepresentable; pure Mantine components with Storybook stories + play tests; branded types + tagged unions in domain; containers thin; verify visual claims with Playwright screenshots. Verify with typecheck + tests (unit, storybook, contract, and e2e), commit clearly, `tk close`. ONE ticket per message — when it is closed, stop and wait for the next message. If `tk ready` is empty or only stakeholder-gated tickets remain, reply "LOOP DONE" and summarize.'
+PROMPT='You are in ~/code/mealops with a FRESH context — your memory was cleared after the last iteration. Everything you need lives in the repo: read CLAUDE.md first, then docs/DOMAIN-AUDIT.md, then run `tk ready` and `tk show` the chosen ticket (its notes carry anything previous iterations left you). Pick ONE ticket, highest priority first (mea-45uc vendor UI, then mea-flh9 event-shaped states, then mea-7ev7, then anything else open); if a ticket is already in_progress, continue it. `tk start` it, implement fully per CLAUDE.md and the ticket — make illegal states unrepresentable; pure Mantine components with Storybook stories + play tests; branded types + tagged unions in domain; containers thin; verify visual claims with Playwright screenshots. Verify with typecheck + tests (unit, storybook, contract, e2e), commit clearly. BEFORE `tk close`: `tk add-note` anything a future iteration or ticket needs to know (decisions, gotchas, bridge code to remove, follow-ups — file new tk tickets for real follow-ups). Context does NOT survive to the next iteration: if it is not in a ticket note, a doc, or the code, it is lost. ONE ticket per message — when it is closed, stop and wait. If `tk ready` is empty or only stakeholder-gated tickets remain, reply "LOOP DONE" and summarize.'
 
 busy() {
   # footer lines only — the transcript above may quote the marker text
@@ -51,6 +51,11 @@ while true; do
   tmux send-keys -t "$TARGET" Enter
   sleep "$SETTLE"
   wait_idle
-  log "iteration finished — ${GAP}s gap"
+  log "iteration finished — clearing context"
+  tmux send-keys -t "$TARGET" -l "/clear"
+  sleep 1
+  tmux send-keys -t "$TARGET" Enter
+  sleep 3
+  log "${GAP}s gap"
   sleep "$GAP"
 done
