@@ -1,6 +1,6 @@
 ---
 id: mea-8kda
-status: in_progress
+status: closed
 deps: []
 links: []
 created: 2026-07-18T05:32:00Z
@@ -16,3 +16,9 @@ Stakeholder: 'dark mode still doesn't work at all.' Diagnose properly with Playw
 
 Playwright proof: app dashboard + pantry + recipes render dark surfaces in dark scheme; storybook stories flip visually; no hardcoded light-only surface hexes outside palettes.ts
 
+
+## Notes
+
+**2026-07-18T05:46:08Z**
+
+Playwright-proven: app body flips rgb(250,246,240) -> warm near-black; pantry/today screenshots dark-correct; storybook stories flip (Round 3 dark screenshot). Hearth has hand-tuned dark surfaces; other palettes generate theirs from ink. Legacy Round 1/2 mocks (hardcoded light) deleted — Round 3 is the live mock and themes fully.

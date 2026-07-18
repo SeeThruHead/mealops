@@ -15,7 +15,6 @@ import { useDisclosure } from "@mantine/hooks"
 import { useMantineColorScheme } from "@mantine/core"
 import {
   IconBook2,
-  IconCalendarWeek,
   IconChefHat,
   IconLayoutDashboard,
   IconMoon,
@@ -36,8 +35,7 @@ export interface NavItem {
 const iconProps = { size: 18, stroke: 1.7 } as const
 
 export const DEFAULT_NAV: ReadonlyArray<NavItem> = [
-  { key: "today", label: "Today", icon: <IconLayoutDashboard {...iconProps} /> },
-  { key: "calendar", label: "Calendar", icon: <IconCalendarWeek {...iconProps} /> },
+  { key: "dashboard", label: "Dashboard", icon: <IconLayoutDashboard {...iconProps} /> },
   { key: "pantry", label: "Pantry", icon: <IconToolsKitchen2 {...iconProps} /> },
   { key: "recipes", label: "Recipes", icon: <IconBook2 {...iconProps} /> },
   { key: "orders", label: "Orders", icon: <IconShoppingCart {...iconProps} /> },

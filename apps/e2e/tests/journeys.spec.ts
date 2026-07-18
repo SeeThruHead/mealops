@@ -31,7 +31,7 @@ test("app shell loads with nav and identity", async ({ page }) => {
 
 test("recipes from the seeded week are browsable with full detail", async ({ page }) => {
   await page.goto("/")
-  await page.getByRole("button", { name: "Recipes" }).click()
+  await page.getByRole("navigation").getByRole("button", { name: "Recipes" }).click()
   await expect(page.getByRole("heading", { name: "Recipes" })).toBeVisible()
   await page.getByRole("button", { name: "Open recipe: Pad krapow (freezer chicken)" }).click()
   await expect(page.getByText("Wok screaming hot: chicken, sauce, basil off-heat.")).toBeVisible()
@@ -40,7 +40,7 @@ test("recipes from the seeded week are browsable with full detail", async ({ pag
 
 test("pantry shows the freezer burn-down state", async ({ page }) => {
   await page.goto("/")
-  await page.getByRole("button", { name: "Pantry" }).click()
+  await page.getByRole("navigation").getByRole("button", { name: "Pantry" }).click()
   await page.getByRole("tab", { name: /Freezer/ }).click()
   await expect(page.getByText("Chicken breasts")).toBeVisible()
   await expect(page.getByText("eat me down").first()).toBeVisible()
@@ -48,7 +48,7 @@ test("pantry shows the freezer burn-down state", async ({ page }) => {
 
 test("orders page shows the derived vendor orders", async ({ page }) => {
   await page.goto("/")
-  await page.getByRole("button", { name: "Orders" }).click()
+  await page.getByRole("navigation").getByRole("button", { name: "Orders" }).click()
   await expect(page.getByRole("heading", { name: /Orders — week of 2026-07-19/ })).toBeVisible()
   await expect(page.getByRole("heading", { name: /Voilà/ })).toBeVisible()
   await expect(page.getByRole("heading", { name: /Fishmonger/ })).toBeVisible()
@@ -56,33 +56,53 @@ test("orders page shows the derived vendor orders", async ({ page }) => {
 
 test("guidance edits persist across reload", async ({ page }) => {
   await page.goto("/")
-  await page.getByRole("button", { name: "Settings" }).click()
+  await page.getByRole("navigation").getByRole("button", { name: "Settings" }).click()
   const kcal = page.getByLabel("Calorie target (kcal/day)")
   await expect(kcal).toHaveValue("1800")
   await kcal.fill("1900")
   await page.getByRole("button", { name: "Save guidance" }).click()
   await page.reload()
-  await page.getByRole("button", { name: "Settings" }).click()
+  await page.getByRole("navigation").getByRole("button", { name: "Settings" }).click()
   await expect(page.getByLabel("Calorie target (kcal/day)")).toHaveValue("1900")
 })
 
 test("journal notes write through and appear in the timeline", async ({ page }) => {
   await page.goto("/")
-  await page.getByRole("button", { name: "Journal" }).click()
+  await page.getByRole("navigation").getByRole("button", { name: "Journal" }).click()
   await expect(page.getByText(/Seeded week 1/)).toBeVisible()
   await page.getByRole("textbox", { name: "New note" }).fill("e2e: bought a brisket off-plan")
   await page.getByRole("button", { name: "Add note" }).click()
   await expect(page.getByText("e2e: bought a brisket off-plan")).toBeVisible()
 })
 
-test("calendar day click opens that day's board", async ({ page }) => {
+test("dashboard lands as the main view; calendar drives the action pane", async ({ page }) => {
+  await page.addInitScript(() => {
+    ;(globalThis as { __MEALOPS_TODAY__?: string }).__MEALOPS_TODAY__ = "2026-07-20"
+  })
   await page.goto("/")
-  await page.getByRole("button", { name: "Calendar" }).click()
-  await page.getByRole("button", { name: "Open day 2026-07-22" }).click()
-  await expect(page.getByRole("heading", { name: "Wednesday, July 22" })).toBeVisible()
-  await expect(page.getByText("Pad krapow (freezer chicken)")).toBeVisible()
-  await page.getByRole("button", { name: "← Back to calendar" }).click()
-  await expect(page.getByText(/Week of Jul/)).toBeVisible()
+  // three-pane landing: ops rail, action pane, temporal pane, day strip
+  await expect(page.getByText("PANTRY", { exact: true })).toBeVisible()
+  await expect(page.getByText("Monday, July 20")).toBeVisible()
+  await expect(page.getByText("July 2026")).toBeVisible()
+  await expect(page.getByText(/Mon 20 · today/i)).toBeVisible()
+  // month calendar click swaps the action pane day
+  await page.getByRole("button", { name: "View 2026-07-22" }).click()
+  await expect(page.getByText("Wednesday, July 22")).toBeVisible()
+  // inline recipe expansion in the action pane
+  await page.getByRole("button", { name: "Toggle recipe: Pad krapow (freezer chicken)" }).click()
+  await expect(page.getByText("Smash garlic + chilies.")).toBeVisible()
+})
+
+test("cooking mode fullscreens the action pane with recipes open", async ({ page }) => {
+  await page.addInitScript(() => {
+    ;(globalThis as { __MEALOPS_TODAY__?: string }).__MEALOPS_TODAY__ = "2026-07-22"
+  })
+  await page.goto("/")
+  await page.getByRole("button", { name: "Cooking mode" }).click()
+  await expect(page.getByText("PANTRY", { exact: true })).not.toBeVisible()
+  await expect(page.getByText(/wok/i).first()).toBeVisible()
+  await page.getByRole("button", { name: "Exit cooking mode" }).click()
+  await expect(page.getByText("PANTRY", { exact: true })).toBeVisible()
 })
 
 test("cooking Monday's braise consumes stock and banks leftover portions", async ({ page }) => {
@@ -90,10 +110,10 @@ test("cooking Monday's braise consumes stock and banks leftover portions", async
     ;(globalThis as { __MEALOPS_TODAY__?: string }).__MEALOPS_TODAY__ = "2026-07-20"
   })
   await page.goto("/")
-  await expect(page.getByRole("heading", { name: "Monday, July 20" })).toBeVisible()
-  await page.getByRole("button", { name: "Mark cooked: Dutch-oven chuck braise" }).click()
-  await expect(page.getByText("Cooked ✓")).toBeVisible()
-  await page.getByRole("button", { name: "Pantry" }).click()
+  await expect(page.getByText("Monday, July 20")).toBeVisible()
+  await page.getByRole("checkbox", { name: "Cook: Dutch-oven chuck braise" }).click()
+  await expect(page.getByRole("checkbox", { name: "Cook: Dutch-oven chuck braise" })).toBeChecked()
+  await page.getByRole("navigation").getByRole("button", { name: "Pantry" }).click()
   await expect(page.getByText("Leftover: Dutch-oven chuck braise")).toBeVisible()
 })
 
@@ -103,30 +123,27 @@ test("completing the butcher task unblocks the stock task in the prep chain", as
   })
   await page.goto("/")
   // Monday's stock task is blocked until Sunday's butchering is done
-  await page.getByRole("button", { name: "Calendar" }).click()
-  await page.getByRole("button", { name: "Open day 2026-07-20" }).click()
+  await page.getByRole("button", { name: "View 2026-07-20" }).click()
   await expect(page.getByText("blocked")).toHaveCount(2)
-  await page.getByRole("button", { name: "← Back to calendar" }).click()
 
-  await page.getByRole("button", { name: "Today" }).click()
+  await page.getByRole("button", { name: "View 2026-07-19" }).click()
   await page.getByRole("checkbox", { name: /Butcher the whole chicken/ }).click()
   await expect(page.getByRole("checkbox", { name: /Butcher the whole chicken/ })).toBeChecked()
 
-  await page.getByRole("button", { name: "Calendar" }).click()
-  await page.getByRole("button", { name: "Open day 2026-07-20" }).click()
-  await expect(page.getByText("Pressure-cook carcass stock")).toBeVisible()
+  await page.getByRole("button", { name: "View 2026-07-20" }).click()
+  await expect(page.getByText("Pressure-cook carcass stock").first()).toBeVisible()
   // the stock task unblocked; only the downstream braise task remains blocked
   await expect(page.getByText("blocked")).toHaveCount(1)
 })
 
 test("palette choice persists across reload", async ({ page }) => {
   await page.goto("/")
-  await page.getByRole("button", { name: "Settings" }).click()
+  await page.getByRole("navigation").getByRole("button", { name: "Settings" }).click()
   await expect(page.getByRole("button", { name: "Palette: Hearth" })).toHaveAttribute("aria-pressed", "true")
   await page.getByRole("button", { name: "Palette: Oxblood" }).click()
   await expect(page.getByRole("button", { name: "Palette: Oxblood" })).toHaveAttribute("aria-pressed", "true")
   await page.reload()
-  await page.getByRole("button", { name: "Settings" }).click()
+  await page.getByRole("navigation").getByRole("button", { name: "Settings" }).click()
   await expect(page.getByRole("button", { name: "Palette: Oxblood" })).toHaveAttribute("aria-pressed", "true")
   // leave the flagship look for the other journeys
   await page.getByRole("button", { name: "Palette: Hearth" }).click()
