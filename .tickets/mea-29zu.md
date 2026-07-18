@@ -1,6 +1,6 @@
 ---
 id: mea-29zu
-status: in_progress
+status: closed
 deps: [mea-kfpc]
 links: []
 created: 2026-07-18T05:32:00Z
