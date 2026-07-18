@@ -13,7 +13,7 @@
  *   mealops cook p-2026-07-19 m-w2-3 2026-07-20
  */
 import { BunRuntime, BunServices } from "@effect/platform-bun"
-import { Console, Effect, Layer, Option, Schema } from "effect"
+import { Console, Data, Effect, Layer, Option, Schema } from "effect"
 import { FetchHttpClient } from "effect/unstable/http"
 import { RpcClient, RpcClientError, RpcSerialization } from "effect/unstable/rpc"
 import { Argument, Command, Flag } from "effect/unstable/cli"
@@ -84,18 +84,24 @@ const fileFlag = Flag.fileText("file").pipe(
   Flag.optional
 )
 
+/** Payload problems are user input errors: rendered as one line, no fiber trace. */
+class PayloadError extends Data.TaggedError("PayloadError")<{ readonly reason: string }> {}
+
 const decodePayload = <S extends Schema.ConstraintDecoder<unknown>>(
   schema: S,
   json: Option.Option<string>,
   file: Option.Option<string>
-): Effect.Effect<S["Type"], Error> =>
+): Effect.Effect<S["Type"], PayloadError> =>
   Effect.try({
     try: () => {
+      if (Option.isSome(json) && Option.isSome(file)) {
+        throw new Error("--json and --file are mutually exclusive — pass exactly one")
+      }
       const raw = Option.getOrUndefined(json) ?? Option.getOrUndefined(file)
       if (raw === undefined) throw new Error("provide the payload with --json or --file")
       return Schema.decodeUnknownSync(schema)(JSON.parse(raw)) as S["Type"]
     },
-    catch: (e) => new Error(`payload rejected: ${e instanceof Error ? e.message : String(e)}`)
+    catch: (e) => new PayloadError({ reason: e instanceof Error ? e.message : String(e) })
   })
 
 /** list-style command with no inputs beyond the shared --url */
@@ -350,6 +356,13 @@ const cli = root.pipe(
 
 cli.pipe(
   Command.run({ version: "0.1.0" }),
+  Effect.catchTag("PayloadError", (e) =>
+    Console.error(`payload rejected: ${e.reason}`).pipe(
+      Effect.andThen(Effect.sync(() => {
+        process.exitCode = 1
+      }))
+    )
+  ),
   Effect.provide(BunServices.layer),
   BunRuntime.runMain
 )
