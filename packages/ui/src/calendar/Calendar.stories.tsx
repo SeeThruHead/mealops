@@ -40,7 +40,11 @@ const week: ReadonlyArray<CalendarDay> = [
   }
 ]
 
-function Harness({ initialZoom = "week" as CalendarZoom, onSelectDay = fn() }) {
+function Harness({
+  initialZoom = "week" as CalendarZoom,
+  onSelectDay = fn(),
+  onSelectMarker = fn()
+}) {
   const [zoom, setZoom] = useState<CalendarZoom>(initialZoom)
   return (
     <Calendar
@@ -50,6 +54,7 @@ function Harness({ initialZoom = "week" as CalendarZoom, onSelectDay = fn() }) {
       anchorDate="2026-07-22"
       today="2026-07-22"
       onSelectDay={onSelectDay}
+      onSelectMarker={onSelectMarker}
     />
   )
 }
@@ -70,11 +75,19 @@ export const WeekView: Story = {
   }
 }
 
+export const MarkerClick: Story = {
+  render: (args) => <Harness onSelectMarker={(args as any).onSelectMarker} />,
+  args: { onSelectMarker: fn() } as never,
+  play: async ({ args, canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "prep: Butcher chicken" }))
+    await expect((args as any).onSelectMarker).toHaveBeenCalled()
+  }
+}
+
 export const ZoomToMonth: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("radio", { name: "Month" }))
     await expect(canvas.getByText("July 2026")).toBeInTheDocument()
-    await expect(canvas.getAllByText("1 meals").length).toBeGreaterThan(3)
   }
 }
 

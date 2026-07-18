@@ -85,6 +85,7 @@ function CalendarView({ plan, onSelectDay }: { plan: NonNullable<ReturnType<type
       anchorDate={(plan.weekStart as string) > (date as string) ? (plan.weekStart as string) : date}
       today={date}
       onSelectDay={onSelectDay}
+      onSelectMarker={(d) => onSelectDay(d)}
     />
   )
 }
