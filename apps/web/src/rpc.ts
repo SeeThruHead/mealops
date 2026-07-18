@@ -1,26 +1,15 @@
-import { Effect, Layer, ManagedRuntime } from "effect"
-import { FetchHttpClient } from "effect/unstable/http"
-import { RpcClient, RpcSerialization } from "effect/unstable/rpc"
-import { MealOpsRpcs } from "@mealops/services/rpc"
+import { Effect, ManagedRuntime } from "effect"
+import { clientLayer, withClient, type Client } from "./atoms/runtime.ts"
 
 /**
- * The web app's typed connection to the server. Containers call `rpc(...)`
- * with an effect built from the typed client; results come back as promises.
+ * @deprecated Transitional promise wrapper over the Atom client layer.
+ * Containers migrate to query/mutation atoms (mea-c0e8/mea-z2a2); this file
+ * dies with that migration. Layer definition lives in atoms/runtime.ts only.
  */
-const protocol = RpcClient.layerProtocolHttp({
-  url: `${window.location.origin}/rpc`
-}).pipe(Layer.provide(FetchHttpClient.layer), Layer.provide(RpcSerialization.layerNdjson))
+const runtime = ManagedRuntime.make(clientLayer)
 
-const runtime = ManagedRuntime.make(protocol)
-
-const clientEffect = RpcClient.make(MealOpsRpcs)
-
-export type MealOpsClient = Effect.Success<typeof clientEffect>
-
-export const rpc = <A>(use: (client: MealOpsClient) => Effect.Effect<A, unknown>): Promise<A> =>
-  runtime.runPromise(
-    Effect.scoped(clientEffect.pipe(Effect.flatMap(use))) as Effect.Effect<A, never, never>
-  )
+export const rpc = <A>(use: (client: Client) => Effect.Effect<A, unknown>): Promise<A> =>
+  runtime.runPromise(withClient(use) as Effect.Effect<A, never, never>)
 
 export interface Me {
   readonly name: string

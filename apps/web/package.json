@@ -9,15 +9,16 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@effect/atom-react": "4.0.0-beta.99",
     "@mantine/core": "^8.3.0",
     "@mantine/hooks": "^8.3.0",
     "@mealops/domain": "workspace:*",
-    "dayjs": "^1.11.13",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "effect": "4.0.0-beta.98",
     "@mealops/services": "workspace:*",
-    "@mealops/ui": "workspace:*"
+    "@mealops/ui": "workspace:*",
+    "dayjs": "^1.11.13",
+    "effect": "4.0.0-beta.98",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
   },
   "devDependencies": {
     "@types/react": "^19.1.0",

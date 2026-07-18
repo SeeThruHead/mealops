@@ -48,6 +48,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@effect/atom-react':
+        specifier: 4.0.0-beta.99
+        version: 4.0.0-beta.99(effect@4.0.0-beta.98)(react@19.2.7)(scheduler@0.27.0)
       '@mantine/core':
         specifier: ^8.3.0
         version: 8.3.18(@mantine/hooks@8.3.18(react@19.2.7))(@types/react@19.2.17)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
@@ -304,6 +307,13 @@ packages:
 
   '@blazediff/core@1.9.1':
     resolution: {integrity: sha512-ehg3jIkYKulZh+8om/O25vkvSsXXwC+skXmyA87FFx6A/45eqOkZsBltMw/TVteb0mloiGT8oGRTcjRAz66zaA==}
+
+  '@effect/atom-react@4.0.0-beta.99':
+    resolution: {integrity: sha512-sV5dlwK0kAldhX2jYhKnBSIYmrkY47NX7d6eV7vBuCOxJvcqeVgXlOC8kagWUWUQ5a866kiqYo+uPT/ELHUysg==}
+    peerDependencies:
+      effect: ^4.0.0-beta.99
+      react: ^19.2.4
+      scheduler: '*'
 
   '@effect/sql-sqlite-bun@4.0.0-beta.98':
     resolution: {integrity: sha512-cc41uLhYBqexdbTNu4dlui+31E8hcVLEapLySa0C8d60FmBY8IEAV/RD3oF+6pqPslKEZ9p1+XVLdDm0iflw5Q==}
@@ -2092,6 +2102,12 @@ snapshots:
       '@babel/helper-validator-identifier': 7.29.7
 
   '@blazediff/core@1.9.1': {}
+
+  '@effect/atom-react@4.0.0-beta.99(effect@4.0.0-beta.98)(react@19.2.7)(scheduler@0.27.0)':
+    dependencies:
+      effect: 4.0.0-beta.98
+      react: 19.2.7
+      scheduler: 0.27.0
 
   '@effect/sql-sqlite-bun@4.0.0-beta.98(effect@4.0.0-beta.98)':
     dependencies:
