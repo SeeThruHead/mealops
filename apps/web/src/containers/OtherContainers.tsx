@@ -12,7 +12,7 @@ import {
   PlanningGuidanceForm,
   RecipeCard,
   RecipeDetail,
-  ShoppingList,
+  OrdersBoard,
   type CalendarZoom
 } from "@mealops/ui"
 import {
@@ -186,7 +186,7 @@ function OrdersView({ plan }: { plan: import("@mealops/domain/entities").WeekPla
   return (
     <Stack>
       <Title order={2}>Orders — week of {plan.weekStart as string}</Title>
-      <ShoppingList
+      <OrdersBoard
         orders={plan.orders.map((o) => ({
           id: o.id as string,
           vendor: o.vendor,

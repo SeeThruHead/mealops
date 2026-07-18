@@ -1,6 +1,6 @@
 ---
 id: mea-0zz4
-status: open
+status: in_progress
 deps: [mea-2hqg]
 links: []
 created: 2026-07-18T03:11:39Z
