@@ -1,6 +1,6 @@
-import { Badge, Box, Button, Card, Checkbox, Collapse, Divider, Grid, Group, Progress, Stack, Text, UnstyledButton } from "@mantine/core"
+import { ActionIcon, Badge, Box, Button, Card, Checkbox, Collapse, Divider, Grid, Group, Progress, Stack, Text, UnstyledButton } from "@mantine/core"
+import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react"
 import { useState } from "react"
-import { heroGradient } from "../../recipes/heroGradient.ts"
 import {
   mockConfig,
   mockDays,
@@ -10,30 +10,34 @@ import {
   mockPantryStatus,
   mockRecipeBodies,
   mockRecipeIndex,
-  mockWeekStrip,
-  palette as p,
+  mockStripDays,
   type MockDayDetail
 } from "./mockData.ts"
 
 /**
- * Round 3 — V1 Ledger refined per stakeholder feedback:
- * - side panes full height, FIXED (never scroll)
- * - middle pane full height, SCROLLABLE — the cooking companion
- * - zero temporal content in the middle; orders live right
- * - meals expand INLINE to the full recipe
- * - fullscreen mode for the middle pane
- * - bands: bottom day-by-day strip of large cards (stakeholder idea) as one
- *   variant; journal/prep-chain bands are dead
+ * Round 3 (revised per verdict) — everything speaks THEME TOKENS so the chosen
+ * palette and colour scheme apply: no hardcoded surface hexes here.
+ * - side panes full height, fixed; middle full height, scrollable
+ * - zero temporal content in the middle
+ * - cooking mode auto-expands every recipe
+ * - bottom day strip: info-dense, today-forward (past behind a chevron)
  */
 
+const vAccent = "var(--mantine-color-terracotta-5)"
+const vGood = "var(--mantine-color-sage-6)"
+const vWarn = "var(--mantine-color-amber-6)"
+const vBorder = "var(--mantine-color-default-border)"
+
+const TODAY = 22
+
 const Kicker = ({ children }: { children: string }) => (
-  <Text size="xs" fw={700} tt="uppercase" style={{ letterSpacing: "0.12em", color: p.inkSoft }}>
+  <Text size="xs" fw={700} tt="uppercase" c="dimmed" style={{ letterSpacing: "0.12em" }}>
     {children}
   </Text>
 )
 
 const Serif = ({ children, size = 30 }: { children: string; size?: number }) => (
-  <Text style={{ fontFamily: p.serif, fontSize: size, color: p.ink, lineHeight: 1.12 }} fw={600}>
+  <Text fw={600} style={{ fontFamily: "var(--mantine-font-family-headings)", fontSize: size, lineHeight: 1.12 }}>
     {children}
   </Text>
 )
@@ -41,7 +45,7 @@ const Serif = ({ children, size = 30 }: { children: string; size?: number }) => 
 type Focus = "calendar" | "orders" | "recipes"
 
 const useDash = () => {
-  const [day, setDay] = useState(22)
+  const [day, setDay] = useState(TODAY)
   const [focus, setFocus] = useState<Focus>("calendar")
   const [fullscreen, setFullscreen] = useState(false)
   const detail: MockDayDetail = mockDays[day] ?? mockDays[22]
@@ -65,7 +69,7 @@ function MonthCalendar({ selected, onSelect }: { selected: number; onSelect: (d:
       <Grid columns={7} gutter={4}>
         {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
           <Grid.Col span={1} key={`${d}${i}`}>
-            <Text size="xs" ta="center" style={{ color: p.inkSoft }}>{d}</Text>
+            <Text size="xs" ta="center" c="dimmed">{d}</Text>
           </Grid.Col>
         ))}
         {cells.map((d, i) => (
@@ -81,17 +85,17 @@ function MonthCalendar({ selected, onSelect }: { selected: number; onSelect: (d:
                   borderRadius: 8,
                   padding: "4px 0",
                   textAlign: "center",
-                  border: d === selected ? `1.5px solid ${p.accent}` : "1.5px solid transparent",
-                  background: mockMonth.planned[d] ? "#FFF7F0" : "transparent",
+                  border: d === selected ? `1.5px solid ${vAccent}` : "1.5px solid transparent",
+                  background: mockMonth.planned[d] ? "var(--mantine-color-terracotta-0)" : "transparent",
                   opacity: d <= mockMonth.cookedThrough && mockMonth.planned[d] ? 0.55 : 1
                 }}
               >
-                <Text size="sm" style={{ color: d === selected ? p.accent : p.ink }} fw={d === selected ? 700 : 400}>
+                <Text size="sm" c={d === selected ? "terracotta.6" : undefined} fw={d === selected ? 700 : 400}>
                   {d}
                 </Text>
                 <Group gap={2} justify="center" mih={6}>
-                  {mockMonth.planned[d] && <Box w={4} h={4} style={{ borderRadius: 4, background: p.accent }} />}
-                  {mockMonth.markers[d] && <Box w={4} h={4} style={{ borderRadius: 4, background: p.sage }} />}
+                  {mockMonth.planned[d] && <Box w={4} h={4} style={{ borderRadius: 4, background: vAccent }} />}
+                  {mockMonth.markers[d] && <Box w={4} h={4} style={{ borderRadius: 4, background: vGood }} />}
                 </Group>
               </UnstyledButton>
             )}
@@ -99,6 +103,25 @@ function MonthCalendar({ selected, onSelect }: { selected: number; onSelect: (d:
         ))}
       </Grid>
     </div>
+  )
+}
+
+function OrderRows() {
+  return (
+    <Stack gap={8} mt={4}>
+      {mockOrdersTimeline.map((o) => (
+        <Group key={`${o.when}${o.vendor}`} wrap="nowrap" align="baseline">
+          <Text size="xs" fw={700} w={52} c="dimmed">{o.when}</Text>
+          <div style={{ flex: 1 }}>
+            <Group gap={6}>
+              <Text size="sm" fw={600}>{o.vendor}</Text>
+              <Badge size="xs" variant="light" color={o.status === "arriving" ? "terracotta" : "stone"}>{o.status}</Badge>
+            </Group>
+            <Text size="xs" c="dimmed">{o.detail}</Text>
+          </div>
+        </Group>
+      ))}
+    </Stack>
   )
 }
 
@@ -112,59 +135,32 @@ function TemporalColumn({ dash }: { dash: Dash }) {
     <Stack gap="md">
       <Group gap={6}>
         {tabs.map(([key, label]) => (
-          <UnstyledButton
+          <Button
             key={key}
+            size="compact-xs"
+            radius="xl"
+            variant={dash.focus === key ? "light" : "subtle"}
+            color={dash.focus === key ? "terracotta" : "stone"}
             onClick={() => dash.setFocus(key)}
-            style={{
-              padding: "4px 12px",
-              borderRadius: 999,
-              border: `1px solid ${dash.focus === key ? p.accent : p.border}`,
-              background: dash.focus === key ? "#FFF3EA" : "transparent"
-            }}
           >
-            <Text size="xs" fw={600} style={{ color: dash.focus === key ? p.accent : p.inkSoft }}>
-              {label}
-            </Text>
-          </UnstyledButton>
+            {label}
+          </Button>
         ))}
       </Group>
       {dash.focus === "calendar" && (
         <>
           <MonthCalendar selected={dash.day} onSelect={dash.setDay} />
-          <Divider color={p.border} />
+          <Divider />
           <div>
             <Kicker>ORDERS NEXT</Kicker>
-            <Stack gap={8} mt={4}>
-              {mockOrdersTimeline.map((o) => (
-                <Group key={`${o.when}${o.vendor}`} wrap="nowrap" align="baseline">
-                  <Text size="xs" fw={700} w={52} style={{ color: p.inkSoft }}>{o.when}</Text>
-                  <div style={{ flex: 1 }}>
-                    <Group gap={6}>
-                      <Text size="sm" fw={600} style={{ color: p.ink }}>{o.vendor}</Text>
-                      <Badge size="xs" variant="light" color={o.status === "arriving" ? "orange" : "gray"}>{o.status}</Badge>
-                    </Group>
-                    <Text size="xs" style={{ color: p.inkSoft }}>{o.detail}</Text>
-                  </div>
-                </Group>
-              ))}
-            </Stack>
+            <OrderRows />
           </div>
         </>
       )}
       {dash.focus === "orders" && (
         <div>
           <Kicker>ORDER TIMELINE</Kicker>
-          <Stack gap={8} mt={4}>
-            {mockOrdersTimeline.map((o) => (
-              <Group key={`${o.when}${o.vendor}`} wrap="nowrap" align="baseline">
-                <Text size="xs" fw={700} w={52} style={{ color: p.inkSoft }}>{o.when}</Text>
-                <div style={{ flex: 1 }}>
-                  <Text size="sm" fw={600} style={{ color: p.ink }}>{o.vendor} — {o.status}</Text>
-                  <Text size="xs" style={{ color: p.inkSoft }}>{o.detail}</Text>
-                </div>
-              </Group>
-            ))}
-          </Stack>
+          <OrderRows />
         </div>
       )}
       {dash.focus === "recipes" && (
@@ -172,13 +168,12 @@ function TemporalColumn({ dash }: { dash: Dash }) {
           <Kicker>THIS WEEK'S RECIPES</Kicker>
           <Stack gap={8} mt={4}>
             {mockRecipeIndex.map((r) => (
-              <Group key={r.name} wrap="nowrap" gap={10}>
-                <Box w={34} h={34} style={{ borderRadius: 8, background: heroGradient(r.name), flexShrink: 0 }} />
-                <div style={{ flex: 1 }}>
-                  <Text size="sm" fw={600} style={{ color: p.ink }}>{r.name}</Text>
-                  <Text size="xs" style={{ color: p.inkSoft }}>{r.meta}</Text>
+              <Group key={r.name} wrap="nowrap" gap={10} justify="space-between">
+                <div>
+                  <Text size="sm" fw={600}>{r.name}</Text>
+                  <Text size="xs" c="dimmed">{r.meta}</Text>
                 </div>
-                <Text size="xs" fw={600} style={{ color: p.accent }}>{r.when}</Text>
+                <Text size="xs" fw={600} c="terracotta.6">{r.when}</Text>
               </Group>
             ))}
           </Stack>
@@ -200,8 +195,8 @@ function OpsColumn() {
       <Stack gap={2} mb={10}>
         {rows.map((r) => (
           <Group key={r.name} justify="space-between" wrap="nowrap">
-            <Text size="sm" style={{ color: p.ink }}>{r.name}</Text>
-            <Text size="xs" style={{ color: p.inkSoft, whiteSpace: "nowrap" }}>{r.detail}</Text>
+            <Text size="sm">{r.name}</Text>
+            <Text size="xs" c="dimmed" style={{ whiteSpace: "nowrap" }}>{r.detail}</Text>
           </Group>
         ))}
       </Stack>
@@ -212,23 +207,23 @@ function OpsColumn() {
       <div>
         <Kicker>PANTRY</Kicker>
         <Box mt={6}>
-          {tier("LOW NOW", p.accent, mockPantryStatus.lowNow)}
-          {tier("LOW THIS WEEK", p.amber, mockPantryStatus.lowDuringWeek)}
-          {tier("LOW AFTER WEEK", p.inkSoft, mockPantryStatus.lowAfterWeek)}
-          {tier("EAT ME DOWN", p.sage, mockPantryStatus.eatMeDown)}
+          {tier("LOW NOW", vAccent, mockPantryStatus.lowNow)}
+          {tier("LOW THIS WEEK", vWarn, mockPantryStatus.lowDuringWeek)}
+          {tier("LOW AFTER WEEK", "var(--mantine-color-stone-5)", mockPantryStatus.lowAfterWeek)}
+          {tier("EAT ME DOWN", vGood, mockPantryStatus.eatMeDown)}
         </Box>
       </div>
-      <Divider color={p.border} />
+      <Divider />
       <div>
         <Kicker>TARGETS</Kicker>
         <Group gap="lg" mt={2}>
           <div>
             <Serif size={22}>{String(mockConfig.targets.kcal)}</Serif>
-            <Text size="xs" style={{ color: p.inkSoft }}>kcal / day</Text>
+            <Text size="xs" c="dimmed">kcal / day</Text>
           </div>
           <div>
             <Serif size={22}>{`${mockConfig.targets.protein}g`}</Serif>
-            <Text size="xs" style={{ color: p.inkSoft }}>protein / day</Text>
+            <Text size="xs" c="dimmed">protein / day</Text>
           </div>
         </Group>
       </div>
@@ -236,9 +231,7 @@ function OpsColumn() {
         <Kicker>THIS WEEK VS TARGET</Kicker>
         <Group gap="xs" grow mt={4}>
           {mockMacroPlan.days.map((d, i) => (
-            <div key={i}>
-              <Progress value={(d.kcal / 2000) * 100} color="orange" size="xs" />
-            </div>
+            <Progress key={i} value={(d.kcal / 2000) * 100} color="terracotta" size="xs" />
           ))}
         </Group>
       </div>
@@ -247,15 +240,15 @@ function OpsColumn() {
         <Stack gap={0} mt={2}>
           {mockConfig.household.map((h) => (
             <Group key={h.k} justify="space-between">
-              <Text size="sm" style={{ color: p.ink }}>{h.k}</Text>
-              <Text size="xs" style={{ color: p.inkSoft }}>{h.v}</Text>
+              <Text size="sm">{h.k}</Text>
+              <Text size="xs" c="dimmed">{h.v}</Text>
             </Group>
           ))}
         </Stack>
       </div>
       <div>
         <Kicker>STANDING GUIDANCE</Kicker>
-        <Text size="sm" mt={2} style={{ color: p.ink, fontStyle: "italic" }}>
+        <Text size="sm" mt={2} fs="italic">
           “{mockConfig.guidance}”
         </Text>
       </div>
@@ -265,48 +258,48 @@ function OpsColumn() {
 
 // ---------- middle: the action pane ----------
 
-function ExpandableMeal({ meal }: { meal: MockDayDetail["meals"][number] }) {
+function ExpandableMeal({ meal, defaultOpen = false }: { meal: MockDayDetail["meals"][number]; defaultOpen?: boolean }) {
   const [cooked, setCooked] = useState(meal.cooked)
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(defaultOpen)
   const body = mockRecipeBodies[meal.title]
   return (
-    <Card padding="md" radius="lg" style={{ background: p.card, border: `1px solid ${p.border}` }}>
+    <Card padding="md" radius="lg">
       <Group justify="space-between" wrap="nowrap" align="flex-start">
         <UnstyledButton onClick={() => setOpen(!open)} aria-label={`Toggle recipe: ${meal.title}`} style={{ flex: 1 }}>
           <Group gap={8} align="baseline">
             <Kicker>{meal.slot.toUpperCase()}</Kicker>
-            <Badge size="xs" variant="light" color={meal.kind === "cook" ? "orange" : meal.kind === "reheat" ? "teal" : "gray"}>
+            <Badge size="xs" variant="light" color={meal.kind === "cook" ? "terracotta" : meal.kind === "reheat" ? "sage" : "stone"}>
               {meal.kind}
             </Badge>
           </Group>
           <Serif size={20}>{meal.title}</Serif>
-          <Text size="xs" style={{ color: p.inkSoft }}>
+          <Text size="xs" c="dimmed">
             {meal.minutes ? `${meal.minutes} min · ` : ""}
-            <span style={{ color: p.accent, fontWeight: 600 }}>{meal.kcal} kcal</span> · {meal.protein}g protein
-            {body ? (open ? "  · hide recipe" : "  · show recipe") : ""}
+            <Text span size="xs" fw={600} c="terracotta.6">{meal.kcal} kcal</Text> · {meal.protein}g protein
+            {body ? (open ? " · hide recipe" : " · show recipe") : ""}
           </Text>
         </UnstyledButton>
         <Checkbox
           checked={cooked}
           onChange={() => setCooked(!cooked)}
-          color="orange"
-          label={<Text size="xs" style={{ color: p.inkSoft }}>{cooked ? "cooked" : "cook"}</Text>}
+          color="terracotta"
+          label={<Text size="xs" c="dimmed">{cooked ? "cooked" : "cook"}</Text>}
         />
       </Group>
       {meal.note && (
-        <Text size="sm" mt={4} style={{ color: p.inkSoft }}>{meal.note}</Text>
+        <Text size="sm" mt={4} c="dimmed">{meal.note}</Text>
       )}
       {body && (
         <Collapse in={open}>
-          <Divider my="sm" color={p.border} />
+          <Divider my="sm" />
           <Grid gutter="lg">
             <Grid.Col span={5}>
               <Kicker>INGREDIENTS</Kicker>
               <Stack gap={3} mt={6}>
                 {body.ingredients.map(([qty, name]) => (
                   <Group key={`${qty}${name}`} gap={8} wrap="nowrap" align="baseline">
-                    <Text size="sm" fw={600} w={70} style={{ color: p.accent, flexShrink: 0 }}>{qty}</Text>
-                    <Text size="sm" style={{ color: p.ink }}>{name}</Text>
+                    <Text size="sm" fw={600} w={70} c="terracotta.6" style={{ flexShrink: 0 }}>{qty}</Text>
+                    <Text size="sm">{name}</Text>
                   </Group>
                 ))}
               </Stack>
@@ -316,8 +309,8 @@ function ExpandableMeal({ meal }: { meal: MockDayDetail["meals"][number] }) {
               <Stack gap={6} mt={6}>
                 {body.steps.map((s, i) => (
                   <Group key={s} gap={8} wrap="nowrap" align="baseline">
-                    <Text size="sm" fw={700} style={{ color: p.inkSoft, flexShrink: 0 }}>{i + 1}.</Text>
-                    <Text size="sm" style={{ color: p.ink }}>{s}</Text>
+                    <Text size="sm" fw={700} c="dimmed" style={{ flexShrink: 0 }}>{i + 1}.</Text>
+                    <Text size="sm">{s}</Text>
                   </Group>
                 ))}
               </Stack>
@@ -340,6 +333,7 @@ function ActionPane({ dash }: { dash: Dash }) {
         <Button
           size="xs"
           variant={dash.fullscreen ? "filled" : "light"}
+          color="terracotta"
           onClick={() => dash.setFullscreen(!dash.fullscreen)}
         >
           {dash.fullscreen ? "Exit cooking mode" : "Cooking mode"}
@@ -347,7 +341,7 @@ function ActionPane({ dash }: { dash: Dash }) {
       </Group>
       <Stack gap="sm">
         {dash.detail.meals.map((m) => (
-          <ExpandableMeal key={`${dash.day}-${m.title}`} meal={m} />
+          <ExpandableMeal key={`${dash.day}-${m.title}-${dash.fullscreen}`} meal={m} defaultOpen={dash.fullscreen} />
         ))}
       </Stack>
       <div>
@@ -356,7 +350,7 @@ function ActionPane({ dash }: { dash: Dash }) {
           {dash.detail.tasks.map((t) => (
             <TaskRow key={t.title} title={t.title} initial={t.done} />
           ))}
-          {dash.detail.tasks.length === 0 && <Text size="sm" style={{ color: p.inkSoft }}>Nothing to prep.</Text>}
+          {dash.detail.tasks.length === 0 && <Text size="sm" c="dimmed">Nothing to prep.</Text>}
         </Stack>
       </div>
     </Stack>
@@ -369,9 +363,9 @@ function TaskRow({ title, initial }: { title: string; initial: boolean }) {
     <Checkbox
       checked={done}
       onChange={() => setDone(!done)}
-      color="orange"
+      color="terracotta"
       label={
-        <Text size="sm" td={done ? "line-through" : undefined} style={{ color: done ? p.inkSoft : p.ink }}>
+        <Text size="sm" td={done ? "line-through" : undefined} c={done ? "dimmed" : undefined}>
           {title}
         </Text>
       }
@@ -379,62 +373,151 @@ function TaskRow({ title, initial }: { title: string; initial: boolean }) {
   )
 }
 
-// ---------- bottom band: day-by-day strip of large cards ----------
+// ---------- bottom band: today-forward day strip ----------
+
+const slotColor: Record<string, string> = { cook: "terracotta", reheat: "sage", "no-cook": "stone" }
 
 function DayStrip({ dash }: { dash: Dash }) {
+  const [showPast, setShowPast] = useState(false)
+  const [nearEdge, setNearEdge] = useState(false)
+  const days = mockStripDays.filter((d) => showPast || d.num >= TODAY)
   return (
-    <Group gap="sm" wrap="nowrap" align="stretch" style={{ overflowX: "auto" }}>
-      {mockWeekStrip.map((d) => {
-        const num = Number(d.day.split(" ")[1])
-        const selected = num === dash.day
-        return (
-          <UnstyledButton
-            key={d.day}
-            onClick={() => dash.setDay(num)}
-            aria-label={`Strip: ${d.day}`}
-            style={{ flex: "1 0 150px" }}
-          >
-            <Card
-              padding="sm"
-              radius="lg"
-              h="100%"
-              style={{
-                background: p.card,
-                border: `1.5px solid ${selected ? p.accent : p.border}`,
-                opacity: d.cooked ? 0.6 : 1
-              }}
+    <Box
+      style={{ position: "relative" }}
+      onMouseMove={(e) => setNearEdge(e.clientX - e.currentTarget.getBoundingClientRect().left < 120)}
+      onMouseLeave={() => setNearEdge(false)}
+    >
+      {showPast ? (
+        <Button
+          size="compact-xs"
+          radius="xl"
+          variant="default"
+          aria-label="Hide past days"
+          onClick={() => setShowPast(false)}
+          leftSection={<IconChevronRight size={14} />}
+          style={{
+            position: "absolute",
+            left: -12,
+            top: "50%",
+            transform: "translateY(-50%)",
+            zIndex: 2,
+            opacity: nearEdge ? 1 : 0,
+            pointerEvents: nearEdge ? "auto" : "none",
+            transition: "opacity 120ms ease"
+          }}
+        >
+          Today
+        </Button>
+      ) : (
+        <ActionIcon
+          variant="default"
+          radius="xl"
+          aria-label="Show past days"
+          onClick={() => setShowPast(true)}
+          style={{
+            position: "absolute",
+            left: -12,
+            top: "50%",
+            transform: "translateY(-50%)",
+            zIndex: 2,
+            opacity: nearEdge ? 1 : 0,
+            pointerEvents: nearEdge ? "auto" : "none",
+            transition: "opacity 120ms ease"
+          }}
+        >
+          <IconChevronLeft size={16} />
+        </ActionIcon>
+      )}
+      <Group gap="sm" wrap="nowrap" align="stretch" style={{ overflowX: "auto", scrollbarWidth: "none" }}>
+        {days.map((d) => {
+          const selected = d.num === dash.day
+          return (
+            <UnstyledButton
+              key={d.num}
+              onClick={() => dash.setDay(d.num)}
+              aria-label={`Strip: ${d.label}`}
+              style={{ flex: "0 0 230px", width: 230 }}
             >
-              <Box h={44} mb={6} style={{ borderRadius: 8, background: heroGradient(d.meals[0]) }} />
-              <Text size="xs" fw={700} style={{ color: selected ? p.accent : p.inkSoft }}>{d.day}</Text>
-              {d.meals.map((m) => (
-                <Text key={m} size="sm" lineClamp={1} style={{ color: p.ink }} td={d.cooked ? "line-through" : undefined}>
-                  {m}
-                </Text>
-              ))}
-            </Card>
-          </UnstyledButton>
-        )
-      })}
-    </Group>
+              <Card
+                padding="sm"
+                radius="lg"
+                h="100%"
+                style={{
+                  borderColor: selected ? vAccent : vBorder,
+                  borderWidth: 1.5,
+                  opacity: d.cooked ? 0.65 : 1
+                }}
+              >
+                <Group justify="space-between" mb={4} wrap="nowrap">
+                  <Text size="xs" fw={700} c={selected ? "terracotta.6" : "dimmed"} tt="uppercase" style={{ letterSpacing: "0.08em" }}>
+                    {d.label}{d.num === TODAY ? " · today" : ""}
+                  </Text>
+                  <Text size="xs" c="dimmed" style={{ whiteSpace: "nowrap" }}>
+                    {d.kcal} kcal{d.taskCount > 0 ? ` · ${d.taskCount} tasks` : ""}
+                  </Text>
+                </Group>
+                <Stack gap={2}>
+                  {d.meals.map((m) => (
+                    <Group key={`${m.slot}${m.title}`} gap={6} wrap="nowrap">
+                      <Text size="xs" fw={700} c="dimmed" w={16} style={{ flexShrink: 0 }}>{m.slot}</Text>
+                      <Text size="sm" lineClamp={1} td={d.cooked ? "line-through" : undefined} style={{ flex: 1 }}>
+                        {m.title}
+                      </Text>
+                      <Badge size="xs" variant="light" color={slotColor[m.kind]}>{m.kind === "no-cook" ? "no cook" : m.kind}</Badge>
+                    </Group>
+                  ))}
+                </Stack>
+                {d.marker && (
+                  <Group gap={4} mt={4}>
+                    <Box w={5} h={5} style={{ borderRadius: 5, background: vGood }} />
+                    <Text size="xs" c="dimmed">{d.marker}</Text>
+                  </Group>
+                )}
+              </Card>
+            </UnstyledButton>
+          )
+        })}
+        {[
+          ["Sun 26", 26],
+          ["Mon 27", 27],
+          ["Tue 28", 28],
+          ["Wed 29", 29],
+          ["Thu 30", 30],
+          ["Fri 31", 31]
+        ].map(([label]) => (
+          <Card
+            key={label as string}
+            padding="sm"
+            radius="lg"
+            style={{
+              flex: "0 0 230px",
+              width: 230,
+              borderStyle: "dashed",
+              background: "transparent",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center"
+            }}
+          >
+            <Text size="xs" fw={700} c="dimmed" tt="uppercase" style={{ letterSpacing: "0.08em" }}>
+              {label}
+            </Text>
+            <Text size="sm" c="dimmed">
+              Not planned yet
+            </Text>
+          </Card>
+        ))}
+      </Group>
+    </Box>
   )
 }
 
 // ---------- assembly ----------
 
-const SideCard = ({ children }: { children: React.ReactNode }) => (
-  <Card
-    padding="lg"
-    radius="lg"
-    style={{ background: p.card, border: `1px solid ${p.border}`, height: "100%", overflow: "hidden" }}
-  >
-    {children}
-  </Card>
-)
-
 function Shell({ dash, dayStrip = false }: { dash: Dash; dayStrip?: boolean }) {
   if (dash.fullscreen) {
     return (
-      <Box p="xl" style={{ background: p.ground, minHeight: "100vh" }}>
+      <Box p="xl" style={{ background: "var(--mantine-color-body)", minHeight: "100vh" }}>
         <Box maw={860} mx="auto">
           <ActionPane dash={dash} />
         </Box>
@@ -442,30 +525,41 @@ function Shell({ dash, dayStrip = false }: { dash: Dash; dayStrip?: boolean }) {
     )
   }
   return (
-    <Box p="lg" style={{ background: p.ground, height: "100vh", display: "flex", flexDirection: "column", gap: 16 }}>
+    <Box
+      p="lg"
+      style={{
+        background: "var(--mantine-color-body)",
+        height: "100vh",
+        display: "flex",
+        flexDirection: "column",
+        gap: 16
+      }}
+    >
       <Group justify="space-between" align="baseline">
         <Group gap={10} align="baseline">
           <Serif size={22}>MealOps</Serif>
           <Kicker>WEEK 1 · FREEZER BURN-DOWN, BRAISE BACKBONE</Kicker>
         </Group>
       </Group>
-      <Grid gutter="lg" style={{ flex: 1, minHeight: 0 }} align="stretch">
-        <Grid.Col span={4} style={{ height: "100%" }}>
-          <SideCard><OpsColumn /></SideCard>
-        </Grid.Col>
-        <Grid.Col span={4} style={{ height: "100%" }}>
-          <Card
-            padding="lg"
-            radius="lg"
-            style={{ background: p.card, border: `1px solid ${p.border}`, height: "100%", overflowY: "auto" }}
-          >
-            <ActionPane dash={dash} />
-          </Card>
-        </Grid.Col>
-        <Grid.Col span={4} style={{ height: "100%" }}>
-          <SideCard><TemporalColumn dash={dash} /></SideCard>
-        </Grid.Col>
-      </Grid>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "1fr 1fr 1fr",
+          gap: 16,
+          flex: 1,
+          minHeight: 0
+        }}
+      >
+        <Card padding="lg" radius="lg" style={{ height: "100%", overflow: "hidden" }}>
+          <OpsColumn />
+        </Card>
+        <Card padding="lg" radius="lg" style={{ height: "100%", overflowY: "auto" }}>
+          <ActionPane dash={dash} />
+        </Card>
+        <Card padding="lg" radius="lg" style={{ height: "100%", overflow: "hidden" }}>
+          <TemporalColumn dash={dash} />
+        </Card>
+      </div>
       {dayStrip && <DayStrip dash={dash} />}
     </Box>
   )
@@ -477,7 +571,7 @@ export function R3Refined() {
   return <Shell dash={dash} />
 }
 
-/** Round 3 refined layout + the bottom day-by-day strip of large cards. */
+/** Round 3 refined layout + the bottom today-forward day strip. */
 export function R3WithDayStrip() {
   const dash = useDash()
   return <Shell dash={dash} dayStrip />

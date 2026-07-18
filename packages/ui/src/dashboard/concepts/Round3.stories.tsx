@@ -34,6 +34,8 @@ export const CookingMode: Story = {
     await expect(canvas.queryByText("PANTRY")).not.toBeInTheDocument()
     await expect(canvas.queryByText("July 2026")).not.toBeInTheDocument()
     await expect(canvas.getByText("Wednesday, July 22")).toBeInTheDocument()
+    // recipes open themselves — cooking mode is for cooking
+    await waitFor(() => expect(canvas.getByText(/wok on max until smoking/i)).toBeVisible())
     await userEvent.click(canvas.getByRole("button", { name: "Exit cooking mode" }))
     await expect(canvas.getByText("PANTRY")).toBeInTheDocument()
   }
@@ -42,8 +44,18 @@ export const CookingMode: Story = {
 export const WithDayStrip: Story = {
   render: () => <R3WithDayStrip />,
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "Strip: Thu 23" })).toBeInTheDocument()
-    await userEvent.click(canvas.getByRole("button", { name: "Strip: Thu 23" }))
+    // today-forward: past days hidden until deliberately revealed
+    await expect(canvas.queryByRole("button", { name: "Strip: Sun 19" })).not.toBeInTheDocument()
+    await expect(canvas.getByText(/Wed 22 · today/i)).toBeInTheDocument()
+    // info-dense day cards: meals + kcal + tasks
+    const thu = canvas.getByRole("button", { name: "Strip: Thu 23" })
+    await expect(thu).toHaveTextContent("Braise rigatoni")
+    await expect(thu).toHaveTextContent("1820 kcal")
+    await userEvent.click(thu)
     await expect(canvas.getByText("Thursday, July 23")).toBeInTheDocument()
+    // the chevron reveals the past (it fades in near the left edge)
+    await userEvent.hover(canvas.getByRole("button", { name: /Strip: Wed 22/ }))
+    await userEvent.click(canvas.getByRole("button", { name: "Show past days" }))
+    await expect(canvas.getByRole("button", { name: "Strip: Sun 19" })).toBeInTheDocument()
   }
 }

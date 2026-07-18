@@ -229,3 +229,79 @@ export const mockRecipeBodies: Record<string, {
     steps: ["Spin on lite ice cream."]
   }
 }
+
+/** Round-3 strip: a real day-at-a-glance per day of the active week. */
+export interface StripDay {
+  readonly num: number
+  readonly label: string
+  readonly meals: ReadonlyArray<{ readonly slot: string; readonly title: string; readonly kind: "cook" | "reheat" | "no-cook" }>
+  readonly kcal: number
+  readonly taskCount: number
+  readonly marker?: string
+  readonly cooked: boolean
+}
+
+export const mockStripDays: ReadonlyArray<StripDay> = [
+  {
+    num: 19, label: "Sun 19", kcal: 1790, taskCount: 2, marker: "Butcher chicken", cooked: true,
+    meals: [
+      { slot: "B", title: "Proats", kind: "no-cook" },
+      { slot: "D", title: "Sunday roast chicken", kind: "cook" },
+      { slot: "Ds", title: "Creami: choc PB", kind: "no-cook" }
+    ]
+  },
+  {
+    num: 20, label: "Mon 20", kcal: 1810, taskCount: 2, marker: "Stock → braise", cooked: true,
+    meals: [
+      { slot: "B", title: "Proats", kind: "no-cook" },
+      { slot: "L", title: "Chicken wrap", kind: "no-cook" },
+      { slot: "D", title: "Chuck braise ×4", kind: "cook" },
+      { slot: "Ds", title: "Creami: cheesecake", kind: "no-cook" }
+    ]
+  },
+  {
+    num: 21, label: "Tue 21", kcal: 1770, taskCount: 2, marker: "Fish walk", cooked: true,
+    meals: [
+      { slot: "B", title: "Proats", kind: "no-cook" },
+      { slot: "L", title: "Chicken wrap", kind: "no-cook" },
+      { slot: "D", title: "Salmon, rice, greens", kind: "cook" },
+      { slot: "Ds", title: "Creami: choc PB", kind: "no-cook" }
+    ]
+  },
+  {
+    num: 22, label: "Wed 22", kcal: 1800, taskCount: 3, marker: "Voila arrives", cooked: false,
+    meals: [
+      { slot: "B", title: "Proats", kind: "no-cook" },
+      { slot: "L", title: "Chicken wrap", kind: "no-cook" },
+      { slot: "D", title: "Pad krapow", kind: "cook" },
+      { slot: "Ds", title: "Creami: cheesecake", kind: "no-cook" }
+    ]
+  },
+  {
+    num: 23, label: "Thu 23", kcal: 1820, taskCount: 1, cooked: false,
+    meals: [
+      { slot: "B", title: "Proats", kind: "no-cook" },
+      { slot: "L", title: "Braise tacos", kind: "reheat" },
+      { slot: "D", title: "Braise rigatoni", kind: "reheat" },
+      { slot: "Ds", title: "Creami: choc PB", kind: "no-cook" }
+    ]
+  },
+  {
+    num: 24, label: "Fri 24", kcal: 1840, taskCount: 1, marker: "Thaw patties Thu", cooked: false,
+    meals: [
+      { slot: "B", title: "Proats", kind: "no-cook" },
+      { slot: "L", title: "Chicken wrap", kind: "no-cook" },
+      { slot: "D", title: "Beef & broccoli", kind: "cook" },
+      { slot: "Ds", title: "Creami: cheesecake", kind: "no-cook" }
+    ]
+  },
+  {
+    num: 25, label: "Sat 25", kcal: 1760, taskCount: 0, cooked: false,
+    meals: [
+      { slot: "B", title: "Proats", kind: "no-cook" },
+      { slot: "L", title: "Braise rigatoni", kind: "reheat" },
+      { slot: "D", title: "Braise tacos", kind: "reheat" },
+      { slot: "Ds", title: "Creami: choc PB", kind: "no-cook" }
+    ]
+  }
+]
