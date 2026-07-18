@@ -1,10 +1,10 @@
-type: 'application'
+layer: 'application'
 language: 'typescript'
 dependsOn: ['domain']
 tasks:
   dev:
     command: 'pnpm run dev'
-    local: true
+    preset: 'server'
   build:
     command: 'pnpm run build'
     inputs: ['src/**/*', 'index.html', 'vite.config.ts', 'tsconfig.json']
@@ -12,3 +12,6 @@ tasks:
   typecheck:
     command: 'pnpm run typecheck'
     inputs: ['src/**/*', 'tsconfig.json']
+  check:
+    command: 'noop'
+    deps: ['~:typecheck', '~:build']

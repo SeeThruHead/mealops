@@ -1,10 +1,13 @@
-type: 'application'
+layer: 'application'
 language: 'typescript'
-dependsOn: ['domain', 'db']
+dependsOn: ['domain', 'persistence']
 tasks:
   dev:
     command: 'pnpm run dev'
-    local: true
+    preset: 'server'
   typecheck:
     command: 'pnpm run typecheck'
     inputs: ['src/**/*', 'tsconfig.json']
+  check:
+    command: 'noop'
+    deps: ['~:typecheck']

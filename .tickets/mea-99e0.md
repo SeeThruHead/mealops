@@ -1,6 +1,6 @@
 ---
 id: mea-99e0
-status: in_progress
+status: closed
 deps: []
 links: []
 created: 2026-07-18T02:40:39Z

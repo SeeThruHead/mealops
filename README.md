@@ -33,7 +33,7 @@ pnpm install
 moon run ui:storybook          # component workbench
 moon run server:dev            # bun --watch, sqlite at ./mealops.db
 cd apps/web && pnpm dev        # vite w/ /rpc+/api proxy (run server too)
-moon run :typecheck :test      # everything, cached
+moon run :check                # full verification matrix (typecheck+unit+storybook+e2e), cached
 ```
 
 Tests: 96 across domain/services/persistence/ui. Persistence tests run vitest under Bun

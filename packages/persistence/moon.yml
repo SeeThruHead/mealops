@@ -1,4 +1,4 @@
-type: 'library'
+layer: 'library'
 language: 'typescript'
 dependsOn: ['domain', 'services']
 tasks:
@@ -8,3 +8,6 @@ tasks:
   typecheck:
     command: 'pnpm run typecheck'
     inputs: ['src/**/*', 'tsconfig.json']
+  check:
+    command: 'noop'
+    deps: ['~:typecheck', '~:test']

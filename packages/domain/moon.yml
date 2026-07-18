@@ -1,4 +1,4 @@
-type: 'library'
+layer: 'library'
 language: 'typescript'
 tasks:
   typecheck:
@@ -7,3 +7,6 @@ tasks:
   test:
     command: 'pnpm run test'
     inputs: ['src/**/*']
+  check:
+    command: 'noop'
+    deps: ['~:typecheck', '~:test']
