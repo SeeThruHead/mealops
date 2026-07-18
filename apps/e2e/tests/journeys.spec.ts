@@ -35,7 +35,7 @@ test("recipes from the seeded week are browsable with full detail", async ({ pag
   await expect(page.getByRole("heading", { name: "Recipes" })).toBeVisible()
   await page.getByRole("button", { name: "Open recipe: Pad krapow (freezer chicken)" }).click()
   await expect(page.getByText("Wok screaming hot: chicken, sauce, basil off-heat.")).toBeVisible()
-  await expect(page.getByText(/580 kcal · 46g protein/)).toBeVisible()
+  await expect(page.getByText(/580 kcal · 46g protein \/ serving/)).toBeVisible()
 })
 
 test("pantry shows the freezer burn-down state", async ({ page }) => {
