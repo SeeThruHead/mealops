@@ -1,5 +1,5 @@
 import { Data, Result } from "effect"
-import type { PrepTask, Quantity, RecipeIngredient, StockItem, VendorOrder } from "./entities.ts"
+import type { DepletionTier, Ingredient, PlannedMeal, PrepTask, Quantity, Recipe, RecipeIngredient, StockItem, VendorOrder } from "./entities.ts"
 import { makeCount, makeDateISO, makeGrams, makeMillilitres, type DateISO, type IngredientId, type LeadTimeDays, type PortionCount, type WeekStart } from "./primitives.ts"
 
 // ---------- errors (part of the domain language) ----------
@@ -115,6 +115,102 @@ export const consumeForCook = (
     stockAfter: working.filter((s) => !quantityIsEmpty(s.quantity)),
     shortfalls
   }
+}
+
+// ---------- depletion forecast ----------
+
+export interface DepletionProjection {
+  readonly ingredientId: IngredientId
+  readonly tier: DepletionTier
+  /** What the pantry holds right now (leftovers excluded). */
+  readonly available: Quantity
+  /** Projected holding once every remaining planned meal is cooked (floored at zero). */
+  readonly projected: Quantity
+}
+
+const TIER_ORDER: Record<DepletionTier, number> = {
+  "low-now": 0,
+  "low-during-week": 1,
+  "low-after-week": 2
+}
+
+/**
+ * Project stock forward through the remaining uncooked planned meals.
+ *
+ * - low-now: a par-tracked staple already sits below par, or a needed
+ *   ingredient is at zero before anything is cooked.
+ * - low-during-week: the week's remaining meals need more than the pantry
+ *   holds — a cook will come up short mid-week.
+ * - low-after-week: the week clears, but a staple lands below par at the end.
+ *
+ * Quantities only combine within one unit; an ingredient's unit is taken from
+ * its par level, else its first recipe use, else its first stock line.
+ */
+export const projectDepletion = (
+  stock: ReadonlyArray<StockItem>,
+  meals: ReadonlyArray<PlannedMeal>,
+  recipes: ReadonlyArray<Recipe>,
+  ingredients: ReadonlyArray<Ingredient>,
+  today: DateISO
+): ReadonlyArray<DepletionProjection> => {
+  const recipeById = new Map(recipes.map((r) => [r.id, r]))
+  const remaining = meals.filter((m) => !m.cooked && m.date >= today)
+
+  const need = new Map<IngredientId, Quantity>()
+  for (const meal of remaining) {
+    const recipe = recipeById.get(meal.recipeId)
+    if (!recipe) continue
+    const scale = meal.portions / recipe.servings
+    for (const line of recipe.ingredients) {
+      const scaled = withAmount(line.quantity, amountOf(line.quantity) * scale)
+      const prior = need.get(line.ingredientId)
+      if (prior === undefined || prior._tag !== scaled._tag) {
+        if (prior === undefined) need.set(line.ingredientId, scaled)
+        continue
+      }
+      need.set(line.ingredientId, withAmount(prior, amountOf(prior) + amountOf(scaled)))
+    }
+  }
+
+  const projections: Array<DepletionProjection> = []
+  for (const ingredient of ingredients) {
+    const par = ingredient.parLevel
+    const firstNeed = need.get(ingredient.id)
+    const firstStock = stock.find((s) => s.ingredientId === ingredient.id && s.cookedOn === undefined)
+    const unit = par ?? firstNeed ?? firstStock?.quantity
+    if (unit === undefined) continue
+
+    const available = stock
+      .filter(
+        (s) =>
+          s.ingredientId === ingredient.id &&
+          s.cookedOn === undefined &&
+          s.quantity._tag === unit._tag
+      )
+      .reduce((sum, s) => sum + amountOf(s.quantity), 0)
+    const needed = firstNeed !== undefined && firstNeed._tag === unit._tag ? amountOf(firstNeed) : 0
+    const endOfWeek = available - needed
+    const parAmount = par !== undefined && par._tag === unit._tag ? amountOf(par) : 0
+
+    const tier: DepletionTier | null =
+      available < parAmount || (parAmount === 0 && available === 0 && needed > 0)
+        ? "low-now"
+        : endOfWeek < 0
+          ? "low-during-week"
+          : parAmount > 0 && endOfWeek < parAmount
+            ? "low-after-week"
+            : null
+    if (tier === null) continue
+
+    projections.push({
+      ingredientId: ingredient.id,
+      tier,
+      available: withAmount(unit, available),
+      projected: withAmount(unit, Math.max(0, endOfWeek))
+    })
+  }
+
+  return projections.sort((a, b) => TIER_ORDER[a.tier] - TIER_ORDER[b.tier])
 }
 
 // ---------- procurement timing ----------

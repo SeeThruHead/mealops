@@ -133,6 +133,19 @@ export const StockItem = Schema.Struct({
 })
 export type StockItem = typeof StockItem.Type
 
+/** Read model for the pantry status rail: how urgently an ingredient is running out. */
+export const DepletionTier = Schema.Literals(["low-now", "low-during-week", "low-after-week"])
+export type DepletionTier = typeof DepletionTier.Type
+
+export const DepletionLine = Schema.Struct({
+  ingredientId: IngredientId,
+  name: Schema.String,
+  tier: DepletionTier,
+  available: Quantity,
+  projected: Quantity
+})
+export type DepletionLine = typeof DepletionLine.Type
+
 // ---------- planning aggregate ----------
 export const PlannedMeal = Schema.Struct({
   id: MealId,

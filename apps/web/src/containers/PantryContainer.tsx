@@ -2,8 +2,8 @@ import { Divider, Stack, Title } from "@mantine/core"
 import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react"
 import { useState } from "react"
 import type { StockItem } from "@mealops/domain/entities"
-import { LeftoverCard, PantryBrowser, type PantryItem } from "@mealops/ui"
-import { ingredientsAtom, pantryAtom, valueOr } from "../atoms/queries.ts"
+import { LeftoverCard, PantryBrowser, PantryStatusPanel, type PantryItem } from "@mealops/ui"
+import { ingredientsAtom, pantryAtom, pantryForecastAtom, valueOr } from "../atoms/queries.ts"
 import { ageDays, leftovers, quantityLabel, today } from "../lib.ts"
 import { takeLeftoverMut } from "../atoms/mutations.ts"
 import { Query } from "./Query.tsx"
@@ -50,9 +50,21 @@ function PantryView({ stock }: { stock: ReadonlyArray<StockItem> }) {
 
   const leftoverItems = leftovers(stock)
 
+  const forecast = valueOr(useAtomValue(pantryForecastAtom), [])
+
   return (
     <Stack>
       <Title order={2}>Pantry</Title>
+      <PantryStatusPanel
+        items={forecast.map((f) => ({
+          ingredientId: f.ingredientId as string,
+          name: f.name,
+          tier: f.tier,
+          available: quantityLabel(f.available),
+          projected: quantityLabel(f.projected)
+        }))}
+      />
+      <Divider />
       <PantryBrowser items={items} />
       {leftoverItems.length > 0 && (
         <>

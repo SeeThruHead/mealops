@@ -1,6 +1,7 @@
 import { Effect, Schema } from "effect"
 import { Rpc, RpcGroup } from "effect/unstable/rpc"
 import {
+  DepletionLine as DepletionLineSchema,
   Household as HouseholdSchema,
   Ingredient as IngredientSchema,
   JournalNote as JournalNoteSchema,
@@ -22,6 +23,7 @@ import {
 import { RecipeCatalog, HouseholdService, Journal } from "./catalog.ts"
 import { Guidance } from "./guidance.ts"
 import { Kitchen } from "./kitchen.ts"
+import { Forecast } from "./forecast.ts"
 import { Pantry } from "./pantry.ts"
 import { Planning } from "./planning.ts"
 import { Procurement } from "./procurement.ts"
@@ -54,6 +56,7 @@ export const MealOpsRpcs = RpcGroup.make(
 
   // pantry
   Rpc.make("pantryAll", { success: Schema.Array(StockItemSchema) }),
+  Rpc.make("pantryForecast", { payload: { date: DateISO }, success: Schema.Array(DepletionLineSchema) }),
   Rpc.make("pantryArrived", { payload: { item: StockItemSchema }, success: StockItemSchema }),
   Rpc.make("pantryTransform", {
     payload: { sourceId: StockItemId, products: Schema.Array(StockItemSchema) },
@@ -115,6 +118,7 @@ export const rpcHandlers = MealOpsRpcs.toLayer(
     const guidance = yield* Guidance
     const planning = yield* Planning
     const pantry = yield* Pantry
+    const forecast = yield* Forecast
     const kitchen = yield* Kitchen
     const procurement = yield* Procurement
     const catalog = yield* RecipeCatalog
@@ -131,6 +135,7 @@ export const rpcHandlers = MealOpsRpcs.toLayer(
       planAll: () => planning.allPlans(),
 
       pantryAll: () => pantry.wholePantry(),
+      pantryForecast: ({ date }) => forecast.depletion(date),
       pantryArrived: ({ item }) => pantry.stockArrived(item),
       pantryTransform: ({ sourceId, products }) =>
         pantry.transformStock(sourceId, products).pipe(Effect.catch(failWith)),

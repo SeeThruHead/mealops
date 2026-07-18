@@ -7,6 +7,7 @@ import { telemetryLayer } from "./telemetry.ts"
 import {
   MealOpsRpcs,
   rpcHandlers,
+  forecastLive,
   pantryLive,
   planningLive,
   kitchenLive,
@@ -22,6 +23,7 @@ const PORT = Number(process.env.PORT ?? 8484)
 const STATIC_DIR = process.env.MEALOPS_STATIC ?? new URL("../../web/dist", import.meta.url).pathname
 
 const services = Layer.mergeAll(
+  forecastLive,
   pantryLive,
   planningLive,
   kitchenLive,
