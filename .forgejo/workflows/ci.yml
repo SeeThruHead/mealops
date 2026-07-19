@@ -7,31 +7,14 @@ on:
 
 jobs:
   check:
-    # Adjust the label to match the Forgejo runner fleet (docker-in-docker runner
-    # with a node-capable image). moon replays its cache, so warm runs are fast.
-    runs-on: docker
-    container:
-      image: node:22-bookworm
+    runs-on: homelab
+    env:
+      DAGGER_NO_NAG: "1"
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install bun
-        run: |
-          curl -fsSL https://bun.sh/install | bash
-          echo "$HOME/.bun/bin" >> "$GITHUB_PATH"
+      - name: Install dagger
+        run: curl -fsSL https://dl.dagger.io/dagger/install.sh | BIN_DIR=/usr/local/bin sh
 
-      - name: Install moon
-        run: |
-          curl -fsSL https://moonrepo.dev/install/moon.sh | bash
-          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
-
-      - name: Install dependencies
-        run: |
-          corepack enable
-          pnpm install --frozen-lockfile
-
-      - name: Install Playwright chromium
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: moon check
-        run: moon run :check
+      - name: Check
+        run: dagger call check --source .
