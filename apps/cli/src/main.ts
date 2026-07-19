@@ -89,9 +89,9 @@ const fileFlag = Flag.fileText("file").pipe(
 )
 
 /** Payload problems are user input errors: rendered as one line, no fiber trace. */
-class PayloadError extends Data.TaggedError("PayloadError")<{ readonly reason: string }> {}
+export class PayloadError extends Data.TaggedError("PayloadError")<{ readonly reason: string }> {}
 
-const decodePayload = <S extends Schema.ConstraintDecoder<unknown>>(
+export const decodePayload = <S extends Schema.ConstraintDecoder<unknown>>(
   schema: S,
   json: Option.Option<string>,
   file: Option.Option<string>

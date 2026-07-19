@@ -3,10 +3,13 @@
   "version": "0.1.0",
   "type": "module",
   "private": true,
-  "bin": { "mealops": "./src/main.ts" },
+  "bin": {
+    "mealops": "./src/main.ts"
+  },
   "scripts": {
     "cli": "bun run src/main.ts",
-    "typecheck": "tsgo --noEmit"
+    "typecheck": "tsgo --noEmit",
+    "test": "bunx --bun vitest run"
   },
   "dependencies": {
     "@effect/platform-bun": "4.0.0-beta.98",
@@ -15,7 +18,9 @@
     "effect": "4.0.0-beta.98"
   },
   "devDependencies": {
+    "@effect/vitest": "4.0.0-beta.98",
     "@types/bun": "^1.3.14",
-    "typescript": "^5.9.0"
+    "typescript": "^5.9.0",
+    "vitest": "^4.1.10"
   }
 }

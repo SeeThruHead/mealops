@@ -7,4 +7,7 @@ tasks:
     inputs: ['src/**/*', 'tsconfig.json']
   check:
     command: 'noop'
-    deps: ['~:lint', '~:typecheck']
+    deps: ['~:lint', '~:typecheck', '~:test']
+  test:
+    command: 'pnpm run test'
+    inputs: ['src/**/*']
