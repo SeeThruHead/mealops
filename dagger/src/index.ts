@@ -39,7 +39,7 @@ export class MealopsCi {
       .withMountedDirectory("/repo", source)
       .withWorkdir("/repo")
       .withExec(["pnpm", "install", "--frozen-lockfile"])
-      .withExec(["sh", "-c", "pnpm exec playwright install --with-deps chromium >/dev/null"])
+      .withExec(["pnpm", "--dir", "apps/e2e", "exec", "playwright", "install", "--with-deps", "chromium"])
       .withExec(["moon", "run", ":check"])
       .stdout()
   }
