@@ -6,7 +6,7 @@
   "bin": { "mealops": "./src/main.ts" },
   "scripts": {
     "cli": "bun run src/main.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsgo --noEmit"
   },
   "dependencies": {
     "@effect/platform-bun": "4.0.0-beta.98",
