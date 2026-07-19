@@ -3,6 +3,8 @@ import { useState } from "react"
 import { expect, fn, userEvent } from "storybook/test"
 import { Calendar, type CalendarDay, type CalendarZoom } from "./Calendar.tsx"
 
+const onSelectMarkerSpy = fn()
+
 const week: ReadonlyArray<CalendarDay> = [
   {
     date: "2026-07-19",
@@ -41,9 +43,13 @@ const week: ReadonlyArray<CalendarDay> = [
 ]
 
 function Harness({
-  initialZoom = "week" as CalendarZoom,
+  initialZoom = "week",
   onSelectDay = fn(),
   onSelectMarker = fn()
+}: {
+  initialZoom?: CalendarZoom
+  onSelectDay?: ReturnType<typeof fn>
+  onSelectMarker?: ReturnType<typeof fn>
 }) {
   const [zoom, setZoom] = useState<CalendarZoom>(initialZoom)
   return (
@@ -76,11 +82,11 @@ export const WeekView: Story = {
 }
 
 export const MarkerClick: Story = {
-  render: (args) => <Harness onSelectMarker={(args as any).onSelectMarker} />,
-  args: { onSelectMarker: fn() } as never,
-  play: async ({ args, canvas }) => {
+  render: () => <Harness onSelectMarker={onSelectMarkerSpy} />,
+  play: async ({ canvas }) => {
+    onSelectMarkerSpy.mockClear()
     await userEvent.click(canvas.getByRole("button", { name: "prep: Butcher chicken" }))
-    await expect((args as any).onSelectMarker).toHaveBeenCalled()
+    await expect(onSelectMarkerSpy).toHaveBeenCalled()
   }
 }
 

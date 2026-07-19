@@ -1,9 +1,16 @@
 import type { Quantity, VendorOrder, WeekPlan } from "@mealops/domain/entities"
+import { Predicate } from "effect"
 import { makeDateISO, type DateISO } from "@mealops/domain/primitives"
 
+const forcedToday = (): string | undefined => {
+  const g: unknown = globalThis
+  return Predicate.hasProperty(g, "__MEALOPS_TODAY__") && Predicate.isString(g.__MEALOPS_TODAY__)
+    ? g.__MEALOPS_TODAY__
+    : undefined
+}
+
 export const today = (): DateISO => {
-  const forced = (globalThis as { __MEALOPS_TODAY__?: string }).__MEALOPS_TODAY__
-  return makeDateISO(forced ?? new Date().toLocaleDateString("en-CA"))
+  return makeDateISO(forcedToday() ?? new Date().toLocaleDateString("en-CA"))
 }
 
 export const quantityLabel = (q: Quantity): string =>

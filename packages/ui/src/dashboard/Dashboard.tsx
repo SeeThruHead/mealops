@@ -292,6 +292,7 @@ const TIER_META = [
 ] as const
 
 function OpsPane({ ops }: { ops: DashOpsVM }) {
+  const targets = ops.targets
   return (
     <Stack gap="md">
       <div>
@@ -348,30 +349,30 @@ function OpsPane({ ops }: { ops: DashOpsVM }) {
         </Box>
       </div>
       <Divider />
-      {ops.targets && (
+      {targets && (
         <div>
           <Kicker>TARGETS</Kicker>
           <Group gap="lg" mt={2}>
             <div>
-              <Serif size={22}>{String(ops.targets.kcal)}</Serif>
+              <Serif size={22}>{String(targets.kcal)}</Serif>
               <Text size="xs" c="dimmed">kcal / day</Text>
             </div>
             <div>
-              <Serif size={22}>{`${ops.targets.proteinG}g`}</Serif>
+              <Serif size={22}>{`${targets.proteinG}g`}</Serif>
               <Text size="xs" c="dimmed">protein / day</Text>
             </div>
           </Group>
         </div>
       )}
-      {ops.weekBars.length > 0 && ops.targets && (
+      {ops.weekBars.length > 0 && targets && (
         <div>
           <Kicker>PLANNED KCAL VS TARGET</Kicker>
           <Group gap="xs" grow mt={4}>
             {ops.weekBars.map((b, i) => (
               <Stack key={i} gap={2} align="stretch">
                 <Progress
-                  value={Math.min(120, (b.kcal / ops.targets!.kcal) * 100)}
-                  color={b.kcal > ops.targets!.kcal * 1.05 ? "amber" : "terracotta"}
+                  value={Math.min(120, (b.kcal / targets.kcal) * 100)}
+                  color={b.kcal > targets.kcal * 1.05 ? "amber" : "terracotta"}
                   size="xs"
                   aria-label={`${b.day}: ${b.kcal} kcal`}
                 />
@@ -380,7 +381,7 @@ function OpsPane({ ops }: { ops: DashOpsVM }) {
             ))}
           </Group>
           <Text size="xs" c="dimmed" mt={4}>
-            planned avg {Math.round(ops.weekBars.reduce((s2, b) => s2 + b.kcal, 0) / ops.weekBars.length)} kcal · target {ops.targets.kcal}
+            planned avg {Math.round(ops.weekBars.reduce((s2, b) => s2 + b.kcal, 0) / ops.weekBars.length)} kcal · target {targets.kcal}
           </Text>
         </div>
       )}

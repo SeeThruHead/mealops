@@ -16,7 +16,7 @@ const items: ReadonlyArray<PantryItem> = [
   { id: "8", name: "Greek yogurt 0%", quantity: "600 g", location: "fridge", parFraction: 0.5 }
 ]
 
-function PantryHarness({ initial = "freezer" as StockLocation }) {
+function PantryHarness({ initial = "freezer" }: { initial?: StockLocation }) {
   const [loc, setLoc] = useState<StockLocation>(initial)
   return (
     <Stack>

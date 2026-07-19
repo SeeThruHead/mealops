@@ -47,11 +47,25 @@ import {
   type StockRepoApi
 } from "@mealops/services/repos"
 
-const rewritePlanDocs = (fix: (doc: any) => void) => (sql: SqlClient.SqlClient) =>
+type LegacyEntry = Record<string, unknown>
+type LegacyPlanDoc = {
+  meals?: Array<LegacyEntry>
+  tasks?: Array<LegacyEntry>
+  orders?: Array<LegacyEntry>
+}
+
+const IdDocRow = Schema.Struct({ id: Schema.String, doc: Schema.String })
+const decodeIdDocRow = Schema.decodeUnknownSync(IdDocRow)
+const NameRow = Schema.Struct({ name: Schema.String })
+const decodeNameRow = Schema.decodeUnknownSync(NameRow)
+const DocRow = Schema.Struct({ doc: Schema.String })
+const decodeDocRow = Schema.decodeUnknownSync(DocRow)
+
+const rewritePlanDocs = (fix: (doc: LegacyPlanDoc) => void) => (sql: SqlClient.SqlClient) =>
   Effect.gen(function* () {
-    const rows = (yield* sql`SELECT id, doc FROM plans`) as ReadonlyArray<{ id: string; doc: string }>
+    const rows = (yield* sql`SELECT id, doc FROM plans`).map((r) => decodeIdDocRow(r))
     for (const row of rows) {
-      const doc = JSON.parse(row.doc)
+      const doc: LegacyPlanDoc = JSON.parse(row.doc)
       fix(doc)
       yield* sql`UPDATE plans SET doc = ${JSON.stringify(doc)} WHERE id = ${row.id}`
     }
@@ -121,27 +135,26 @@ const MIGRATIONS: ReadonlyArray<
     "0011_event_states",
     rewritePlanDocs((doc) => {
       for (const meal of doc.meals ?? []) {
-        if (meal.state === undefined) {
-          meal.state = meal.cooked ? { _tag: "Cooked", on: meal.date } : { _tag: "Planned" }
+        if (meal["state"] === undefined) {
+          meal["state"] = meal["cooked"] ? { _tag: "Cooked", on: meal["date"] } : { _tag: "Planned" }
         }
-        delete meal.cooked
+        delete meal["cooked"]
       }
       for (const task of doc.tasks ?? []) {
-        if (task.state === undefined) task.state = task.done ? { _tag: "Done" } : { _tag: "Open" }
-        delete task.done
+        if (task["state"] === undefined) task["state"] = task["done"] ? { _tag: "Done" } : { _tag: "Open" }
+        delete task["done"]
       }
       for (const order of doc.orders ?? []) {
-        if (order.state === undefined) {
-
-          order.state =
-            order.status === "arrived"
-              ? { _tag: "Arrived", on: order.eta ?? order.orderBy }
-              : order.status === "placed"
-                ? { _tag: "Placed", ...(order.eta !== undefined ? { eta: order.eta } : {}) }
+        if (order["state"] === undefined) {
+          order["state"] =
+            order["status"] === "arrived"
+              ? { _tag: "Arrived", on: order["eta"] ?? order["orderBy"] }
+              : order["status"] === "placed"
+                ? { _tag: "Placed", ...(order["eta"] !== undefined ? { eta: order["eta"] } : {}) }
                 : { _tag: "Proposed" }
         }
-        delete order.status
-        delete order.eta
+        delete order["status"]
+        delete order["eta"]
       }
     })
   ],
@@ -165,7 +178,7 @@ export const migrate = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient
   yield* sql`CREATE TABLE IF NOT EXISTS _migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT (datetime('now')))`
   const applied = new Set(
-    ((yield* sql`SELECT name FROM _migrations`) as ReadonlyArray<{ name: string }>).map((r) => r.name)
+    (yield* sql`SELECT name FROM _migrations`).map((r) => decodeNameRow(r).name)
   )
   for (const [name, up] of MIGRATIONS) {
     if (applied.has(name)) continue
@@ -188,7 +201,7 @@ const decodeGuidance = Schema.decodeUnknownSync(GuidanceSchema)
 const decodeAppearance = Schema.decodeUnknownSync(AppearanceSchema)
 const decodeVendor = Schema.decodeUnknownSync(VendorSchema)
 
-const docOf = (row: unknown): unknown => JSON.parse((row as { doc: string }).doc)
+const docOf = (row: unknown): unknown => JSON.parse(decodeDocRow(row).doc)
 
 export const sqliteRepos = Layer.effectContext(
   Effect.gen(function* () {

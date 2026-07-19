@@ -11,7 +11,6 @@ import {
   RecipeNotFound,
   RecipeRepo
 } from "./repos.ts"
-import { withSpans } from "./tracing.ts"
 
 export interface RecipeCatalogApi {
   readonly recipes: () => Effect.Effect<ReadonlyArray<Recipe>>
@@ -32,7 +31,7 @@ export const recipeCatalogLive: Layer.Layer<RecipeCatalog, never, RecipeRepo | I
     Effect.gen(function* () {
       const recipes = yield* RecipeRepo
       const ingredients = yield* IngredientRepo
-      return withSpans("RecipeCatalog", {
+      const api = {
         recipes: () => recipes.all(),
         recipe: (id) => recipes.get(id),
         saveRecipe: (r) => recipes.upsert(r),
@@ -50,7 +49,16 @@ export const recipeCatalogLive: Layer.Layer<RecipeCatalog, never, RecipeRepo | I
         ingredients: () => ingredients.all(),
         ingredient: (id) => ingredients.get(id),
         saveIngredient: (i) => ingredients.upsert(i)
-      } satisfies RecipeCatalogApi)
+      } satisfies RecipeCatalogApi
+    return {
+      recipes: Effect.fn("RecipeCatalog.recipes")(api.recipes),
+      recipe: Effect.fn("RecipeCatalog.recipe")(api.recipe),
+      saveRecipe: Effect.fn("RecipeCatalog.saveRecipe")(api.saveRecipe),
+      searchRecipes: Effect.fn("RecipeCatalog.searchRecipes")(api.searchRecipes),
+      ingredients: Effect.fn("RecipeCatalog.ingredients")(api.ingredients),
+      ingredient: Effect.fn("RecipeCatalog.ingredient")(api.ingredient),
+      saveIngredient: Effect.fn("RecipeCatalog.saveIngredient")(api.saveIngredient)
+    } satisfies RecipeCatalogApi
     })
   )
 
@@ -68,7 +76,7 @@ const localMinute = (d: Date) =>
 export const journalLive: Layer.Layer<Journal, never, JournalRepo> = Layer.effect(Journal)(
   Effect.gen(function* () {
     const repo = yield* JournalRepo
-    return withSpans("Journal", {
+    const api = {
       log: (draft) =>
         Effect.sync(() => ({
           ...draft,
@@ -76,7 +84,11 @@ export const journalLive: Layer.Layer<Journal, never, JournalRepo> = Layer.effec
           at: makeDateTimeMinute(localMinute(new Date()))
         })).pipe(Effect.flatMap((note) => repo.append(note))),
       timeline: () => repo.newestFirst()
-    } satisfies JournalApi)
+    } satisfies JournalApi
+    return {
+      log: Effect.fn("Journal.log")(api.log),
+      timeline: Effect.fn("Journal.timeline")(api.timeline)
+    } satisfies JournalApi
   })
 )
 
@@ -94,10 +106,14 @@ export const householdLive: Layer.Layer<HouseholdService, never, HouseholdRepo> 
 )(
   Effect.gen(function* () {
     const repo = yield* HouseholdRepo
-    return withSpans("HouseholdService", {
+    const api = {
       household: () => repo.get(),
       saveHousehold: (h) => repo.save(h)
-    } satisfies HouseholdApi)
+    } satisfies HouseholdApi
+    return {
+      household: Effect.fn("HouseholdService.household")(api.household),
+      saveHousehold: Effect.fn("HouseholdService.saveHousehold")(api.saveHousehold)
+    } satisfies HouseholdApi
   })
 )
 
@@ -126,7 +142,7 @@ export const vendorsLive: Layer.Layer<Vendors, never, VendorRepo | IngredientRep
   Effect.gen(function* () {
     const repo: VendorRepoApi = yield* VendorRepo
     const ingredientRepo = yield* IngredientRepo
-    return withSpans("Vendors", {
+    const api = {
       vendors: () => repo.all(),
       saveVendor: (vendor) => repo.upsert(vendor),
       removeVendor: (id) =>
@@ -138,6 +154,11 @@ export const vendorsLive: Layer.Layer<Vendors, never, VendorRepo | IngredientRep
           }
           yield* repo.remove(id)
         })
-    } satisfies VendorsApi)
+    } satisfies VendorsApi
+    return {
+      vendors: Effect.fn("Vendors.vendors")(api.vendors),
+      saveVendor: Effect.fn("Vendors.saveVendor")(api.saveVendor),
+      removeVendor: Effect.fn("Vendors.removeVendor")(api.removeVendor)
+    } satisfies VendorsApi
   })
 )

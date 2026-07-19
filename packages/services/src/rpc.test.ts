@@ -91,7 +91,7 @@ const run = <A, E>(program: (client: Client) => Effect.Effect<A, E>): Promise<A>
         const client = yield* RpcTest.makeClient(MealOpsRpcs)
         return yield* program(client)
       })
-    ).pipe(Effect.provide(testLayer)) as Effect.Effect<A, never>
+    ).pipe(Effect.provide(testLayer), Effect.orDie)
   )
 
 describe("MealOpsRpcs handlers (in-memory transport)", () => {
@@ -114,7 +114,7 @@ describe("MealOpsRpcs handlers (in-memory transport)", () => {
   it("maps NoCurrentPlan onto RpcFailure", async () => {
     const failure = await run((c) => c.planFor({ date: makeDateISO("2026-07-20") }).pipe(Effect.flip))
     expect(failure._tag).toBe("RpcFailure")
-    expect((failure as { reason: string }).reason).toBe("NoCurrentPlan")
+    expect(failure.reason).toBe("NoCurrentPlan")
   })
 
   it("maps WeekAlreadyPlanned onto RpcFailure when redrafting an active week", async () => {
@@ -126,7 +126,7 @@ describe("MealOpsRpcs handlers (in-memory transport)", () => {
       })
     )
     expect(failure._tag).toBe("RpcFailure")
-    expect((failure as { reason: string }).reason).toBe("WeekAlreadyPlanned")
+    expect(failure.reason).toBe("WeekAlreadyPlanned")
   })
 
   it("maps StockNotFound onto RpcFailure for a bogus transform source", async () => {
@@ -134,14 +134,14 @@ describe("MealOpsRpcs handlers (in-memory transport)", () => {
       c.pantryTransform({ sourceId: makeStockItemId("s-ghost"), products: [] }).pipe(Effect.flip)
     )
     expect(failure._tag).toBe("RpcFailure")
-    expect((failure as { reason: string }).reason).toBe("StockNotFound")
-    expect((failure as { detail?: string }).detail).toContain("s-ghost")
+    expect(failure.reason).toBe("StockNotFound")
+    expect(failure.detail).toContain("s-ghost")
   })
 
   it("pantryForecast reports an empty par staple as low-now", async () => {
     const lines = await run((c) => c.pantryForecast({ date: makeDateISO("2026-07-20") }))
     expect(lines).toHaveLength(1)
-    expect(lines[0].name).toBe("Jasmine rice")
-    expect(lines[0].tier).toBe("low-now")
+    expect(lines.at(0)?.name).toBe("Jasmine rice")
+    expect(lines.at(0)?.tier).toBe("low-now")
   })
 })

@@ -52,7 +52,7 @@ const layer = Layer.mergeAll(recipeCatalogLive, journalLive, vendorsLive).pipe(
 )
 
 const run = <A, E>(program: Effect.Effect<A, E, RecipeCatalog | Journal | Vendors>): Promise<A> =>
-  Effect.runPromise(program.pipe(Effect.provide(layer)) as Effect.Effect<A, never>)
+  Effect.runPromise(Effect.orDie(program.pipe(Effect.provide(layer))))
 
 describe("RecipeCatalog", () => {
   it("searches by name and tag", async () => {
@@ -98,8 +98,8 @@ describe("Vendors", () => {
         return { blocked, remaining: yield* vendors.vendors() }
       })
     )
-    expect(result.blocked._tag).toBe("VendorInUse")
-    expect((result.blocked as { ingredientIds: ReadonlyArray<string> }).ingredientIds).toEqual(["i-rice"])
+    if (result.blocked._tag !== "VendorInUse") throw new Error("expected VendorInUse")
+    expect(result.blocked.ingredientIds).toEqual(["i-rice"])
     expect(result.remaining.map((v) => v.id)).toEqual(["voila"])
   })
 })

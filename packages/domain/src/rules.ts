@@ -1,6 +1,6 @@
 import { Data, Result } from "effect"
 import type { DepletionTier, Ingredient, IngredientStock, PlannedMeal, PrepTask, Quantity, Recipe, RecipeIngredient, VendorOrder } from "./entities.ts"
-import { makeCount, makeDateISO, makeGrams, makeMillilitres, type DateISO, type IngredientId, type LeadTimeDays, type PortionCount, type WeekStart } from "./primitives.ts"
+import { makeCount, makeDateISO, makeGrams, makeLeadTimeDays, makeMillilitres, type DateISO, type IngredientId, type LeadTimeDays, type PortionCount, type WeekStart } from "./primitives.ts"
 
 export class UnitMismatch extends Data.TaggedError("UnitMismatch")<{
   readonly left: Quantity["_tag"]
@@ -16,7 +16,7 @@ export class InsufficientStock extends Data.TaggedError("InsufficientStock")<{
 const amountOf = (q: Quantity): number =>
   q._tag === "Mass" ? q.grams : q._tag === "Volume" ? q.millilitres : q.count
 
-const withAmount = (q: Quantity, amount: number): Quantity =>
+export const withAmount = (q: Quantity, amount: number): Quantity =>
   q._tag === "Mass"
     ? { _tag: "Mass", grams: makeGrams(amount) }
     : q._tag === "Volume"
@@ -192,7 +192,7 @@ export const orderByDateFor = (mealDate: DateISO, leadDays: LeadTimeDays): DateI
   addDays(mealDate, -leadDays)
 
 export const leadDaysFor = (method: import("./entities.ts").AcquisitionMethod): LeadTimeDays =>
-  method._tag === "Delivery" ? method.leadTimeDays : (0 as LeadTimeDays)
+  method._tag === "Delivery" ? method.leadTimeDays : makeLeadTimeDays(0)
 
 export const thawDateFor = (mealDate: DateISO): DateISO => addDays(mealDate, -1)
 
@@ -210,7 +210,7 @@ export const relevantPlan = <P extends { weekStart: WeekStart; status: string }>
     containing[0]
   if (best) return best
   return plans
-    .filter((p) => (p.weekStart as string) >= (date as string))
+    .filter((p) => String(p.weekStart) >= String(date))
     .toSorted((a, b) => (a.weekStart < b.weekStart ? -1 : 1))[0]
 }
 

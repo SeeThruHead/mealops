@@ -3,8 +3,10 @@ import { FastCheck as fc } from "effect/testing"
 import { describe, expect, it } from "vitest"
 import type { IngredientStock, PrepTask, Quantity, Recipe, RecipeIngredient } from "./entities.ts"
 import {
+  makeCount,
   makeGrams,
   makeIngredientId,
+  makeMillilitres,
   makePortionCount,
   makeRecipeId,
   makeStockItemId,
@@ -28,10 +30,10 @@ const amountArb = fc.integer({ min: 0, max: 10_000 })
 
 const quantityOf = (tag: string, n: number): Quantity =>
   tag === "Mass"
-    ? { _tag: "Mass", grams: n as never }
+    ? { _tag: "Mass", grams: makeGrams(n) }
     : tag === "Volume"
-      ? { _tag: "Volume", millilitres: n as never }
-      : { _tag: "Pieces", count: n as never }
+      ? { _tag: "Volume", millilitres: makeMillilitres(n) }
+      : { _tag: "Pieces", count: makeCount(n) }
 
 const quantityArb = fc.tuple(unitArb, amountArb).map(([t, n]) => quantityOf(t, n))
 
@@ -98,7 +100,7 @@ describe("consumeForCook properties", () => {
     id: makeRecipeId("r-p"),
     name: "prop",
     servings: makePortionCount(1),
-    ingredients: lines as never,
+    ingredients: lines,
     steps: ["cook"],
     tags: []
   })
@@ -116,18 +118,18 @@ describe("consumeForCook properties", () => {
             makePortionCount(1),
             makePortionCount(1)
           )
-          const before = new Map(stock.map((s) => [s.id as string, amountOf(s.quantity)]))
+          const before = new Map(stock.map((s) => [s.id, amountOf(s.quantity)]))
           for (const s of stockAfter) {
             expect(amountOf(s.quantity)).toBeGreaterThan(0)
-            expect(amountOf(s.quantity)).toBeLessThanOrEqual(before.get(s.id as string)!)
+            expect(amountOf(s.quantity)).toBeLessThanOrEqual(before.get(s.id) ?? 0)
           }
           const totalBefore = (ing: string) =>
-            stock.filter((s) => (s.ingredientId as string) === ing).reduce((n, s) => n + amountOf(s.quantity), 0)
+            stock.filter((s) => String(s.ingredientId) === ing).reduce((n, s) => n + amountOf(s.quantity), 0)
           const totalAfter = (ing: string) =>
-            stockAfter.filter((s) => (s.ingredientId as string) === ing).reduce((n, s) => n + amountOf(s.quantity), 0)
+            stockAfter.filter((s) => String(s.ingredientId) === ing).reduce((n, s) => n + amountOf(s.quantity), 0)
           const need = new Map<string, number>()
           for (const line of lines) {
-            const k = line.ingredientId as string
+            const k = String(line.ingredientId)
             need.set(k, (need.get(k) ?? 0) + amountOf(line.quantity))
           }
           for (const [ing, needed] of need) {

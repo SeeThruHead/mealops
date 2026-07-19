@@ -340,7 +340,5 @@ const program = Effect.gen(function* () {
   }
 })
 
-await Effect.runPromise(
-  program.pipe(Effect.provide(protocol), Effect.scoped) as Effect.Effect<void, never>
-)
+await Effect.runPromise(program.pipe(Effect.provide(protocol), Effect.scoped, Effect.orDie))
 console.log("SEED COMPLETE")

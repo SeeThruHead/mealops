@@ -15,8 +15,11 @@ import { IconChefHat, IconCut, IconPackage, IconShoppingCart } from "@tabler/ico
 import dayjs from "dayjs"
 import type { ReactNode } from "react"
 import { MealSlotBadge, type MealSlot } from "../badges/MealSlotBadge.tsx"
+import { memberOf } from "../theme.ts"
 
 export type CalendarZoom = "week" | "month"
+
+const asZoom = memberOf(["week", "month"] as const)
 
 export interface CalendarMeal {
   readonly id: string
@@ -247,7 +250,7 @@ export function Calendar({
         </div>
         <SegmentedControl
           value={zoom}
-          onChange={(v) => onZoomChange(v as CalendarZoom)}
+          onChange={(v) => { const z = asZoom(v); if (z) onZoomChange(z) }}
           data={[
             { label: "Week", value: "week" },
             { label: "Month", value: "month" }

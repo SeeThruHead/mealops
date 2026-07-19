@@ -30,7 +30,16 @@
     "react/react-in-jsx-scope": "off",
     "no-underscore-dangle": "off",
     "import/no-unassigned-import": "off",
-    "mealops/no-comments": "error"
+    "mealops/no-comments": "error",
+    "@typescript-eslint/ban-ts-comment": "error",
+    "@typescript-eslint/no-explicit-any": "error",
+    "@typescript-eslint/no-non-null-assertion": "error",
+    "@typescript-eslint/consistent-type-assertions": [
+      "error",
+      {
+        "assertionStyle": "never"
+      }
+    ]
   },
   "jsPlugins": [
     "./lint/mealops-plugin.ts"

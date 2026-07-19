@@ -36,7 +36,7 @@ const slotAbbrev: Record<string, string> = { breakfast: "B", lunch: "L", dinner:
 const SLOT_ORDER: Record<string, number> = { breakfast: 0, lunch: 1, dinner: 2, dessert: 3, snack: 4 }
 
 const amountOf = (q: { _tag: string; grams?: number; millilitres?: number; count?: number }): number =>
-  (q.grams ?? q.millilitres ?? q.count ?? 0) as number
+  (q.grams ?? q.millilitres ?? q.count ?? 0)
 
 const addDaysISO = (iso: string, days: number): string => {
   const d = new Date(`${iso}T00:00:00Z`)
@@ -61,37 +61,37 @@ export function DashboardContainer() {
   }
   if (!AsyncResult.isSuccess(planResult)) return <LoadingState rows={6} />
   const plan: WeekPlan | null = planResult.value
-  const date = today() as string
+  const date = today()
 
-  const recipeById = new Map(recipes.map((r) => [r.id as string, r]))
-  const ingredientName = (id: string) => ingredients.find((i) => (i.id as string) === id)?.name ?? id
+  const recipeById = new Map(recipes.map((r) => [r.id, r]))
+  const ingredientName = (id: string) => ingredients.find((i) => (i.id) === id)?.name ?? id
 
   const mealVM = (m: WeekPlan["meals"][number]) => {
-    const recipe: Recipe | undefined = recipeById.get(m.recipeId as string)
+    const recipe: Recipe | undefined = recipeById.get(m.recipeId)
     return {
-      id: m.id as string,
+      id: m.id,
       slot: m.slot,
       kind: m.cookKind,
-      title: recipe?.name ?? (m.recipeId as string),
-      kcal: recipe?.macrosPerServing?.kcal as number | undefined,
-      proteinG: recipe?.macrosPerServing?.protein as number | undefined,
-      minutes: recipe?.totalMinutes as number | undefined,
+      title: recipe?.name ?? (m.recipeId),
+      kcal: recipe?.macrosPerServing?.kcal,
+      proteinG: recipe?.macrosPerServing?.protein,
+      minutes: recipe?.totalMinutes,
       summary: recipe?.summary,
       cooked: m.state._tag === "Cooked",
       recipe: recipe
         ? {
             ingredients: recipe.ingredients.map((i) => ({
               quantity: quantityLabel(i.quantity),
-              name: ingredientName(i.ingredientId as string),
+              name: ingredientName(i.ingredientId),
               note: i.note
             })),
-            steps: recipe.steps as string[]
+            steps: [...recipe.steps]
           }
         : undefined
     }
   }
 
-  const planDates = [...new Set((plan?.meals ?? []).map((m) => m.date as string))].sort()
+  const planDates = [...new Set((plan?.meals ?? []).map((m) => m.date))].sort()
   const taskTitle = new Map((plan?.tasks ?? []).map((t) => [t.id, t.title]))
   const doneTasks = new Set((plan?.tasks ?? []).filter((t) => t.state._tag === "Done").map((t) => t.id))
 
@@ -100,13 +100,13 @@ export function DashboardContainer() {
     heading: longDay(d),
     theme: plan?.theme,
     meals: (plan?.meals ?? [])
-      .filter((m) => (m.date as string) === d)
+      .filter((m) => (m.date) === d)
       .sort((a, b) => (SLOT_ORDER[a.slot] ?? 9) - (SLOT_ORDER[b.slot] ?? 9))
       .map(mealVM),
     tasks: (plan?.tasks ?? [])
-      .filter((t) => (t.date as string) === d)
+      .filter((t) => (t.date) === d)
       .map((t) => ({
-        id: t.id as string,
+        id: t.id,
         title: t.title,
         details: t.details,
         done: t.state._tag === "Done",
@@ -118,13 +118,13 @@ export function DashboardContainer() {
   const [y, mo] = [Number(date.slice(0, 4)), Number(date.slice(5, 7))]
   const monthFlags: Record<string, { planned?: boolean; marker?: boolean; cooked?: boolean }> = {}
   for (const d of planDates) {
-    const meals = (plan?.meals ?? []).filter((m) => (m.date as string) === d)
+    const meals = (plan?.meals ?? []).filter((m) => (m.date) === d)
     monthFlags[d] = {
       planned: true,
       cooked: meals.length > 0 && meals.every((m) => m.state._tag === "Cooked"),
       marker:
-        (plan?.tasks ?? []).some((t) => (t.date as string) === d) ||
-        (plan?.orders ?? []).some((o) => (o.orderBy as string) === d || (orderEta(o) as string | undefined) === d)
+        (plan?.tasks ?? []).some((t) => (t.date) === d) ||
+        (plan?.orders ?? []).some((o) => (o.orderBy) === d || (orderEta(o)) === d)
     }
   }
   const month: DashMonthVM = {
@@ -135,26 +135,26 @@ export function DashboardContainer() {
     flags: monthFlags
   }
 
-  const target = (guidance?.calorieTarget as number | undefined) ?? 0
+  const target = (guidance?.calorieTarget) ?? 0
   const strip: Array<DashStripDayVM> = planDates.map((d) => {
     const meals = (plan?.meals ?? [])
-      .filter((m) => (m.date as string) === d)
+      .filter((m) => (m.date) === d)
       .sort((a, b) => (SLOT_ORDER[a.slot] ?? 9) - (SLOT_ORDER[b.slot] ?? 9))
-    const kcal = meals.reduce((sum, m) => sum + ((recipeById.get(m.recipeId as string)?.macrosPerServing?.kcal as number | undefined) ?? 0), 0)
-    const order = (plan?.orders ?? []).find((o) => (o.orderBy as string) === d || (orderEta(o) as string | undefined) === d)
-    const firstTask = (plan?.tasks ?? []).find((t) => (t.date as string) === d)
+    const kcal = meals.reduce((sum, m) => sum + ((recipeById.get(m.recipeId)?.macrosPerServing?.kcal) ?? 0), 0)
+    const order = (plan?.orders ?? []).find((o) => (o.orderBy) === d || (orderEta(o)) === d)
+    const firstTask = (plan?.tasks ?? []).find((t) => (t.date) === d)
     return {
       date: d,
       label: shortDay(d),
       meals: meals.map((m) => ({
         slot: slotAbbrev[m.slot] ?? m.slot,
-        title: recipeById.get(m.recipeId as string)?.name ?? (m.recipeId as string),
+        title: recipeById.get(m.recipeId)?.name ?? (m.recipeId),
         kind: m.cookKind
       })),
       kcal: kcal > 0 ? kcal : undefined,
-      taskCount: (plan?.tasks ?? []).filter((t) => (t.date as string) === d).length,
+      taskCount: (plan?.tasks ?? []).filter((t) => (t.date) === d).length,
       marker: order
-        ? (orderEta(order) as string | undefined) === d
+        ? (orderEta(order)) === d
           ? `${order.vendor} arrives`
           : `${order.vendor} order due`
         : firstTask?.title,
@@ -169,32 +169,32 @@ export function DashboardContainer() {
 
   const orders: ReadonlyArray<DashOrderVM> = (plan?.orders ?? [])
     .filter((o) => o.state._tag !== "Arrived")
-    .sort((a, b) => ((a.orderBy as string) < (b.orderBy as string) ? -1 : 1))
+    .sort((a, b) => ((a.orderBy) < (b.orderBy) ? -1 : 1))
     .map((o) => ({
-      id: o.id as string,
-      when: (o.orderBy as string) <= date ? "Today" : shortDay(o.orderBy as string),
+      id: o.id,
+      when: (o.orderBy) <= date ? "Today" : shortDay(o.orderBy),
       vendor: o.vendor,
       status:
         o.state._tag === "Proposed"
           ? "order by"
           : o.state._tag === "Placed" && o.state.eta !== undefined
-            ? `arrives ${shortDay(o.state.eta as string)}`
+            ? `arrives ${shortDay(o.state.eta)}`
             : "placed",
       detail: `${o.items.length} ${o.items.length === 1 ? "item" : "items"}`,
       items: o.items.map((i) => ({
-        name: ingredientName(i.ingredientId as string),
+        name: ingredientName(i.ingredientId),
         quantity: quantityLabel(i.quantity)
       })),
-      urgent: o.state._tag === "Proposed" && (o.orderBy as string) <= date
+      urgent: o.state._tag === "Proposed" && (o.orderBy) <= date
     }))
 
-  const weekRecipeIds = [...new Set((plan?.meals ?? []).map((m) => m.recipeId as string))]
+  const weekRecipeIds = [...new Set((plan?.meals ?? []).map((m) => m.recipeId))]
   const recipesIndex = weekRecipeIds
     .map((id) => recipeById.get(id))
     .filter((r): r is Recipe => r !== undefined)
     .map((r) => {
       const firstUncooked = (plan?.meals ?? []).find(
-        (m) => (m.recipeId as string) === (r.id as string) && m.state._tag === "Planned"
+        (m) => (m.recipeId) === (r.id) && m.state._tag === "Planned"
       )
       return {
         name: r.name,
@@ -202,17 +202,16 @@ export function DashboardContainer() {
           r.totalMinutes ? `${r.totalMinutes} min` : null,
           r.macrosPerServing ? `${r.macrosPerServing.kcal} kcal` : null
         ].filter(Boolean).join(" · "),
-        when: firstUncooked ? shortDay(firstUncooked.date as string) : undefined
+        when: firstUncooked ? shortDay(firstUncooked.date) : undefined
       }
     })
 
   const eatMeDown = stock
-    .filter((s) => s._tag === "IngredientStock" && s.eatMeDown)
+    .filter((s) => s.eatMeDown)
     .map((s) => {
-      const raw = s as Extract<typeof s, { _tag: "IngredientStock" }>
       return {
-        name: ingredientName(raw.ingredientId as string),
-        detail: quantityLabel(raw.quantity)
+        name: ingredientName(s.ingredientId),
+        detail: quantityLabel(s.quantity)
       }
     })
 
@@ -229,7 +228,7 @@ export function DashboardContainer() {
       weekLabel={plan?.theme ? plan.theme.toUpperCase() : "NO ACTIVE PLAN"}
       ops={{
         forecast: forecast.map((f) => ({
-          ingredientId: f.ingredientId as string,
+          ingredientId: f.ingredientId,
           name: f.name,
           tier: f.tier,
           available: quantityLabel(f.available),
@@ -238,14 +237,14 @@ export function DashboardContainer() {
         })),
         eatMeDown,
         targets: guidance
-          ? { kcal: guidance.calorieTarget as number, proteinG: guidance.proteinTarget as number }
+          ? { kcal: guidance.calorieTarget, proteinG: guidance.proteinTarget }
           : undefined,
         weekBars,
         vendors: vendors.map((v) => ({
           name: v.name,
           lead:
             v.method._tag === "Delivery"
-              ? `${v.method.leadTimeDays} day${(v.method.leadTimeDays as number) > 1 ? "s" : ""}`
+              ? `${v.method.leadTimeDays} day${(v.method.leadTimeDays) > 1 ? "s" : ""}`
               : v.method._tag === "WalkUp"
                 ? "walk-up"
                 : "self-sourced"
@@ -260,7 +259,7 @@ export function DashboardContainer() {
       onCookMeal={
         plan
           ? (mealId) => {
-              const meal = plan.meals.find((m) => (m.id as string) === mealId)
+              const meal = plan.meals.find((m) => (m.id) === mealId)
               if (meal) cook({ planId: plan.id, mealId: meal.id, date: meal.date })
             }
           : undefined
@@ -268,7 +267,7 @@ export function DashboardContainer() {
       onToggleTask={
         plan
           ? (taskId) => {
-              const task = plan.tasks.find((t) => (t.id as string) === taskId)
+              const task = plan.tasks.find((t) => (t.id) === taskId)
               if (task) completeTask({ planId: plan.id, taskId: task.id })
             }
           : undefined

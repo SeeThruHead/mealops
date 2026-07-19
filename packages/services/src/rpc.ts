@@ -159,7 +159,7 @@ export const rpcHandlers = MealOpsRpcs.toLayer(
       planRemoveTask: ({ planId, taskId }) =>
         planning.removeTask(planId, taskId).pipe(Effect.catch(failWith)),
       planSwapMeal: ({ planId, mealId, change }) =>
-        planning.swapMeal(planId, mealId, change as never).pipe(Effect.catch(failWith)),
+        planning.swapMeal(planId, mealId, change).pipe(Effect.catch(failWith)),
 
       pantryAll: () => pantry.wholePantry(),
       pantryForecast: ({ date }) => forecast.depletion(date),

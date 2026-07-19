@@ -3,6 +3,7 @@ import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react"
 import { useState } from "react"
 import {
   mockConfig,
+  fallbackDay,
   mockDays,
   mockMacroPlan,
   mockMonth,
@@ -39,7 +40,7 @@ const useDash = () => {
   const [day, setDay] = useState(TODAY)
   const [focus, setFocus] = useState<Focus>("calendar")
   const [fullscreen, setFullscreen] = useState(false)
-  const detail: MockDayDetail = mockDays[day] ?? mockDays[18]
+  const detail: MockDayDetail = mockDays[day] ?? fallbackDay
   return { day, setDay, focus, setFocus, fullscreen, setFullscreen, detail }
 }
 type Dash = ReturnType<typeof useDash>
@@ -478,7 +479,7 @@ function DayStrip({ dash }: { dash: Dash }) {
           ["Fri 31", 31]
         ].map(([label]) => (
           <Card
-            key={label as string}
+            key={label}
             padding="sm"
             radius="lg"
             style={{

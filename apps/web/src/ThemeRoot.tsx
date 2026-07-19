@@ -1,12 +1,12 @@
 import { MantineProvider } from "@mantine/core"
 import { useAtomValue } from "@effect/atom-react"
 import { useMemo, type ReactNode } from "react"
-import { buildTheme, surfaceResolver, mealopsTheme, type PaletteKey } from "@mealops/ui"
+import { buildTheme, surfaceResolver, mealopsTheme } from "@mealops/ui"
 import { appearanceAtom, valueOrNull } from "./atoms/queries.ts"
 
 export function ThemeRoot({ children }: { children: ReactNode }) {
   const appearance = valueOrNull(useAtomValue(appearanceAtom))
-  const palette = appearance?.palette as PaletteKey | undefined
+  const palette = appearance?.palette
   const theme = useMemo(() => (palette ? buildTheme(palette) : mealopsTheme), [palette])
   const paletteKey = palette ?? "hearth"
   return (

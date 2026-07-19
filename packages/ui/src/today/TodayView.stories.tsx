@@ -81,8 +81,9 @@ export const BrainDeadWednesday: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Mark arrived" }))
     await expect(args.onOrderArrived).toHaveBeenCalledWith("o1")
 
-    const cookButtons = canvas.getAllByRole("button", { name: /Mark cooked/ })
-    await userEvent.click(cookButtons[1])
+    const [, secondCook] = canvas.getAllByRole("button", { name: /Mark cooked/ })
+    if (secondCook === undefined) throw new Error("expected a second cook button")
+    await userEvent.click(secondCook)
     await expect(args.onMealCooked).toHaveBeenCalledWith("m2")
   }
 }

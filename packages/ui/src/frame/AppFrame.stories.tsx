@@ -4,6 +4,9 @@ import { useState } from "react"
 import { expect, fn, userEvent } from "storybook/test"
 import { AppFrame, EmptyState, ErrorState, LoadingState } from "./AppFrame.tsx"
 
+const onActionSpy = fn()
+const onRetrySpy = fn()
+
 function Harness() {
   const [active, setActive] = useState("today")
   return (
@@ -36,25 +39,25 @@ export const Empty: StoryObj = {
       title="No plan for this week yet"
       hint="Start a conversation with your planning agent to draft one."
       actionLabel="View last week"
-      onAction={(args as any).onAction ?? (() => {})}
+      onAction={onActionSpy}
     />
   ),
-  args: { onAction: fn() },
-  play: async ({ args, canvas }) => {
+  play: async ({ canvas }) => {
+    onActionSpy.mockClear()
     await userEvent.click(canvas.getByRole("button", { name: "View last week" }))
-    await expect((args as any).onAction).toHaveBeenCalledOnce()
+    await expect(onActionSpy).toHaveBeenCalledOnce()
   }
 }
 
 export const Errored: StoryObj = {
-  render: (args) => (
-    <ErrorState detail="RpcError: pantry service unavailable" onRetry={(args as any).onRetry ?? (() => {})} />
+  render: () => (
+    <ErrorState detail="RpcError: pantry service unavailable" onRetry={onRetrySpy} />
   ),
-  args: { onRetry: fn() },
-  play: async ({ args, canvas }) => {
+  play: async ({ canvas }) => {
+    onRetrySpy.mockClear()
     await expect(canvas.getByText("Something broke")).toBeInTheDocument()
     await userEvent.click(canvas.getByRole("button", { name: "Retry" }))
-    await expect((args as any).onRetry).toHaveBeenCalledOnce()
+    await expect(onRetrySpy).toHaveBeenCalledOnce()
   }
 }
 

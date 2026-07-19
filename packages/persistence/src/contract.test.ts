@@ -103,9 +103,9 @@ const vendor: Vendor = {
 
 type Repos = StockRepo | RecipeRepo | PlanRepo | JournalRepo | IngredientRepo | HouseholdRepo | GuidanceRepo | AppearanceRepo | VendorRepo
 
-const contract = (name: string, layer: () => Layer.Layer<Repos>) => {
+const contract = (name: string, layer: () => Layer.Layer<Repos, unknown>) => {
   const run = <A, E>(program: Effect.Effect<A, E, Repos>): Promise<A> =>
-    Effect.runPromise(program.pipe(Effect.provide(layer())) as Effect.Effect<A, never>)
+    Effect.runPromise(Effect.orDie(program.pipe(Effect.provide(layer()))))
 
   describe(`repo contract: ${name}`, () => {
     it("stock round-trips through upsert/get/remove with typed misses", async () => {
@@ -135,8 +135,8 @@ const contract = (name: string, layer: () => Layer.Layer<Repos>) => {
         })
       )
       expect(result).toHaveLength(1)
-      expect(result[0]!.id).toBe("s-2")
-      expect((result[0] as { eatMeDown: boolean }).eatMeDown).toBe(true)
+      expect(result.at(0)?.id).toBe("s-2")
+      expect(result.at(0)?.eatMeDown).toBe(true)
     })
 
     it("recipes and plans round-trip as full aggregates", async () => {
@@ -294,5 +294,5 @@ contract("in-memory", () =>
 )
 
 contract("sqlite (:memory:)", () =>
-  sqliteRepos.pipe(Layer.provide(sqliteClient(":memory:"))) as Layer.Layer<Repos>
+  sqliteRepos.pipe(Layer.provide(sqliteClient(":memory:")))
 )

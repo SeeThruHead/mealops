@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, fn, userEvent } from "storybook/test"
 import { JournalTimeline, NoteComposer } from "./Journal.tsx"
 
+const onSubmitSpy = fn()
+
 const meta = {
   title: "Journal/JournalTimeline",
   component: JournalTimeline,
@@ -50,15 +52,15 @@ export const Empty: Story = {
 }
 
 export const Composer: StoryObj = {
-  render: (args: { onSubmit?: (t: string) => void }) => <NoteComposer onSubmit={args.onSubmit ?? (() => {})} />,
-  args: { onSubmit: fn() },
-  play: async ({ args, canvas }) => {
+  render: () => <NoteComposer onSubmit={onSubmitSpy} />,
+  play: async ({ canvas }) => {
+    onSubmitSpy.mockClear()
     const box = canvas.getByRole("textbox", { name: "New note" })
     const btn = canvas.getByRole("button", { name: "Add note" })
     await expect(btn).toBeDisabled()
     await userEvent.type(box, "Bought a brisket off-plan, deal with it")
     await userEvent.click(btn)
-    await expect((args as any).onSubmit).toHaveBeenCalledWith("Bought a brisket off-plan, deal with it")
+    await expect(onSubmitSpy).toHaveBeenCalledWith("Bought a brisket off-plan, deal with it")
     await expect(box).toHaveValue("")
   }
 }

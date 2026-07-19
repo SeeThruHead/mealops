@@ -70,7 +70,7 @@ describe("projectDepletion", () => {
       TODAY
     )
     expect(result).toHaveLength(1)
-    expect(result[0].tier).toBe("low-now")
+    expect(result.at(0)?.tier).toBe("low-now")
   })
 
   it("flags an ingredient the week's meals will exhaust as low-during-week", () => {
@@ -82,8 +82,8 @@ describe("projectDepletion", () => {
       TODAY
     )
     expect(result).toHaveLength(1)
-    expect(result[0].tier).toBe("low-during-week")
-    expect(result[0].projected).toEqual(g(0))
+    expect(result.at(0)?.tier).toBe("low-during-week")
+    expect(result.at(0)?.projected).toEqual(g(0))
   })
 
   it("flags a staple that ends the week below par as low-after-week", () => {
@@ -95,8 +95,8 @@ describe("projectDepletion", () => {
       TODAY
     )
     expect(result).toHaveLength(1)
-    expect(result[0].tier).toBe("low-after-week")
-    expect(result[0].projected).toEqual(g(600))
+    expect(result.at(0)?.tier).toBe("low-after-week")
+    expect(result.at(0)?.projected).toEqual(g(600))
   })
 
   it("ignores cooked meals, past meals, and healthy stock", () => {
@@ -122,6 +122,6 @@ describe("projectDepletion", () => {
       TODAY
     )
     expect(result.map((r) => r.tier)).toEqual(["low-now", "low-after-week"])
-    expect(result[0].ingredientId).toBe("eggs")
+    expect(result.at(0)?.ingredientId).toBe("eggs")
   })
 })

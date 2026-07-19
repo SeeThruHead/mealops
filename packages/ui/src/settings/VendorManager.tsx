@@ -2,6 +2,9 @@ import { ActionIcon, Button, Card, Group, NumberInput, Select, Stack, Text, Text
 import { IconHome, IconTrash, IconTruck, IconWalk } from "@tabler/icons-react"
 import { useState, type ReactNode } from "react"
 import type { AcquisitionKind } from "../orders/VendorOrderCard.tsx"
+import { memberOf } from "../theme.ts"
+
+const asAcquisitionKind = memberOf(["Delivery", "WalkUp", "SelfSourced"] as const satisfies ReadonlyArray<AcquisitionKind>)
 
 export interface VendorVM {
   readonly id: string
@@ -69,14 +72,12 @@ export function VendorManager({ vendors, onSave, onRemove }: VendorManagerProps)
                   value={v.kind}
                   aria-label={`Method for ${v.name}`}
                   data={kindOptions}
-                  onChange={(k) =>
-                    k &&
-                    onSave({
-                      ...v,
-                      kind: k as AcquisitionKind,
-                      leadDays: k === "Delivery" ? (v.leadDays ?? 2) : undefined
-                    })
-                  }
+                  onChange={(k) => {
+                    const kind = asAcquisitionKind(k)
+                    if (kind) {
+                      onSave({ ...v, kind, leadDays: kind === "Delivery" ? (v.leadDays ?? 2) : undefined })
+                    }
+                  }}
                 />
                 {v.kind === "Delivery" && (
                   <NumberInput
@@ -118,7 +119,7 @@ export function VendorManager({ vendors, onSave, onRemove }: VendorManagerProps)
             label="Method"
             value={kind}
             data={kindOptions}
-            onChange={(k) => k && setKind(k as AcquisitionKind)}
+            onChange={(k) => { const kind = asAcquisitionKind(k); if (kind) setKind(kind) }}
             w={130}
           />
           {kind === "Delivery" && (

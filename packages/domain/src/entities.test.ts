@@ -101,7 +101,7 @@ describe("WeekPlan aggregate", () => {
   it("decodes a full week", () => {
     const p = decodeWeekPlan(plan)
     expect(p.weekStart).toBe("2026-07-19")
-    expect(p.tasks[1].dependsOn).toBe("t-1")
+    expect(p.tasks.at(1)?.dependsOn).toBe("t-1")
   })
   it("rejects a week that starts on a Thursday", () => {
     expect(() => decodeWeekPlan({ ...plan, weekStart: "2026-07-16" })).toThrow()

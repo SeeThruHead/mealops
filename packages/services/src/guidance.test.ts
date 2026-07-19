@@ -7,7 +7,7 @@ const run = <A, E>(program: Effect.Effect<A, E, Guidance>): Promise<A> =>
   Effect.runPromise(
     program.pipe(
       Effect.provide(guidanceLive.pipe(Layer.provide(guidanceRepoInMemory())))
-    ) as Effect.Effect<A, never>
+    ).pipe(Effect.orDie)
   )
 
 describe("Guidance", () => {

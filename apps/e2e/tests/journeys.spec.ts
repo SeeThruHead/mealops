@@ -9,7 +9,8 @@ test.beforeAll(() => {
       stdio: "pipe"
     })
   } catch (e) {
-    const out = String((e as { stderr?: Buffer }).stderr ?? "")
+    const out =
+      typeof e === "object" && e !== null && "stderr" in e ? String(e.stderr ?? "") : ""
 
     if (!out.includes("WeekAlreadyPlanned")) throw e
   }
@@ -69,7 +70,7 @@ test("journal notes write through and appear in the timeline", async ({ page }) 
 
 test("dashboard lands as the main view; calendar drives the action pane", async ({ page }) => {
   await page.addInitScript(() => {
-    ;(globalThis as { __MEALOPS_TODAY__?: string }).__MEALOPS_TODAY__ = "2026-07-20"
+    ;Object.assign(globalThis, { __MEALOPS_TODAY__: "2026-07-20" })
   })
   await page.goto("/")
 
@@ -87,7 +88,7 @@ test("dashboard lands as the main view; calendar drives the action pane", async 
 
 test("cooking mode fullscreens the action pane with recipes open", async ({ page }) => {
   await page.addInitScript(() => {
-    ;(globalThis as { __MEALOPS_TODAY__?: string }).__MEALOPS_TODAY__ = "2026-07-22"
+    ;Object.assign(globalThis, { __MEALOPS_TODAY__: "2026-07-22" })
   })
   await page.goto("/")
   await page.getByRole("button", { name: "Cooking mode" }).click()
@@ -99,7 +100,7 @@ test("cooking mode fullscreens the action pane with recipes open", async ({ page
 
 test("cooking Monday's braise consumes stock; cooked food is not stock", async ({ page }) => {
   await page.addInitScript(() => {
-    ;(globalThis as { __MEALOPS_TODAY__?: string }).__MEALOPS_TODAY__ = "2026-07-20"
+    ;Object.assign(globalThis, { __MEALOPS_TODAY__: "2026-07-20" })
   })
   await page.goto("/")
   await expect(page.getByText("Monday, July 20")).toBeVisible()
@@ -112,7 +113,7 @@ test("cooking Monday's braise consumes stock; cooked food is not stock", async (
 
 test("completing the butcher task unblocks the stock task in the prep chain", async ({ page }) => {
   await page.addInitScript(() => {
-    ;(globalThis as { __MEALOPS_TODAY__?: string }).__MEALOPS_TODAY__ = "2026-07-19"
+    ;Object.assign(globalThis, { __MEALOPS_TODAY__: "2026-07-19" })
   })
   await page.goto("/")
 

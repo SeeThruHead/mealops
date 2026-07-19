@@ -78,7 +78,14 @@ export const palette = {
   serif: "Georgia, 'Times New Roman', serif"
 }
 
-export const mockMonth = {
+export const mockMonth: {
+  label: string
+  daysInMonth: number
+  firstWeekday: number
+  planned: Record<number, string>
+  cookedThrough: number
+  markers: Record<number, string>
+} = {
   label: "July 2026",
   daysInMonth: 31,
   firstWeekday: 3,
@@ -90,9 +97,9 @@ export const mockMonth = {
     23: "Braise rigatoni",
     24: "Beef & broccoli",
     25: "Braise tacos"
-  } as Record<number, string>,
+  },
   cookedThrough: 17,
-  markers: { 19: "butcher", 22: "delivery", 24: "thaw" } as Record<number, string>
+  markers: { 19: "butcher", 22: "delivery", 24: "thaw" }
 }
 
 export interface MockDayDetail {
@@ -110,6 +117,14 @@ export interface MockDayDetail {
   }>
   readonly tasks: ReadonlyArray<{ readonly title: string; readonly done: boolean; readonly blocked?: boolean }>
   readonly orders: ReadonlyArray<{ readonly vendor: string; readonly what: string }>
+}
+
+export const fallbackDay: MockDayDetail = {
+  label: "Saturday, July 18",
+  theme: "Prep day",
+  meals: [],
+  tasks: [],
+  orders: []
 }
 
 export const mockDays: Record<number, MockDayDetail> = {

@@ -1,4 +1,3 @@
-import { withSpans } from "./tracing.ts"
 import { Context, Data, Effect, Layer } from "effect"
 import type {
   OrderItem,
@@ -7,9 +6,9 @@ import type {
   VendorOrder,
   WeekPlan
 } from "@mealops/domain/entities"
-import type { DateISO, OrderId, PlanId, VendorId } from "@mealops/domain/primitives"
+import type { DateISO, IngredientId, OrderId, PlanId, VendorId } from "@mealops/domain/primitives"
 import { makeOrderId, makeStockItemId } from "@mealops/domain/primitives"
-import { leadDaysFor, orderByDateFor } from "@mealops/domain/rules"
+import { leadDaysFor, orderByDateFor, withAmount } from "@mealops/domain/rules"
 import {
   IngredientRepo,
   PlanNotFound,
@@ -33,25 +32,13 @@ const amountOf = (q: Quantity): number =>
   q._tag === "Mass" ? q.grams : q._tag === "Volume" ? q.millilitres : q.count
 
 const scaled = (q: Quantity, factor: number): Quantity =>
-  q._tag === "Mass"
-    ? { ...q, grams: (q.grams * factor) as never }
-    : q._tag === "Volume"
-      ? { ...q, millilitres: (q.millilitres * factor) as never }
-      : { ...q, count: Math.ceil(q.count * factor) as never }
+  withAmount(q, q._tag === "Pieces" ? Math.ceil(q.count * factor) : amountOf(q) * factor)
 
 const plus = (q: Quantity, n: number): Quantity =>
-  q._tag === "Mass"
-    ? { ...q, grams: (q.grams + n) as never }
-    : q._tag === "Volume"
-      ? { ...q, millilitres: (q.millilitres + n) as never }
-      : { ...q, count: Math.ceil(q.count + n) as never }
+  withAmount(q, q._tag === "Pieces" ? Math.ceil(q.count + n) : amountOf(q) + n)
 
 const minus = (q: Quantity, n: number): Quantity =>
-  q._tag === "Mass"
-    ? { ...q, grams: Math.max(0, q.grams - n) as never }
-    : q._tag === "Volume"
-      ? { ...q, millilitres: Math.max(0, q.millilitres - n) as never }
-      : { ...q, count: Math.max(0, Math.ceil(q.count - n)) as never }
+  withAmount(q, Math.max(0, q._tag === "Pieces" ? Math.ceil(q.count - n) : amountOf(q) - n))
 
 export interface ProcurementApi {
 
@@ -99,14 +86,14 @@ export const procurementLive: Layer.Layer<
     const ingredientRepo = yield* IngredientRepo
     const vendorRepo = yield* VendorRepo
 
-    return withSpans("Procurement", {
+    const api = {
       proposeOrders: (planId, today) =>
         Effect.gen(function* () {
           const plan = yield* planRepo.get(planId)
           const stock = yield* stockRepo.all()
           const catalog = new Map((yield* ingredientRepo.all()).map((i) => [i.id, i]))
 
-          const needs = new Map<string, { qty: Quantity; earliest: DateISO }>()
+          const needs = new Map<IngredientId, { qty: Quantity; earliest: DateISO }>()
           for (const meal of plan.meals) {
             if (meal.state._tag === "Cooked" || meal.date < today || meal.cookKind === "reheat") continue
             const recipe = yield* recipeRepo
@@ -128,7 +115,7 @@ export const procurementLive: Layer.Layer<
             }
           }
 
-          const shortfalls = new Map<string, { qty: Quantity; earliest: DateISO }>()
+          const shortfalls = new Map<IngredientId, { qty: Quantity; earliest: DateISO }>()
           for (const [ingredientId, need] of needs) {
             const onHand = stock
               .filter(
@@ -145,13 +132,13 @@ export const procurementLive: Layer.Layer<
           const vendors = new Map((yield* vendorRepo.all()).map((v) => [v.id, v]))
           const byVendor = new Map<VendorId, { items: Array<OrderItem>; orderBy: DateISO }>()
           for (const [ingredientId, shortfall] of shortfalls) {
-            const meta = catalog.get(ingredientId as never)
+            const meta = catalog.get(ingredientId)
             const vendor = meta?.preferredVendor !== undefined ? vendors.get(meta.preferredVendor) : undefined
             if (!vendor) continue
             const orderBy = orderByDateFor(shortfall.earliest, leadDaysFor(vendor.method))
             const entry = byVendor.get(vendor.id) ?? { items: [], orderBy }
             entry.items.push({
-              ingredientId: ingredientId as never,
+              ingredientId,
               quantity: shortfall.qty,
               received: false
             })
@@ -235,6 +222,12 @@ export const procurementLive: Layer.Layer<
             return o.state.eta > neededBy
           })
         })
-    } satisfies ProcurementApi)
+    } satisfies ProcurementApi
+    return {
+      proposeOrders: Effect.fn("Procurement.proposeOrders")(api.proposeOrders),
+      markPlaced: Effect.fn("Procurement.markPlaced")(api.markPlaced),
+      recordArrival: Effect.fn("Procurement.recordArrival")(api.recordArrival),
+      slippedOrders: Effect.fn("Procurement.slippedOrders")(api.slippedOrders)
+    } satisfies ProcurementApi
   })
 )

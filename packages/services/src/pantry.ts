@@ -1,8 +1,7 @@
-import { withSpans } from "./tracing.ts"
 import { Context, Effect, Layer } from "effect"
 import type { IngredientStock, Quantity, StockHolding, StockLocation } from "@mealops/domain/entities"
 import type { IngredientId, StockItemId } from "@mealops/domain/primitives"
-import { isBelowPar, parFraction, quantityIsEmpty } from "@mealops/domain/rules"
+import { isBelowPar, parFraction, quantityIsEmpty, withAmount } from "@mealops/domain/rules"
 import { StockRepo, StockNotFound } from "./repos.ts"
 
 export interface PantryApi {
@@ -32,7 +31,7 @@ export const pantryLive: Layer.Layer<Pantry, never, StockRepo> = Layer.effect(Pa
   Effect.gen(function* () {
     const repo = yield* StockRepo
 
-    return withSpans("Pantry", {
+    const api = {
       wholePantry: () => repo.all(),
 
       inLocation: (location) =>
@@ -77,12 +76,7 @@ export const pantryLive: Layer.Layer<Pantry, never, StockRepo> = Layer.effect(Pa
                         : i.quantity.count),
                   0
                 )
-              const have: Quantity =
-                par._tag === "Mass"
-                  ? { _tag: "Mass", grams: total as never }
-                  : par._tag === "Volume"
-                    ? { _tag: "Volume", millilitres: total as never }
-                    : { _tag: "Pieces", count: total as never }
+              const have: Quantity = withAmount(par, total)
               if (isBelowPar(have, par)) {
                 result.push({ ingredientId, have, fraction: parFraction(have, par) ?? 0 })
               }
@@ -90,6 +84,14 @@ export const pantryLive: Layer.Layer<Pantry, never, StockRepo> = Layer.effect(Pa
             return result
           })
         )
-    } satisfies PantryApi)
+    } satisfies PantryApi
+    return {
+      wholePantry: Effect.fn("Pantry.wholePantry")(api.wholePantry),
+      inLocation: Effect.fn("Pantry.inLocation")(api.inLocation),
+      stockArrived: Effect.fn("Pantry.stockArrived")(api.stockArrived),
+      transformStock: Effect.fn("Pantry.transformStock")(api.transformStock),
+      correctStock: Effect.fn("Pantry.correctStock")(api.correctStock),
+      belowPar: Effect.fn("Pantry.belowPar")(api.belowPar)
+    } satisfies PantryApi
   })
 )

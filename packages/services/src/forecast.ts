@@ -1,4 +1,3 @@
-import { withSpans } from "./tracing.ts"
 import { Context, Effect, Layer } from "effect"
 import type { DepletionLine, WeekPlan } from "@mealops/domain/entities"
 import type { DateISO } from "@mealops/domain/primitives"
@@ -22,7 +21,7 @@ export const forecastLive: Layer.Layer<
     const recipeRepo = yield* RecipeRepo
     const ingredientRepo = yield* IngredientRepo
 
-    return withSpans("Forecast", {
+    const api = {
       depletion: (today) =>
         Effect.gen(function* () {
           const stock = (yield* stockRepo.all()).filter(
@@ -35,9 +34,12 @@ export const forecastLive: Layer.Layer<
           const nameOf = new Map(ingredients.map((i) => [i.id, i.name]))
           return projectDepletion(stock, meals, recipes, ingredients, today).map((p) => ({
             ...p,
-            name: nameOf.get(p.ingredientId) ?? (p.ingredientId as string)
+            name: nameOf.get(p.ingredientId) ?? String(p.ingredientId)
           }))
         })
-    } satisfies ForecastApi)
+    } satisfies ForecastApi
+    return {
+      depletion: Effect.fn("Forecast.depletion")(api.depletion)
+    } satisfies ForecastApi
   })
 )

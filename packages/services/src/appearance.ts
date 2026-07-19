@@ -1,4 +1,3 @@
-import { withSpans } from "./tracing.ts"
 import { Context, Effect, Layer } from "effect"
 import type { AppearanceSettings } from "@mealops/domain/entities"
 
@@ -43,9 +42,13 @@ export class Appearance extends Context.Service<Appearance, AppearanceApi>()("me
 export const appearanceLive: Layer.Layer<Appearance, never, AppearanceRepo> = Layer.effect(Appearance)(
   Effect.gen(function* () {
     const repo = yield* AppearanceRepo
-    return withSpans("Appearance", {
+    const api = {
       read: () => repo.get(),
       update: (settings) => repo.save(settings)
-    } satisfies AppearanceApi)
+    } satisfies AppearanceApi
+    return {
+      read: Effect.fn("Appearance.read")(api.read),
+      update: Effect.fn("Appearance.update")(api.update)
+    } satisfies AppearanceApi
   })
 )

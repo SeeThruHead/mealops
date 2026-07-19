@@ -91,7 +91,7 @@ const testLayer = Layer.mergeAll(kitchenLive, pantryLive).pipe(
 )
 
 const run = <A, E>(program: Effect.Effect<A, E, Kitchen | Pantry>): Promise<A> =>
-  Effect.runPromise(program.pipe(Effect.provide(testLayer)) as Effect.Effect<A, never>)
+  Effect.runPromise(Effect.orDie(program.pipe(Effect.provide(testLayer))))
 
 describe("Kitchen", () => {
   it("cooking the braise consumes stock; cooked food is never stock", async () => {
@@ -104,8 +104,8 @@ describe("Kitchen", () => {
         return { report, fridge }
       })
     )
-    expect(report(result).shortfalls).toHaveLength(0)
-    expect(report(result).plan.meals[0].state).toEqual({ _tag: "Cooked", on: "2026-07-21" })
+    expect(result.report.shortfalls).toHaveLength(0)
+    expect(result.report.plan.meals.at(0)?.state).toEqual({ _tag: "Cooked", on: "2026-07-21" })
     const chuck = result.fridge.find((s) => s.ingredientId === "i-chuck")
     expect(chuck?.quantity).toEqual(grams(100))
     expect(result.fridge).toHaveLength(2)
@@ -166,12 +166,9 @@ describe("Kitchen", () => {
         const pantry = yield* Pantry
         const rep = yield* kitchen.cookMeal(reheatPlan.id, makeMealId("m-reheat"), makeDateISO("2026-07-22"))
         return { rep, pantry: yield* pantry.wholePantry() }
-      }).pipe(Effect.provide(layer)) as unknown as Effect.Effect<{
-        rep: { plan: WeekPlan; shortfalls: ReadonlyArray<unknown> }
-        pantry: ReadonlyArray<StockHolding>
-      }>
+      }).pipe(Effect.provide(layer), Effect.orDie)
     )
-    expect(result.rep.plan.meals[0]!.state).toEqual({ _tag: "Cooked", on: "2026-07-22" })
+    expect(result.rep.plan.meals.at(0)?.state).toEqual({ _tag: "Cooked", on: "2026-07-22" })
     expect(result.rep.shortfalls).toHaveLength(0)
     expect(result.pantry).toEqual(stock)
   })
@@ -187,8 +184,3 @@ describe("Kitchen", () => {
     expect(ready.map((t) => t.title)).toEqual(["Carcass → stock"])
   })
 })
-
-const report = (r: { report: unknown }) => r.report as {
-  shortfalls: ReadonlyArray<unknown>
-  plan: WeekPlan
-}

@@ -7,7 +7,10 @@ import { RegistryProvider } from "@effect/atom-react"
 import { ThemeRoot } from "./ThemeRoot.tsx"
 import { App } from "./App.tsx"
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
+const rootElement = document.getElementById("root")
+if (rootElement === null) throw new Error("root element missing")
+
+ReactDOM.createRoot(rootElement).render(
   <React.StrictMode>
     <RegistryProvider>
       <ThemeRoot>

@@ -103,7 +103,7 @@ const layer = Layer.mergeAll(procurementLive, pantryLive).pipe(
 )
 
 const run = <A, E>(program: Effect.Effect<A, E, Procurement | Pantry>): Promise<A> =>
-  Effect.runPromise(program.pipe(Effect.provide(layer)) as Effect.Effect<A, never>)
+  Effect.runPromise(Effect.orDie(program.pipe(Effect.provide(layer))))
 
 describe("Procurement", () => {
   it("proposes per-vendor orders net of pantry, with lead-time order-by dates", async () => {
@@ -114,13 +114,14 @@ describe("Procurement", () => {
       })
     )
     expect(updated.orders).toHaveLength(2)
-    const voila = updated.orders.find((o) => o.vendor === "voila")!
-    const fish = updated.orders.find((o) => o.vendor === "fishmonger")!
+    const voila = updated.orders.find((o) => o.vendor === "voila")
+    const fish = updated.orders.find((o) => o.vendor === "fishmonger")
+    if (!voila || !fish) throw new Error("expected voila and fishmonger orders")
 
-    expect(voila.items[0].quantity).toEqual(grams(50))
+    expect(voila.items.at(0)?.quantity).toEqual(grams(50))
     expect(voila.orderBy).toBe("2026-07-20")
 
-    expect(fish.items[0].quantity).toEqual(grams(200))
+    expect(fish.items.at(0)?.quantity).toEqual(grams(200))
     expect(fish.orderBy).toBe("2026-07-22")
   })
 
@@ -130,7 +131,8 @@ describe("Procurement", () => {
         const proc = yield* Procurement
         const pantrySvc = yield* Pantry
         const withOrders = yield* proc.proposeOrders(plan.id, makeDateISO("2026-07-19"))
-        const fish = withOrders.orders.find((o) => o.vendor === "fishmonger")!
+        const fish = withOrders.orders.find((o) => o.vendor === "fishmonger")
+        if (!fish) throw new Error("expected fishmonger order")
         yield* proc.markPlaced(plan.id, fish.id)
         yield* proc.recordArrival(plan.id, fish.id, makeDateISO("2026-07-22"))
         return {
@@ -148,7 +150,8 @@ describe("Procurement", () => {
       Effect.gen(function* () {
         const proc = yield* Procurement
         const withOrders = yield* proc.proposeOrders(plan.id, makeDateISO("2026-07-19"))
-        const fish = withOrders.orders.find((o) => o.vendor === "fishmonger")!
+        const fish = withOrders.orders.find((o) => o.vendor === "fishmonger")
+        if (!fish) throw new Error("expected fishmonger order")
         yield* proc.markPlaced(plan.id, fish.id)
         yield* proc.recordArrival(plan.id, fish.id, makeDateISO("2026-07-22"))
         return yield* proc.recordArrival(plan.id, fish.id, makeDateISO("2026-07-23")).pipe(Effect.flip)
@@ -162,13 +165,14 @@ describe("Procurement", () => {
       Effect.gen(function* () {
         const proc = yield* Procurement
         const withOrders = yield* proc.proposeOrders(plan.id, makeDateISO("2026-07-19"))
-        const voila = withOrders.orders.find((o) => o.vendor === "voila")!
+        const voila = withOrders.orders.find((o) => o.vendor === "voila")
+        if (!voila) throw new Error("expected voila order")
 
         yield* proc.markPlaced(plan.id, voila.id, makeDateISO("2026-07-24"))
         return yield* proc.slippedOrders(plan.id)
       })
     )
     expect(slipped).toHaveLength(1)
-    expect(slipped[0].vendor).toBe("voila")
+    expect(slipped.at(0)?.vendor).toBe("voila")
   })
 })

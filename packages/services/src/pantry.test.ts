@@ -38,7 +38,7 @@ const runWith = <A, E>(
   program: Effect.Effect<A, E, Pantry>
 ): Promise<A> =>
   Effect.runPromise(
-    program.pipe(Effect.provide(pantryLive.pipe(Layer.provide(stockRepoInMemory(initial))))) as Effect.Effect<A, never>
+    Effect.orDie(program.pipe(Effect.provide(pantryLive.pipe(Layer.provide(stockRepoInMemory(initial))))))
   )
 
 describe("Pantry", () => {
@@ -81,7 +81,7 @@ describe("Pantry", () => {
       })
     )
     expect(low).toHaveLength(1)
-    expect(low[0].fraction).toBeCloseTo(0.24)
+    expect(low.at(0)?.fraction).toBeCloseTo(0.24)
   })
 
   it("correcting stock to zero deletes the line", async () => {

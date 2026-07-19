@@ -30,11 +30,10 @@ export interface Palette {
 
 const hex = (n: number) => Math.round(Math.min(255, Math.max(0, n))).toString(16).padStart(2, "0")
 
-const mix = (a: string, b: string, t: number): string => {
-  const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16))
-  const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16))
-  return `#${pa.map((v, i) => hex(v + (pb[i] - v) * t)).join("")}`
-}
+const channel = (color: string, i: number): number => parseInt(color.slice(i, i + 2), 16)
+
+const mix = (a: string, b: string, t: number): string =>
+  `#${[1, 3, 5].map((i) => hex(channel(a, i) + (channel(b, i) - channel(a, i)) * t)).join("")}`
 
 export const shades = (base: string): MantineColorsTuple =>
   [
@@ -48,9 +47,29 @@ export const shades = (base: string): MantineColorsTuple =>
     mix(base, "#000000", 0.24),
     mix(base, "#000000", 0.4),
     mix(base, "#000000", 0.54)
-  ] as unknown as MantineColorsTuple
+  ]
 
-export const PALETTES = {
+export const paletteKeys = [
+  "hearth",
+  "olive-grove",
+  "ink-brass",
+  "aubergine",
+  "forest-linen",
+  "slate-saffron",
+  "espresso",
+  "fig",
+  "matcha",
+  "oxblood",
+  "coastal-fog",
+  "juniper",
+  "sandstone",
+  "porcelain-teal",
+  "midnight-plum",
+] as const
+
+export type PaletteKey = (typeof paletteKeys)[number]
+
+export const PALETTES: Record<PaletteKey, Palette> = {
   hearth: {
     name: "Hearth",
     description: "The flagship: warm cream, terracotta, herb sage.",
@@ -68,19 +87,19 @@ export const PALETTES = {
       accent: [
         "#FBEFE9", "#F4DCD0", "#EAC0AC", "#DFA286", "#D68965",
         "#C4532D", "#B04A28", "#963F22", "#7A2E14", "#5E2510"
-      ] as unknown as MantineColorsTuple,
+      ],
       good: [
         "#EFF3EE", "#DCE5DA", "#C2D1BF", "#A7BDA3", "#8FAB8A",
         "#5F7F5C", "#547151", "#486044", "#3B4F38", "#2F402D"
-      ] as unknown as MantineColorsTuple,
+      ],
       warn: [
         "#F9F1E2", "#F0E1C2", "#E5CD9B", "#DAB973", "#D0A852",
         "#C08A2D", "#AC7C28", "#926A22", "#78571C", "#5E4416"
-      ] as unknown as MantineColorsTuple,
+      ],
       neutral: [
         "#F7F4F0", "#EAE2D8", "#D8CCBD", "#C5B5A1", "#B3A089",
         "#8A7F73", "#7C7268", "#685F57", "#544D47", "#403B36"
-      ] as unknown as MantineColorsTuple
+      ]
     }
   },
   "olive-grove": {
@@ -267,9 +286,6 @@ export const PALETTES = {
   }
 } as const satisfies Record<string, Palette>
 
-export type PaletteKey = keyof typeof PALETTES
-
-export const paletteKeys = Object.keys(PALETTES) as ReadonlyArray<PaletteKey>
 
 export const paletteDark = (palette: Palette) =>
   palette.dark ?? {

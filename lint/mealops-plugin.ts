@@ -1,4 +1,4 @@
-const DIRECTIVE = /@ts-(expect-error|ignore|nocheck)|eslint-|oxlint-|<reference|@vitest-environment|@jsxImportSource/
+const DIRECTIVE = /eslint-|oxlint-|<reference|@vitest-environment|@jsxImportSource/
 
 const plugin = {
   meta: { name: "mealops" },

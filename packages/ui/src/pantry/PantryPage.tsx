@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react"
 import { EatMeDownFlag, ParLevelIndicator, type PantryItem } from "./PantryTable.tsx"
 import { PantryStatusPanel, type DepletionItem } from "./PantryStatusPanel.tsx"
 import type { IngredientCategoryKey, StockLocation } from "../theme.ts"
-import { tokens } from "../theme.ts"
+import { asIngredientCategory, asStockLocation, memberOf, tokens } from "../theme.ts"
 
 export type PantrySort = "name" | "quantity" | "par"
 
@@ -15,6 +15,8 @@ const compare: Record<PantrySort, (a: PantryItem, b: PantryItem) => number> = {
 }
 
 const LOCATIONS: ReadonlyArray<StockLocation> = ["fridge", "freezer", "pantry"]
+
+const asPantrySort = memberOf(["name", "quantity", "par"] as const)
 
 export function PantryBrowser({ items }: { items: ReadonlyArray<PantryItem> }) {
   const [location, setLocation] = useState<StockLocation>("fridge")
@@ -48,7 +50,7 @@ export function PantryBrowser({ items }: { items: ReadonlyArray<PantryItem> }) {
       <Group gap="sm" align="center">
         <SegmentedControl
           value={location}
-          onChange={(v) => setLocation(v as StockLocation)}
+          onChange={(v) => { const loc = asStockLocation(v); if (loc) setLocation(loc) }}
           data={LOCATIONS.map((loc) => ({
             value: loc,
             label: `${loc.charAt(0).toUpperCase() + loc.slice(1)} · ${count(loc)}`
@@ -64,7 +66,7 @@ export function PantryBrowser({ items }: { items: ReadonlyArray<PantryItem> }) {
         />
         <Select
           value={sort}
-          onChange={(v) => v && setSort(v as PantrySort)}
+          onChange={(v) => { const s = asPantrySort(v); if (s) setSort(s) }}
           aria-label="Sort by"
           data={[
             { value: "name", label: "Name" },
@@ -106,6 +108,11 @@ export function PantryBrowser({ items }: { items: ReadonlyArray<PantryItem> }) {
   )
 }
 
+const categoryTone = (category: string): string => {
+  const key = asIngredientCategory(category)
+  return key ? tokens.ingredientCategory[key] : "stone"
+}
+
 function GroupRows({ category, rows }: { category: string; rows: ReadonlyArray<PantryItem> }) {
   return (
     <>
@@ -117,7 +124,7 @@ function GroupRows({ category, rows }: { category: string; rows: ReadonlyArray<P
               h={7}
               style={{
                 borderRadius: 7,
-                background: `var(--mantine-color-${tokens.ingredientCategory[category as IngredientCategoryKey] ?? "stone"}-5)`
+                background: `var(--mantine-color-${categoryTone(category)}-5)`
               }}
             />
             <Text size="xs" fw={700} tt="uppercase" c="dimmed" style={{ letterSpacing: "0.1em" }}>

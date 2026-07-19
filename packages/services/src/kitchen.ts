@@ -1,4 +1,3 @@
-import { withSpans } from "./tracing.ts"
 import { Context, Data, Effect, Layer } from "effect"
 import type { PrepTask, WeekPlan } from "@mealops/domain/entities"
 import type { DateISO, MealId, PlanId, TaskId } from "@mealops/domain/primitives"
@@ -57,7 +56,7 @@ export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | Rec
       const planRepo = yield* PlanRepo
       const recipeRepo = yield* RecipeRepo
 
-      return withSpans("Kitchen", {
+      const api = {
         cookMeal: (planId, mealId, cookedOn) =>
           Effect.gen(function* () {
             const plan = yield* planRepo.get(planId)
@@ -117,6 +116,11 @@ export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | Rec
               }
             })
           )
-      } satisfies KitchenApi)
+      } satisfies KitchenApi
+    return {
+      cookMeal: Effect.fn("Kitchen.cookMeal")(api.cookMeal),
+      completeTask: Effect.fn("Kitchen.completeTask")(api.completeTask),
+      tasksFor: Effect.fn("Kitchen.tasksFor")(api.tasksFor)
+    } satisfies KitchenApi
     })
   )

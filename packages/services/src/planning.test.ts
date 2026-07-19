@@ -40,7 +40,7 @@ const run = <A, E>(
   Effect.runPromise(
     program.pipe(
       Effect.provide(planningLive.pipe(Layer.provide(planRepoInMemory(initial))))
-    ) as Effect.Effect<A, never>
+    ).pipe(Effect.orDie)
   )
 
 describe("Planning", () => {
@@ -65,8 +65,8 @@ describe("Planning", () => {
       })
     )
     expect(plans).toHaveLength(1)
-    expect(plans[0].theme).toBe("new theme")
-    expect(plans[0].id).toBe("p-old")
+    expect(plans.at(0)?.theme).toBe("new theme")
+    expect(plans.at(0)?.id).toBe("p-old")
   })
 
   it("activate flips status; planFor prefers active and finds by any date in the week", async () => {
@@ -90,22 +90,20 @@ describe("Planning", () => {
           recipeId: makeRecipeId("r-reheat-braise"),
           cookKind: "reheat"
         })
-        return swapped.meals[0]
+        return swapped.meals.at(0)
       })
     )
-    expect(result.recipeId).toBe("r-reheat-braise")
-    expect(result.cookKind).toBe("reheat")
+    expect(result?.recipeId).toBe("r-reheat-braise")
+    expect(result?.cookKind).toBe("reheat")
 
     const err = await run(
       [
         {
           ...basePlan("p-1", "active"),
-          meals: [
-            {
-              ...basePlan("p-1", "active").meals[0],
-              state: { _tag: "Cooked", on: makeDateISO("2026-07-21") }
-            }
-          ]
+          meals: basePlan("p-1", "active").meals.map((m) => ({
+            ...m,
+            state: { _tag: "Cooked", on: makeDateISO("2026-07-21") }
+          }))
         }
       ],
       Effect.gen(function* () {
@@ -116,13 +114,6 @@ describe("Planning", () => {
       })
     )
     expect(err._tag).toBe("MealAlreadyHappened")
-  })
-
-  it("swapMeal with an empty change does not typecheck", () => {
-    const planning = null as unknown as PlanningApi
-    // @ts-expect-error MealChange requires at least one of recipeId/cookKind
-    const _empty = () => planning.swapMeal(makePlanId("p-1"), makeMealId("m-1"), {})
-    expect(_empty).toBeTypeOf("function")
   })
 
   it("addTask amends an active plan; invalid amendments are rejected typed", async () => {

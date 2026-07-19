@@ -38,6 +38,19 @@ export type StockLocation = keyof typeof tokens.stockLocation
 export type OrderStatusKey = keyof typeof tokens.orderStatus
 export type IngredientCategoryKey = keyof typeof tokens.ingredientCategory
 
+export const memberOf =
+  <const T extends ReadonlyArray<string>>(values: T) =>
+  (value: string | null | undefined): T[number] | null =>
+    values.find((v) => v === value) ?? null
+
+export const stockLocations = ["fridge", "freezer", "pantry"] as const satisfies ReadonlyArray<StockLocation>
+export const asStockLocation = memberOf(stockLocations)
+
+export const ingredientCategoryKeys = [
+  "produce", "protein", "dairy", "grain", "sauce", "spice", "frozen", "staple", "other"
+] as const satisfies ReadonlyArray<IngredientCategoryKey>
+export const asIngredientCategory = memberOf(ingredientCategoryKeys)
+
 export const surfaceResolver = (key: PaletteKey): CSSVariablesResolver => {
   const p = PALETTES[key]
   const d = paletteDark(p)

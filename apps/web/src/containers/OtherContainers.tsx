@@ -2,7 +2,7 @@ import { Grid, Modal, Stack, Title } from "@mantine/core"
 import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react"
 import { useState } from "react"
 import type { Recipe } from "@mealops/domain/entities"
-import { makeLeadTimeDays, makeVendorId } from "@mealops/domain/primitives"
+import { makeKcal, makeLeadTimeDays, makeProteinGrams, makeVendorId } from "@mealops/domain/primitives"
 import {
   Calendar,
   EmptyState,
@@ -53,33 +53,33 @@ export function CalendarContainer({ onSelectDay }: { onSelectDay: (date: string)
 function CalendarView({ plan, onSelectDay }: { plan: NonNullable<ReturnType<typeof valueOrNull<import("@mealops/domain/entities").WeekPlan | null, unknown>>>; onSelectDay: (date: string) => void }) {
   const recipes = valueOr(useAtomValue(recipesAtom), [])
   const vendors = valueOr(useAtomValue(vendorsAtom), [])
-  const vendorName = (id: string) => vendors.find((v) => (v.id as string) === id)?.name ?? id
+  const vendorName = (id: string) => vendors.find((v) => (v.id) === id)?.name ?? id
   const [zoom, setZoom] = useState<CalendarZoom>("week")
   const date = today()
 
-  const nameOf = new Map(recipes.map((r) => [r.id as string, r.name]))
-  const dates = [...new Set(plan.meals.map((m) => m.date as string))]
+  const nameOf = new Map(recipes.map((r) => [r.id, r.name]))
+  const dates = [...new Set(plan.meals.map((m) => m.date))]
   const days = dates.map((d) => ({
     date: d,
     isDraft: plan.status === "draft",
     meals: plan.meals
-      .filter((m) => (m.date as string) === d)
+      .filter((m) => (m.date) === d)
       .map((m) => ({
-        id: m.id as string,
+        id: m.id,
         slot: m.slot,
-        title: nameOf.get(m.recipeId as string) ?? (m.recipeId as string),
+        title: nameOf.get(m.recipeId) ?? (m.recipeId),
         cooked: m.state._tag === "Cooked"
       })),
     markers: [
       ...plan.tasks
-        .filter((t) => (t.date as string) === d)
+        .filter((t) => (t.date) === d)
         .map((t) => ({ kind: "prep" as const, label: t.title })),
       ...plan.orders
-        .filter((o) => (o.orderBy as string) === d)
-        .map((o) => ({ kind: "order" as const, label: `${vendorName(o.vendor as string)} order`, vendor: o.vendor as string })),
+        .filter((o) => (o.orderBy) === d)
+        .map((o) => ({ kind: "order" as const, label: `${vendorName(o.vendor)} order`, vendor: o.vendor })),
       ...plan.orders
-        .filter((o) => (orderEta(o) as string | undefined) === d)
-        .map((o) => ({ kind: "delivery" as const, label: `${vendorName(o.vendor as string)} arrives`, vendor: o.vendor as string }))
+        .filter((o) => (orderEta(o)) === d)
+        .map((o) => ({ kind: "delivery" as const, label: `${vendorName(o.vendor)} arrives`, vendor: o.vendor }))
     ]
   }))
 
@@ -88,7 +88,7 @@ function CalendarView({ plan, onSelectDay }: { plan: NonNullable<ReturnType<type
       days={days}
       zoom={zoom}
       onZoomChange={setZoom}
-      anchorDate={(plan.weekStart as string) > (date as string) ? (plan.weekStart as string) : date}
+      anchorDate={String(plan.weekStart) > String(date) ? plan.weekStart : date}
       today={date}
       onSelectDay={onSelectDay}
       onSelectMarker={(d) => onSelectDay(d)}
@@ -120,18 +120,18 @@ function RecipesGrid({ recipes }: { recipes: ReadonlyArray<Recipe> }) {
       <Title order={2}>Recipes</Title>
       <Grid>
         {recipes.map((r) => (
-          <Grid.Col key={r.id as string} span={{ base: 12, md: 6, lg: 4 }}>
+          <Grid.Col key={r.id} span={{ base: 12, md: 6, lg: 4 }}>
             <RecipeCard
               name={r.name}
               summary={r.summary}
-              servings={r.servings as number}
-              totalMinutes={r.totalMinutes as number | undefined}
+              servings={r.servings}
+              totalMinutes={r.totalMinutes}
               macrosPerServing={
                 r.macrosPerServing
-                  ? { kcal: r.macrosPerServing.kcal as number, proteinG: r.macrosPerServing.protein as number }
+                  ? { kcal: r.macrosPerServing.kcal, proteinG: r.macrosPerServing.protein }
                   : undefined
               }
-              tags={r.tags as string[]}
+              tags={[...r.tags]}
               onOpen={() => setOpen(r)}
             />
           </Grid.Col>
@@ -149,23 +149,23 @@ export function RecipeViewer({ recipe }: { recipe: Recipe }) {
     <RecipeDetail
       name={recipe.name}
       summary={recipe.summary}
-      servings={recipe.servings as number}
-      totalMinutes={recipe.totalMinutes as number | undefined}
+      servings={recipe.servings}
+      totalMinutes={recipe.totalMinutes}
       macrosPerServing={
         recipe.macrosPerServing
           ? {
-              kcal: recipe.macrosPerServing.kcal as number,
-              proteinG: recipe.macrosPerServing.protein as number
+              kcal: recipe.macrosPerServing.kcal,
+              proteinG: recipe.macrosPerServing.protein
             }
           : undefined
       }
       ingredients={recipe.ingredients.map((i) => ({
-        name: i.ingredientId as string,
+        name: i.ingredientId,
         quantity: quantityLabel(i.quantity),
         note: i.note
       }))}
-      steps={recipe.steps as string[]}
-      tags={recipe.tags as string[]}
+      steps={[...recipe.steps]}
+      tags={[...recipe.tags]}
     />
   )
 }
@@ -183,31 +183,31 @@ export function OrdersContainer() {
 function OrdersView({ plan }: { plan: import("@mealops/domain/entities").WeekPlan }) {
   const ingredients = valueOr(useAtomValue(ingredientsAtom), [])
   const vendors = valueOr(useAtomValue(vendorsAtom), [])
-  const vendorOf = (id: string) => vendors.find((v) => (v.id as string) === id)
+  const vendorOf = (id: string) => vendors.find((v) => (v.id) === id)
   const placeOrder = useAtomSet(orderPlacedMut)
   const arriveOrder = useAtomSet(orderArrivedMut)
   const date = today()
-  const ingredientName = (id: string) => ingredients.find((i) => (i.id as string) === id)?.name ?? id
+  const ingredientName = (id: string) => ingredients.find((i) => (i.id) === id)?.name ?? id
 
   return (
     <Stack>
       <Title order={2}>
         Orders — week of{" "}
-        {new Date(`${plan.weekStart as string}T00:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric" })}
+        {new Date(`${plan.weekStart}T00:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric" })}
       </Title>
       <OrdersBoard
         orders={plan.orders.map((o) => ({
-          id: o.id as string,
-          vendorName: vendorOf(o.vendor as string)?.name ?? (o.vendor as string),
-          methodKind: vendorOf(o.vendor as string)?.method._tag ?? "SelfSourced",
+          id: o.id,
+          vendorName: vendorOf(o.vendor)?.name ?? (o.vendor),
+          methodKind: vendorOf(o.vendor)?.method._tag ?? "SelfSourced",
           status: orderStatusKey(o),
-          orderByDate: o.orderBy as string,
-          etaDate: orderEta(o) as string | undefined,
-          dueToday: o.state._tag === "Proposed" && (o.orderBy as string) <= (date as string),
+          orderByDate: o.orderBy,
+          etaDate: orderEta(o),
+          dueToday: o.state._tag === "Proposed" && (o.orderBy) <= (date),
           notes: o.notes,
           items: o.items.map((i, idx) => ({
             id: `${o.id}-${idx}`,
-            name: ingredientName(i.ingredientId as string),
+            name: ingredientName(i.ingredientId),
             quantity: quantityLabel(i.quantity),
             received: i.received
           })),
@@ -240,11 +240,11 @@ function JournalView({ notes }: { notes: ReadonlyArray<import("@mealops/domain/e
       />
       <JournalTimeline
         notes={notes.map((n) => ({
-          id: n.id as string,
+          id: n.id,
           at: n.at,
           author: n.author,
           text: n.text,
-          tags: n.tags as string[]
+          tags: [...n.tags]
         }))}
       />
     </Stack>
@@ -258,10 +258,10 @@ function VendorSection() {
   return (
     <VendorManager
       vendors={vendors.map((v) => ({
-        id: v.id as string,
+        id: v.id,
         name: v.name,
         kind: v.method._tag,
-        leadDays: v.method._tag === "Delivery" ? (v.method.leadTimeDays as number) : undefined
+        leadDays: v.method._tag === "Delivery" ? (v.method.leadTimeDays) : undefined
       }))}
       onSave={(vm) =>
         save({
@@ -288,7 +288,7 @@ function AppearanceSection() {
   if (!appearance) return null
   return (
     <PalettePicker
-      value={appearance.palette as PaletteKey}
+      value={appearance.palette}
       onChange={(palette) => save({ settings: { ...appearance, palette } })}
     />
   )
@@ -320,15 +320,15 @@ function SettingsView({ guidance }: { guidance: import("@mealops/domain/entities
       {guidance && (
         <PlanningGuidanceForm
           value={{
-            calorieTarget: guidance.calorieTarget as number,
-            proteinTargetG: guidance.proteinTarget as number,
+            calorieTarget: guidance.calorieTarget,
+            proteinTargetG: guidance.proteinTarget,
             guidance: guidance.guidance
           }}
           onSave={(v) =>
             updateGuidance({
               value: {
-                calorieTarget: v.calorieTarget as never,
-                proteinTarget: v.proteinTargetG as never,
+                calorieTarget: makeKcal(v.calorieTarget),
+                proteinTarget: makeProteinGrams(v.proteinTargetG),
                 guidance: v.guidance
               }
             })

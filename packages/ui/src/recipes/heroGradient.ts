@@ -8,17 +8,17 @@ const PALETTES: ReadonlyArray<readonly [string, string, string]> = [
 
 const hex = (n: number) => Math.round(Math.min(255, Math.max(0, n))).toString(16).padStart(2, "0")
 
-const deepen = (color: string, t = 0.45): string => {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16))
-  return `#${hex(r * (1 - t))}${hex(g * (1 - t))}${hex(b * (1 - t))}`
-}
+const channel = (color: string, i: number): number => parseInt(color.slice(i, i + 2), 16)
+
+const deepen = (color: string, t = 0.45): string =>
+  `#${hex(channel(color, 1) * (1 - t))}${hex(channel(color, 3) * (1 - t))}${hex(channel(color, 5) * (1 - t))}`
 
 const stop = (color: string) => `light-dark(${color}, ${deepen(color)})`
 
 export const heroGradient = (name: string): string => {
   let hash = 0
   for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) | 0
-  const [a, b, c] = PALETTES[Math.abs(hash) % PALETTES.length]
+  const [a, b, c] = PALETTES[Math.abs(hash) % PALETTES.length] ?? ["#E9D6C7", "#B3A089", "#544D47"]
   const angle = 100 + (Math.abs(hash >> 4) % 60)
   return `linear-gradient(${angle}deg, ${stop(a)} 0%, ${stop(b)} 55%, ${stop(c)} 100%)`
 }

@@ -1,5 +1,5 @@
 import { Badge, Group, Progress, Table, Tabs, Text, Tooltip } from "@mantine/core"
-import { tokens, type IngredientCategoryKey, type StockLocation } from "../theme.ts"
+import { asStockLocation, tokens, type IngredientCategoryKey, type StockLocation } from "../theme.ts"
 
 export interface PantryItem {
   readonly id: string
@@ -49,7 +49,7 @@ const LOCATIONS: ReadonlyArray<StockLocation> = ["fridge", "freezer", "pantry"]
 
 export function StockLocationTabs({ items, activeLocation, onLocationChange }: StockLocationTabsProps) {
   return (
-    <Tabs value={activeLocation} onChange={(v) => v && onLocationChange(v as StockLocation)}>
+    <Tabs value={activeLocation} onChange={(v) => { const loc = asStockLocation(v); if (loc) onLocationChange(loc) }}>
       <Tabs.List>
         {LOCATIONS.map((loc) => {
           const count = items.filter((i) => i.location === loc).length

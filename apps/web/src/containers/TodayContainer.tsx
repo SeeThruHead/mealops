@@ -18,7 +18,7 @@ export function TodayContainer({
   const recipes = valueOr(useAtomValue(recipesAtom), [])
   const ingredients = valueOr(useAtomValue(ingredientsAtom), [])
   const vendors = valueOr(useAtomValue(vendorsAtom), [])
-  const vendorOf = (id: string) => vendors.find((v) => (v.id as string) === id)
+  const vendorOf = (id: string) => vendors.find((v) => (v.id) === id)
   const refreshPlan = useAtomRefresh(planAtom)
   const cook = useAtomSet(cookMealMut)
   const completeTask = useAtomSet(completeTaskMut)
@@ -32,20 +32,20 @@ export function TodayContainer({
   if (!AsyncResult.isSuccess(planResult)) return <LoadingState rows={4} />
   const plan = planResult.value
 
-  const recipeById = new Map(recipes.map((r) => [r.id as string, r]))
+  const recipeById = new Map(recipes.map((r) => [r.id, r]))
   const meals = (plan?.meals ?? [])
     .filter((m) => m.date === date)
     .map((m) => {
-      const recipe = recipeById.get(m.recipeId as string)
+      const recipe = recipeById.get(m.recipeId)
       return {
-        id: m.id as string,
+        id: m.id,
         title: recipe?.name ?? m.recipeId,
         slot: m.slot,
         cookType: m.cookKind,
         description: recipe?.summary,
         kcalPerPortion: recipe?.macrosPerServing?.kcal,
         proteinGPerPortion: recipe?.macrosPerServing?.protein,
-        portions: m.portions as number,
+        portions: m.portions,
         cooked: m.state._tag === "Cooked"
       }
     })
@@ -55,7 +55,7 @@ export function TodayContainer({
   const tasks: ReadonlyArray<KitchenTask> = (plan?.tasks ?? [])
     .filter((t) => t.date === date)
     .map((t) => ({
-      id: t.id as string,
+      id: t.id,
       title: t.title,
       kind: "prep",
       details: t.details,
@@ -66,16 +66,16 @@ export function TodayContainer({
 
   const orderCards = plan
     ? [...ordersDueToday(plan, date), ...deliveriesToday(plan, date)].map((o) => ({
-        id: o.id as string,
-        vendorName: vendorOf(o.vendor as string)?.name ?? (o.vendor as string),
-        methodKind: vendorOf(o.vendor as string)?.method._tag ?? ("SelfSourced" as const),
+        id: o.id,
+        vendorName: vendorOf(o.vendor)?.name ?? (o.vendor),
+        methodKind: vendorOf(o.vendor)?.method._tag ?? ("SelfSourced" as const),
         status: orderStatusKey(o),
-        orderByDate: o.orderBy as string,
-        etaDate: orderEta(o) as string | undefined,
+        orderByDate: o.orderBy,
+        etaDate: orderEta(o),
         dueToday: o.state._tag === "Proposed",
         items: o.items.map((i, idx) => ({
           id: `${o.id}-${idx}`,
-          name: ingredients.find((n) => n.id === i.ingredientId)?.name ?? (i.ingredientId as string),
+          name: ingredients.find((n) => n.id === i.ingredientId)?.name ?? (i.ingredientId),
           quantity: quantityLabel(i.quantity),
           received: i.received
         }))
@@ -95,21 +95,25 @@ export function TodayContainer({
       orders={orderCards}
       nudges={[]}
       onMealCooked={(mealId) => {
-        if (plan) cook({ planId: plan.id, mealId: mealId as never, date })
+        const meal = plan?.meals.find((m) => m.id === mealId)
+        if (plan && meal) cook({ planId: plan.id, mealId: meal.id, date })
       }}
       onOpenRecipe={(mealId) => {
-        const meal = plan?.meals.find((m) => (m.id as string) === mealId)
-        if (meal) onOpenRecipe(meal.recipeId as string)
+        const meal = plan?.meals.find((m) => (m.id) === mealId)
+        if (meal) onOpenRecipe(meal.recipeId)
       }}
       onTaskToggle={(taskId) => {
-        if (plan) completeTask({ planId: plan.id, taskId: taskId as never })
+        const task = plan?.tasks.find((t) => t.id === taskId)
+        if (plan && task) completeTask({ planId: plan.id, taskId: task.id })
       }}
       onThawToggle={() => {}}
       onOrderPlaced={(orderId) => {
-        if (plan) placeOrder({ planId: plan.id, orderId: orderId as never })
+        const order = plan?.orders.find((o) => o.id === orderId)
+        if (plan && order) placeOrder({ planId: plan.id, orderId: order.id })
       }}
       onOrderArrived={(orderId) => {
-        if (plan) arriveOrder({ planId: plan.id, orderId: orderId as never, date })
+        const order = plan?.orders.find((o) => o.id === orderId)
+        if (plan && order) arriveOrder({ planId: plan.id, orderId: order.id, date })
       }}
     />
   )

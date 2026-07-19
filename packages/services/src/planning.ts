@@ -1,4 +1,3 @@
-import { withSpans } from "./tracing.ts"
 import { Context, Data, Effect, Layer, Schema } from "effect"
 import { CookKind as CookKindSchema, WeekPlan as WeekPlanSchema } from "@mealops/domain/entities"
 import type { CookKind, PrepTask, WeekPlan } from "@mealops/domain/entities"
@@ -17,14 +16,11 @@ export class NoCurrentPlan extends Data.TaggedError("NoCurrentPlan")<{
   readonly date: DateISO
 }> {}
 
-export type MealChange =
-  | { readonly recipeId: RecipeId; readonly cookKind?: CookKind }
-  | { readonly recipeId?: RecipeId; readonly cookKind: CookKind }
-
 export const MealChangeSchema = Schema.Union([
   Schema.Struct({ recipeId: RecipeIdSchema, cookKind: Schema.optionalKey(CookKindSchema) }),
   Schema.Struct({ recipeId: Schema.optionalKey(RecipeIdSchema), cookKind: CookKindSchema })
 ])
+export type MealChange = typeof MealChangeSchema.Type
 
 export interface PlanningApi {
 
@@ -78,7 +74,7 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
   Effect.gen(function* () {
     const repo = yield* PlanRepo
 
-    return withSpans("Planning", {
+    const api = {
       draftWeek: (plan) =>
         Effect.gen(function* () {
           const existing = (yield* repo.all()).find((p) => p.weekStart === plan.weekStart)
@@ -146,6 +142,15 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
           })
           return yield* repo.upsert(updated)
         })
-    } satisfies PlanningApi)
+    } satisfies PlanningApi
+    return {
+      draftWeek: Effect.fn("Planning.draftWeek")(api.draftWeek),
+      activateWeek: Effect.fn("Planning.activateWeek")(api.activateWeek),
+      swapMeal: Effect.fn("Planning.swapMeal")(api.swapMeal),
+      planFor: Effect.fn("Planning.planFor")(api.planFor),
+      allPlans: Effect.fn("Planning.allPlans")(api.allPlans),
+      addTask: Effect.fn("Planning.addTask")(api.addTask),
+      removeTask: Effect.fn("Planning.removeTask")(api.removeTask)
+    } satisfies PlanningApi
   })
 )

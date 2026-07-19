@@ -17,23 +17,23 @@ export function PantryContainer() {
 
 function PantryView({ stock }: { stock: ReadonlyArray<StockHolding> }) {
   const ingredients = valueOr(useAtomValue(ingredientsAtom), [])
-  const nameOf = new Map(ingredients.map((i) => [i.id as string, i.name]))
-  const categoryOf = new Map(ingredients.map((i) => [i.id as string, i.category]))
+  const nameOf = new Map(ingredients.map((i) => [i.id, i.name]))
+  const categoryOf = new Map(ingredients.map((i) => [i.id, i.category]))
   const parOf = new Map(
-    ingredients.filter((i) => i.parLevel !== undefined).map((i) => [i.id as string, i.parLevel!])
+    ingredients.flatMap((i) => (i.parLevel !== undefined ? [[i.id, i.parLevel] as const] : []))
   )
 
   const items: ReadonlyArray<PantryItem> = stock.map((s) => {
-      const par = parOf.get(s.ingredientId as string)
+      const par = parOf.get(s.ingredientId)
       const amount = (q: typeof s.quantity) =>
         q._tag === "Mass" ? q.grams : q._tag === "Volume" ? q.millilitres : q.count
       return {
-        id: s.id as string,
-        name: nameOf.get(s.ingredientId as string) ?? (s.ingredientId as string),
+        id: s.id,
+        name: nameOf.get(s.ingredientId) ?? (s.ingredientId),
         quantity: quantityLabel(s.quantity),
         quantityValue: amount(s.quantity),
         location: s.location,
-        category: categoryOf.get(s.ingredientId as string),
+        category: categoryOf.get(s.ingredientId),
         parFraction:
           par && par._tag === s.quantity._tag ? amount(s.quantity) / amount(par) : undefined,
         eatMeDown: s.eatMeDown,
@@ -47,7 +47,7 @@ function PantryView({ stock }: { stock: ReadonlyArray<StockHolding> }) {
     <PantryPage
       items={items}
       forecast={forecast.map((f) => ({
-        ingredientId: f.ingredientId as string,
+        ingredientId: f.ingredientId,
         name: f.name,
         tier: f.tier,
         available: quantityLabel(f.available),

@@ -1,4 +1,4 @@
-import { Effect } from "effect"
+import { Effect, Schema } from "effect"
 import * as Atom from "effect/unstable/reactivity/Atom"
 import * as AsyncResult from "effect/unstable/reactivity/AsyncResult"
 import type { WeekPlan } from "@mealops/domain/entities"
@@ -31,8 +31,12 @@ export const planAtom = appRuntime.atom(
   )
 ).pipe(Atom.withReactivity(["plan"]))
 
+const Me = Schema.Struct({ name: Schema.String })
+
 export const meAtom = appRuntime.atom(
-  Effect.promise(() => fetch("/api/me").then((r) => r.json() as Promise<{ name: string }>))
+  Effect.promise(() => fetch("/api/me").then((r) => r.json())).pipe(
+    Effect.map(Schema.decodeUnknownSync(Me))
+  )
 )
 
 export const valueOrNull = <A, E>(r: AsyncResult.AsyncResult<A, E>): A | null =>

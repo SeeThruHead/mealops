@@ -49,7 +49,7 @@ export function OrdersBoard({ orders }: OrdersBoardProps) {
         ))}
       </Group>
 
-      {active.length === 0 ? (
+      {active.length === 0 || hero === undefined ? (
         <EmptyState title="Nothing to order" hint="The pantry covers the plan. Enjoy it." />
       ) : (
         <Grid gutter="lg">

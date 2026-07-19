@@ -6,6 +6,7 @@ import { FetchHttpClient } from "effect/unstable/http"
 import { RpcClient, RpcClientError, RpcSerialization } from "effect/unstable/rpc"
 import { Argument, Command, Flag } from "effect/unstable/cli"
 import { MealOpsRpcs } from "@mealops/services/rpc"
+import type { MealChange } from "@mealops/services/planning"
 import {
   Household,
   Ingredient,
@@ -86,7 +87,7 @@ export const decodePayload = <S extends Schema.ConstraintDecoder<unknown>>(
       }
       const raw = Option.getOrUndefined(json) ?? Option.getOrUndefined(file)
       if (raw === undefined) throw new Error("provide the payload with --json or --file")
-      return Schema.decodeUnknownSync(schema)(JSON.parse(raw)) as S["Type"]
+      return Schema.decodeUnknownSync(schema)(JSON.parse(raw))
     },
     catch: (e) => new PayloadError({ reason: e instanceof Error ? e.message : String(e) })
   })
@@ -207,10 +208,11 @@ const pantry = Command.make("pantry").pipe(
           Option.map(pieces, (n): Quantity => ({ _tag: "Pieces", count: makeCount(n) }))
         ].flatMap((o) => (Option.isSome(o) ? [o.value] : []))
         return Effect.gen(function* () {
-          if (given.length !== 1) {
+          const [quantity, ...extra] = given
+          if (quantity === undefined || extra.length > 0) {
             return yield* new PayloadError({ reason: "pass exactly one of --grams, --ml, --pieces" })
           }
-          const result = yield* withRpc((c) => c.pantryCorrect({ id, quantity: given[0]! }))
+          const result = yield* withRpc((c) => c.pantryCorrect({ id, quantity }))
           yield* show(result)
         })
       }
@@ -249,21 +251,22 @@ const plan = Command.make("plan").pipe(
         recipe: Flag.string("recipe").pipe(Flag.withSchema(RecipeId), Flag.optional),
         kind: Flag.choice("kind", ["cook", "reheat", "no-cook", "prep"]).pipe(Flag.optional)
       },
-      ({ plan: planId, meal, recipe: recipeId, kind }) => {
-        const change = {
-          ...Option.match(recipeId, { onNone: () => ({}), onSome: (r) => ({ recipeId: r }) }),
-          ...Option.match(kind, { onNone: () => ({}), onSome: (k) => ({ cookKind: k }) })
-        }
-        return Effect.gen(function* () {
-          if (Object.keys(change).length === 0) {
+      ({ plan: planId, meal, recipe: recipeId, kind }) =>
+        Effect.gen(function* () {
+          const change: MealChange | null = Option.isSome(recipeId)
+            ? {
+                recipeId: recipeId.value,
+                ...Option.match(kind, { onNone: () => ({}), onSome: (k) => ({ cookKind: k }) })
+              }
+            : Option.isSome(kind)
+              ? { cookKind: kind.value }
+              : null
+          if (change === null) {
             return yield* new PayloadError({ reason: "pass --recipe and/or --kind" })
           }
-          const result = yield* withRpc((c) =>
-            c.planSwapMeal({ planId, mealId: meal, change: change as never })
-          )
+          const result = yield* withRpc((c) => c.planSwapMeal({ planId, mealId: meal, change }))
           yield* show(result)
         })
-      }
     ).pipe(Command.withDescription("Swap what a meal is (recipe and/or cook kind)")),
     Command.make(
       "propose-orders",

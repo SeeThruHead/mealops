@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, fn, userEvent } from "storybook/test"
 import { HouseholdSettingsForm, PlanningGuidanceForm } from "./SettingsForms.tsx"
 
+const onSaveSpy = fn()
+
 const meta = {
   title: "Settings/Forms",
   component: PlanningGuidanceForm,
@@ -33,16 +35,16 @@ export const Guidance: Story = {
 }
 
 export const Household: StoryObj = {
-  render: (args) => (
+  render: () => (
     <HouseholdSettingsForm
       value={{
         memberCount: 1
       }}
-      onSave={(args as any).onSave ?? (() => {})}
+      onSave={onSaveSpy}
     />
   ),
-  args: { onSave: fn() },
-  play: async ({ args, canvas }) => {
+  play: async ({ canvas }) => {
+    onSaveSpy.mockClear()
     const save = canvas.getByRole("button", { name: "Save settings" })
     await expect(save).toBeDisabled()
     const people = canvas.getByLabelText("People eating")
@@ -50,6 +52,6 @@ export const Household: StoryObj = {
     await userEvent.type(people, "2")
     await expect(save).toBeEnabled()
     await userEvent.click(save)
-    await expect((args as any).onSave).toHaveBeenCalled()
+    await expect(onSaveSpy).toHaveBeenCalled()
   }
 }

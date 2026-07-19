@@ -87,7 +87,7 @@ describe("consumeForCook (MealCooked rule)", () => {
       makePortionCount(1)
     )
     expect(shortfalls).toHaveLength(1)
-    expect(shortfalls[0].ingredientId).toBe("i-chicken")
+    expect(shortfalls.at(0)?.ingredientId).toBe("i-chicken")
     expect(stockAfter.find((s) => s.ingredientId === "i-chicken")).toBeUndefined()
   })
 })
