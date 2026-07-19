@@ -192,7 +192,7 @@ const vendor = Command.make("vendor").pipe(
 const pantry = Command.make("pantry").pipe(
   Command.withDescription("What's physically in the kitchen"),
   Command.withSubcommands([
-    listCommand("list", "Every stock holding (raw + leftovers)", (c) => c.pantryAll()),
+    listCommand("list", "Every stock holding", (c) => c.pantryAll()),
     Command.make("forecast", { date: dateArg("date") }, ({ date }) =>
       withRpc((c) => c.pantryForecast({ date })).pipe(Effect.flatMap(show))
     ).pipe(Command.withDescription("Depletion forecast as of a date (YYYY-MM-DD)")),
@@ -209,10 +209,7 @@ const pantry = Command.make("pantry").pipe(
           ),
           Effect.flatMap(show)
         )
-    ).pipe(Command.withDescription("Turn one stock item into others (butchering, portioning)")),
-    Command.make("take-leftover", { id: Argument.string("id").pipe(Argument.withSchema(StockItemId)) }, ({ id }) =>
-      withRpc((c) => c.pantryTakeLeftover({ id })).pipe(Effect.flatMap(show))
-    ).pipe(Command.withDescription("Consume one leftover portion"))
+    ).pipe(Command.withDescription("Turn one stock item into others (butchering, portioning)"))
   ])
 )
 
@@ -247,7 +244,7 @@ const cook = Command.make(
     withRpc((c) =>
       c.kitchenCook({ planId, mealId: meal, date })
     ).pipe(Effect.flatMap(show))
-).pipe(Command.withDescription("Mark a meal cooked (pantry math + leftovers happen server-side)"))
+).pipe(Command.withDescription("Mark a meal cooked (pantry math happens server-side; reheats consume nothing)"))
 
 const taskDone = Command.make(
   "task-done",

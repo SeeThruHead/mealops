@@ -165,6 +165,10 @@ const MIGRATIONS: ReadonlyArray<
         yield* sql`DROP TABLE stock_items`
         yield* sql`ALTER TABLE stock_items_new RENAME TO stock_items`
       })
+  ],
+  [
+    "0013_leftovers_are_meals",
+    `DELETE FROM stock_items WHERE json_extract(doc, '$._tag') = 'Leftover'`
   ]
 ]
 

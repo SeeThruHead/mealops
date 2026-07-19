@@ -156,7 +156,9 @@ export const projectDepletion = (
   today: DateISO
 ): ReadonlyArray<DepletionProjection> => {
   const recipeById = new Map(recipes.map((r) => [r.id, r]))
-  const remaining = meals.filter((m) => m.state._tag === "Planned" && m.date >= today)
+  const remaining = meals.filter(
+    (m) => m.state._tag === "Planned" && m.date >= today && m.cookKind !== "reheat"
+  )
 
   const need = new Map<IngredientId, Quantity>()
   for (const meal of remaining) {

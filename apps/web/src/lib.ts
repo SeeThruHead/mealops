@@ -1,4 +1,4 @@
-import type { Leftover, Quantity, StockHolding, VendorOrder, WeekPlan } from "@mealops/domain/entities"
+import type { Quantity, VendorOrder, WeekPlan } from "@mealops/domain/entities"
 import { makeDateISO, type DateISO } from "@mealops/domain/primitives"
 
 /** Real clock, unless a test injected `__MEALOPS_TODAY__` (deterministic e2e). */
@@ -37,6 +37,4 @@ export const orderEta = (o: VendorOrder): DateISO | undefined =>
 export const orderStatusKey = (o: VendorOrder): "proposed" | "placed" | "arrived" =>
   o.state._tag === "Proposed" ? "proposed" : o.state._tag === "Placed" ? "placed" : "arrived"
 
-export const leftovers = (stock: ReadonlyArray<StockHolding>): ReadonlyArray<Leftover> =>
-  stock.filter((s): s is Leftover => s._tag === "Leftover")
 

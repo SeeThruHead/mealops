@@ -9,7 +9,6 @@ import {
   PlanningGuidance as GuidanceSchema,
   Recipe as RecipeSchema,
   StockHolding as StockHoldingSchema,
-  Leftover as LeftoverSchema,
   WeekPlan as WeekPlanSchema,
   Vendor as VendorSchema
 } from "@mealops/domain/entities"
@@ -68,11 +67,6 @@ export const MealOpsRpcs = RpcGroup.make(
   Rpc.make("pantryTransform", {
     payload: { sourceId: StockItemId, products: Schema.Array(StockHoldingSchema) },
     success: Schema.Array(StockHoldingSchema),
-    error: RpcFailure
-  }),
-  Rpc.make("pantryTakeLeftover", {
-    payload: { id: StockItemId },
-    success: Schema.NullOr(LeftoverSchema),
     error: RpcFailure
   }),
 
@@ -155,7 +149,6 @@ export const rpcHandlers = MealOpsRpcs.toLayer(
       pantryArrived: ({ item }) => pantry.stockArrived(item),
       pantryTransform: ({ sourceId, products }) =>
         pantry.transformStock(sourceId, products).pipe(Effect.catch(failWith)),
-      pantryTakeLeftover: ({ id }) => pantry.takeLeftover(id).pipe(Effect.catch(failWith)),
 
       kitchenCook: ({ planId, mealId, date }) =>
         kitchen.cookMeal(planId, mealId, date).pipe(

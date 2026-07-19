@@ -26,9 +26,6 @@ function Tokens() {
       <TokenRow name="Cook types" entries={tokens.cookType} />
       <TokenRow name="Stock locations" entries={tokens.stockLocation} />
       <TokenRow name="Order status" entries={tokens.orderStatus} />
-      <Text size="sm" c="dimmed">
-        Leftovers flagged after {tokens.leftoverWarnAfterDays} days.
-      </Text>
     </Stack>
   )
 }

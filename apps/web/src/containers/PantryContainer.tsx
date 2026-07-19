@@ -1,9 +1,8 @@
-import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react"
-import type { IngredientStock, StockHolding } from "@mealops/domain/entities"
-import { LeftoverCard, PantryPage, type PantryItem } from "@mealops/ui"
-import { ingredientsAtom, pantryAtom, pantryForecastAtom, recipesAtom, valueOr } from "../atoms/queries.ts"
-import { ageDays, leftovers, quantityLabel, today } from "../lib.ts"
-import { takeLeftoverMut } from "../atoms/mutations.ts"
+import { useAtomRefresh, useAtomValue } from "@effect/atom-react"
+import type { StockHolding } from "@mealops/domain/entities"
+import { PantryPage, type PantryItem } from "@mealops/ui"
+import { ingredientsAtom, pantryAtom, pantryForecastAtom, valueOr } from "../atoms/queries.ts"
+import { quantityLabel } from "../lib.ts"
 import { Query } from "./Query.tsx"
 
 export function PantryContainer() {
@@ -18,19 +17,13 @@ export function PantryContainer() {
 
 function PantryView({ stock }: { stock: ReadonlyArray<StockHolding> }) {
   const ingredients = valueOr(useAtomValue(ingredientsAtom), [])
-  const takeLeftover = useAtomSet(takeLeftoverMut)
-
-  const recipes = valueOr(useAtomValue(recipesAtom), [])
-  const recipeName = (id: string) => recipes.find((r) => (r.id as string) === id)?.name ?? id
   const nameOf = new Map(ingredients.map((i) => [i.id as string, i.name]))
   const categoryOf = new Map(ingredients.map((i) => [i.id as string, i.category]))
   const parOf = new Map(
     ingredients.filter((i) => i.parLevel !== undefined).map((i) => [i.id as string, i.parLevel!])
   )
 
-  const items: ReadonlyArray<PantryItem> = stock
-    .filter((s): s is IngredientStock => s._tag === "IngredientStock")
-    .map((s) => {
+  const items: ReadonlyArray<PantryItem> = stock.map((s) => {
       const par = parOf.get(s.ingredientId as string)
       const amount = (q: typeof s.quantity) =>
         q._tag === "Mass" ? q.grams : q._tag === "Volume" ? q.millilitres : q.count
@@ -48,7 +41,6 @@ function PantryView({ stock }: { stock: ReadonlyArray<StockHolding> }) {
       }
     })
 
-  const leftoverItems = leftovers(stock)
   const forecast = valueOr(useAtomValue(pantryForecastAtom), [])
 
   return (
@@ -69,21 +61,6 @@ function PantryView({ stock }: { stock: ReadonlyArray<StockHolding> }) {
             ? quantityLabel(f.needed)
             : undefined
       }))}
-      leftovers={[]}
-      leftoverCards={
-        leftoverItems.length > 0
-          ? leftoverItems.map((l) => (
-              <LeftoverCard
-                key={l.id as string}
-                name={recipeName(l.recipeId as string)}
-                portions={l.portions as number}
-                ageDays={ageDays(l.cookedOn as string, today())}
-                location={l.location}
-                onTakePortion={() => takeLeftover({ id: l.id })}
-              />
-            ))
-          : undefined
-      }
     />
   )
 }

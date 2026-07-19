@@ -34,11 +34,6 @@ export const orderArrivedMut = appRuntime.fn<{ planId: PlanId; orderId: OrderId;
   { reactivityKeys: ["plan", "pantry"] }
 )
 
-export const takeLeftoverMut = appRuntime.fn<{ id: StockItemId }>()(
-  (arg) => withClient((c) => c.pantryTakeLeftover(arg)),
-  { reactivityKeys: ["pantry"] }
-)
-
 export const pantryArrivedMut = appRuntime.fn<{ item: StockHolding }>()(
   (arg) => withClient((c) => c.pantryArrived(arg)),
   { reactivityKeys: ["pantry"] }

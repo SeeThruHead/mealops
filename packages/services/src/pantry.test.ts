@@ -1,13 +1,11 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
-import type { IngredientStock, Leftover, StockHolding } from "@mealops/domain/entities"
+import type { IngredientStock, StockHolding } from "@mealops/domain/entities"
 import {
   makeCount,
   makeDateISO,
   makeGrams,
   makeIngredientId,
-  makePortionCount,
-  makeRecipeId,
   makeStockItemId,
   type IngredientId
 } from "@mealops/domain/primitives"
@@ -34,15 +32,6 @@ const soySauce: IngredientStock = {
   location: "pantry",
   quantity: grams(120),
   eatMeDown: false
-}
-
-const braise: Leftover = {
-  _tag: "Leftover",
-  id: makeStockItemId("s-braise"),
-  recipeId: makeRecipeId("r-chuck-braise"),
-  portions: makePortionCount(3),
-  cookedOn: makeDateISO("2026-07-12"),
-  location: "fridge"
 }
 
 const runWith = <A, E>(
@@ -80,26 +69,7 @@ describe("Pantry", () => {
         return yield* pantry.wholePantry()
       })
     )
-    expect(
-      after
-        .filter((h): h is IngredientStock => h._tag === "IngredientStock")
-        .map((i) => i.ingredientId)
-        .sort()
-    ).toEqual(["i-carcass", "i-chicken-breast"])
-  })
-
-  it("taking the last leftover portion removes the line", async () => {
-    const result = await runWith(
-      [{ ...braise, portions: makePortionCount(1) }],
-      Effect.gen(function* () {
-        const pantry = yield* Pantry
-        const after = yield* pantry.takeLeftover(braise.id)
-        const all = yield* pantry.wholePantry()
-        return { after, all }
-      })
-    )
-    expect(result.after).toBeNull()
-    expect(result.all).toHaveLength(0)
+    expect(after.map((i) => i.ingredientId).sort()).toEqual(["i-carcass", "i-chicken-breast"])
   })
 
   it("flags staples below par with how empty they are", async () => {
@@ -113,18 +83,6 @@ describe("Pantry", () => {
     )
     expect(low).toHaveLength(1)
     expect(low[0].fraction).toBeCloseTo(0.24)
-  })
-
-  it("finds stale fridge leftovers but not frozen ones", async () => {
-    const frozen: Leftover = { ...braise, id: makeStockItemId("s-frozen"), location: "freezer" }
-    const stale = await runWith(
-      [braise, frozen],
-      Effect.gen(function* () {
-        const pantry = yield* Pantry
-        return yield* pantry.staleLeftovers(makeDateISO("2026-07-16"), 3)
-      })
-    )
-    expect(stale.map((s) => s.id)).toEqual(["s-braise"])
   })
 
   it("correcting stock to zero deletes the line", async () => {

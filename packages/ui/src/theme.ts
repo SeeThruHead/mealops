@@ -39,8 +39,7 @@ export const buildTokens = (key: PaletteKey) => {
       frozen: "stone",
       staple: "stone",
       other: "stone"
-    },
-    leftoverWarnAfterDays: 3
+    }
   } as const
 }
 

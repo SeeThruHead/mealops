@@ -118,7 +118,7 @@ export const procurementLive: Layer.Layer<
           // total need per ingredient across future, uncooked meals; track earliest meal date
           const needs = new Map<string, { qty: Quantity; earliest: DateISO }>()
           for (const meal of plan.meals) {
-            if (meal.state._tag === "Cooked" || meal.date < today) continue
+            if (meal.state._tag === "Cooked" || meal.date < today || meal.cookKind === "reheat") continue
             const recipe = yield* recipeRepo
               .get(meal.recipeId)
               .pipe(Effect.orElseSucceed(() => null))

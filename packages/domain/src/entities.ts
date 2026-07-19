@@ -159,14 +159,16 @@ export const Recipe = Schema.Struct({
   ingredients: Schema.Array(RecipeIngredient).check(Schema.isMinLength(1)),
   steps: Schema.Array(Schema.String.check(Schema.isNonEmpty())).check(Schema.isMinLength(1)),
   macrosPerServing: Schema.optionalKey(MacrosPerServing),
-  reheatOf: Schema.optionalKey(RecipeId),
   tags: Schema.Array(Schema.String)
 })
 export type Recipe = typeof Recipe.Type
 
 // ---------- pantry ----------
 
-/** Raw ingredient on hand. Never a leftover — that's the other arm. */
+/**
+ * Raw ingredient on hand. Cooked food is never stock: a leftover is a
+ * reheat MEAL on the plan, and reheat meals consume nothing.
+ */
 export const IngredientStock = Schema.TaggedStruct("IngredientStock", {
   id: StockItemId,
   ingredientId: IngredientId,
@@ -178,20 +180,7 @@ export const IngredientStock = Schema.TaggedStruct("IngredientStock", {
 })
 export type IngredientStock = typeof IngredientStock.Type
 
-/**
- * A cooked portion bank. Points at the RECIPE that produced it — no ghost
- * ingredient ids. A pantry-shelf leftover is unrepresentable.
- */
-export const Leftover = Schema.TaggedStruct("Leftover", {
-  id: StockItemId,
-  recipeId: RecipeId,
-  portions: PortionCount,
-  cookedOn: DateISO,
-  location: Schema.Literals(["fridge", "freezer"])
-})
-export type Leftover = typeof Leftover.Type
-
-export const StockHolding = Schema.Union([IngredientStock, Leftover])
+export const StockHolding = IngredientStock
 export type StockHolding = typeof StockHolding.Type
 
 /** Read model for the pantry status rail: how urgently an ingredient is running out. */

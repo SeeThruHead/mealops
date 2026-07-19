@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, userEvent, within } from "storybook/test"
-import { LeftoverCard } from "./LeftoverCard.tsx"
 import { PantryPage } from "./PantryPage.tsx"
 import type { PantryItem } from "./PantryTable.tsx"
 
@@ -41,14 +40,14 @@ export const TwoColumn: Story = {
     await expect(canvas.getByText("Broccoli")).toBeInTheDocument()
     await expect(canvas.getAllByText("produce").length).toBeGreaterThan(0)
     await expect(canvas.getAllByText("dairy").length).toBeGreaterThan(0)
-    // the rail carries the forecast and leftovers beside the table, not above it
+    // the rail carries the forecast beside the table, not above it
     await expect(canvas.getByText(/need 200 g/)).toBeInTheDocument()
     await expect(canvas.getByText("Dutch-oven chuck braise")).toBeInTheDocument()
   }
 }
 
 export const LocationsAndFilters: Story = {
-  args: { items, forecast: [], leftovers: [] },
+  args: { items, forecast: [] },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByText(/Freezer · 1/))
     await expect(canvas.getByText("Chicken breasts")).toBeInTheDocument()
@@ -61,7 +60,7 @@ export const LocationsAndFilters: Story = {
 }
 
 export const SortByPar: Story = {
-  args: { items, forecast: [], leftovers: [] },
+  args: { items, forecast: [] },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("textbox", { name: "Sort by" }))
     await userEvent.click(await within(document.body).findByRole("option", { name: "Lowest par" }))

@@ -18,7 +18,7 @@ const LOCATIONS: ReadonlyArray<StockLocation> = ["fridge", "freezer", "pantry"]
 
 /**
  * The pantry page: one compact control cluster, then a DENSE table grouped by
- * category — no full-width name-vs-value stretching. The forecast + leftovers
+ * category — no full-width name-vs-value stretching. The forecast
  * live in the rail beside it (PantryPage below), not above the fold.
  */
 export function PantryBrowser({ items }: { items: ReadonlyArray<PantryItem> }) {
@@ -162,25 +162,13 @@ function GroupRows({ category, rows }: { category: string; rows: ReadonlyArray<P
   )
 }
 
-export interface PantryLeftoverVM {
-  readonly id: string
-  readonly name: string
-  readonly portions: number
-  readonly ageDays: number
-  readonly location: "fridge" | "freezer"
-}
-
 export interface PantryPageProps {
   readonly items: ReadonlyArray<PantryItem>
   readonly forecast: ReadonlyArray<DepletionItem>
-  readonly leftovers: ReadonlyArray<PantryLeftoverVM>
-  readonly onTakeLeftover?: (id: string) => void
-  /** Rendered leftover cards (container supplies real LeftoverCard elements). */
-  readonly leftoverCards?: ReactNode
 }
 
-/** Two-column pantry: dense browser left, forecast + leftovers rail right. */
-export function PantryPage({ items, forecast, leftoverCards }: PantryPageProps) {
+/** Two-column pantry: dense browser left, forecast rail right. */
+export function PantryPage({ items, forecast }: PantryPageProps) {
   return (
     <Stack maw={1360}>
       <Title order={2}>Pantry</Title>
@@ -198,17 +186,6 @@ export function PantryPage({ items, forecast, leftoverCards }: PantryPageProps) 
             </Group>
             <PantryStatusPanel items={forecast} />
           </div>
-          {leftoverCards && (
-            <>
-              <Divider />
-              <div>
-                <Text size="xs" fw={700} tt="uppercase" c="dimmed" mb={6} style={{ letterSpacing: "0.1em" }}>
-                  Leftovers
-                </Text>
-                <Stack gap="sm">{leftoverCards}</Stack>
-              </div>
-            </>
-          )}
         </Stack>
       </div>
     </Stack>

@@ -105,7 +105,7 @@ test("cooking mode fullscreens the action pane with recipes open", async ({ page
   await expect(page.getByText("PANTRY", { exact: true })).toBeVisible()
 })
 
-test("cooking Monday's braise consumes stock and banks leftover portions", async ({ page }) => {
+test("cooking Monday's braise consumes stock; cooked food is not stock", async ({ page }) => {
   await page.addInitScript(() => {
     ;(globalThis as { __MEALOPS_TODAY__?: string }).__MEALOPS_TODAY__ = "2026-07-20"
   })
@@ -114,7 +114,8 @@ test("cooking Monday's braise consumes stock and banks leftover portions", async
   await page.getByRole("checkbox", { name: "Cook: Dutch-oven chuck braise" }).click()
   await expect(page.getByRole("checkbox", { name: "Cook: Dutch-oven chuck braise" })).toBeChecked()
   await page.getByRole("navigation").getByRole("button", { name: "Pantry" }).click()
-  await expect(page.getByText("Dutch-oven chuck braise").first()).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Pantry" })).toBeVisible()
+  await expect(page.getByText("Dutch-oven chuck braise")).not.toBeVisible()
 })
 
 test("completing the butcher task unblocks the stock task in the prep chain", async ({ page }) => {

@@ -129,10 +129,13 @@ describe("MealOpsRpcs handlers (in-memory transport)", () => {
     expect((failure as { reason: string }).reason).toBe("WeekAlreadyPlanned")
   })
 
-  it("maps StockNotFound onto RpcFailure for a bogus leftover id", async () => {
-    const failure = await run((c) => c.pantryTakeLeftover({ id: makeStockItemId("s-ghost") }).pipe(Effect.flip))
+  it("maps StockNotFound onto RpcFailure for a bogus transform source", async () => {
+    const failure = await run((c) =>
+      c.pantryTransform({ sourceId: makeStockItemId("s-ghost"), products: [] }).pipe(Effect.flip)
+    )
     expect(failure._tag).toBe("RpcFailure")
     expect((failure as { reason: string }).reason).toBe("StockNotFound")
+    expect((failure as { detail?: string }).detail).toContain("s-ghost")
   })
 
   it("pantryForecast reports an empty par staple as low-now", async () => {

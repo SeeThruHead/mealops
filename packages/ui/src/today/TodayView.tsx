@@ -1,7 +1,7 @@
 import { Alert, Divider, Stack, Text, Title } from "@mantine/core"
 import { EmptyState } from "../frame/AppFrame.tsx"
 import { MealCard, type MealCardProps } from "../meals/MealCard.tsx"
-import { ThawTaskCard, type ThawTaskCardProps } from "../pantry/LeftoverCard.tsx"
+import { ThawTaskCard, type ThawTaskCardProps } from "../pantry/ThawTaskCard.tsx"
 import { KitchenSchedule, type KitchenTask } from "../tasks/TaskChecklist.tsx"
 import { VendorOrderCard, type VendorOrderCardProps } from "../orders/VendorOrderCard.tsx"
 
