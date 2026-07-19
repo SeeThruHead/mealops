@@ -29,7 +29,7 @@ Typed service errors surface as `RpcFailure { reason: "<ErrorTag>" }`.
 ## The planning session ritual
 
 1. **Read state**: `guidanceRead` (targets + free-text preferences), `journalTimeline` (what
-   happened since last time), `pantryAll` (what exists — honor `eatMeDown` flags), `planFor`
+   happened since last time), `pantryAll` (what exists IS what gets eaten — plan around it), `planFor`
    today (how the current week actually went — meal `state` tells the truth:
    `Planned` or `Cooked { on }`; tasks are `Open | Done`, orders
    `Proposed | Placed { eta? } | Arrived { on }`).
@@ -71,7 +71,8 @@ Typed service errors surface as `RpcFailure { reason: "<ErrorTag>" }`.
 
 ## Planning doctrine (from DESIGN.md + stakeholder)
 
-- Burn down freezer stock (`eatMeDown`) before buying protein.
+- Burn down what's on hand (especially freezer protein) before buying more; the
+  pantry itself is the burn-down list — there is no flag.
 - Habits fixed, flavors rotate: Sunday chicken butchering + roast; weekly Dutch-oven braise
   repurposed 2–3 ways; two wok nights; salmon 1–2×; Creami dessert nightly; proats breakfast.
 - Vendor rhythm: Voila 1–2 day lead; butcher and fishmonger walkable same-day; pin fish buys to

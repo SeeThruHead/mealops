@@ -31,12 +31,11 @@ test("recipes from the seeded week are browsable with full detail", async ({ pag
   await expect(page.getByText(/580 kcal · 46g protein \/ serving/)).toBeVisible()
 })
 
-test("pantry shows the freezer burn-down state", async ({ page }) => {
+test("pantry shows the freezer holdings", async ({ page }) => {
   await page.goto("/")
   await page.getByRole("navigation").getByRole("button", { name: "Pantry" }).click()
   await page.getByText(/Freezer · /).click()
   await expect(page.getByText("Chicken breasts")).toBeVisible()
-  await expect(page.getByText("eat me down").first()).toBeVisible()
 })
 
 test("orders page shows the derived vendor orders", async ({ page }) => {

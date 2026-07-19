@@ -215,14 +215,13 @@ export function DashboardContainer() {
       }
     })
 
-  const eatMeDown = stock
-    .filter((s) => s.eatMeDown)
-    .map((s) => {
-      return {
-        name: ingredientName(s.ingredientId),
-        detail: quantityLabel(s.quantity)
-      }
-    })
+  const ingredientById = new Map(ingredients.map((i) => [i.id, i]))
+  const onHand = stock
+    .filter((s) => ingredientById.get(s.ingredientId)?.category === "protein")
+    .map((s) => ({
+      name: ingredientName(s.ingredientId),
+      detail: quantityLabel(s.quantity)
+    }))
 
   const weekBars =
     target > 0
@@ -244,7 +243,7 @@ export function DashboardContainer() {
           projected: quantityLabel(f.projected),
           needed: amountOf(f.available) === 0 ? quantityLabel(f.needed) : undefined
         })),
-        eatMeDown,
+        onHand,
         targets: guidance
           ? { kcal: guidance.calorieTarget, proteinG: guidance.proteinTarget }
           : undefined,

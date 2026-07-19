@@ -13,7 +13,6 @@ export interface PantryItem {
 
   readonly parFraction?: number
 
-  readonly eatMeDown?: boolean
   readonly note?: string
 }
 
@@ -28,14 +27,6 @@ export function ParLevelIndicator({ fraction }: ParLevelIndicatorProps) {
     <Tooltip label={`${Math.round(pct)}% of par level`}>
       <Progress value={pct} color={color} w={90} aria-label={`${Math.round(pct)}% of par level`} />
     </Tooltip>
-  )
-}
-
-export function EatMeDownFlag() {
-  return (
-    <Badge color="orange" variant="filled" size="sm">
-      eat me down
-    </Badge>
   )
 }
 
@@ -122,7 +113,6 @@ export function PantryTable({ items, location }: PantryTableProps) {
                     {item.category}
                   </Badge>
                 )}
-                {item.eatMeDown && <EatMeDownFlag />}
               </Group>
             </Table.Td>
           </Table.Tr>

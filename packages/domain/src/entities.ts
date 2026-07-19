@@ -157,7 +157,6 @@ export const IngredientStock = Schema.TaggedStruct("IngredientStock", {
   location: StockLocation,
   quantity: Quantity,
 
-  eatMeDown: Schema.Boolean,
   note: Schema.optionalKey(Schema.String)
 })
 export type IngredientStock = typeof IngredientStock.Type

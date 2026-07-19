@@ -83,7 +83,7 @@ export interface DashRecipeVM {
 
 export interface DashOpsVM {
   readonly forecast: ReadonlyArray<DepletionItem>
-  readonly eatMeDown: ReadonlyArray<{ readonly name: string; readonly detail: string }>
+  readonly onHand: ReadonlyArray<{ readonly name: string; readonly detail: string }>
   readonly targets?: { readonly kcal: number; readonly proteinG: number }
 
   readonly weekBars: ReadonlyArray<{ readonly day: string; readonly kcal: number }>
@@ -327,21 +327,21 @@ function OpsPane({ ops }: { ops: DashOpsVM }) {
           {ops.forecast.length === 0 && (
             <Text size="sm" c="dimmed">Pantry covers the week.</Text>
           )}
-          {ops.eatMeDown.length > 0 && (
+          {ops.onHand.length > 0 && (
             <div>
               <Group gap={6} mb={2}>
                 <Box w={7} h={7} style={{ borderRadius: 7, background: vGood }} />
-                <Kicker>EAT ME DOWN</Kicker>
+                <Kicker>PROTEIN ON HAND</Kicker>
               </Group>
               <Stack gap={2}>
-                {ops.eatMeDown.slice(0, 4).map((l) => (
+                {ops.onHand.slice(0, 4).map((l) => (
                   <Group key={l.name} justify="space-between" wrap="nowrap">
                     <Text size="sm">{l.name}</Text>
                     <Text size="xs" c="dimmed" style={{ whiteSpace: "nowrap" }}>{l.detail}</Text>
                   </Group>
                 ))}
-                {ops.eatMeDown.length > 4 && (
-                  <Text size="xs" c="dimmed">+{ops.eatMeDown.length - 4} more in Pantry</Text>
+                {ops.onHand.length > 4 && (
+                  <Text size="xs" c="dimmed">+{ops.onHand.length - 4} more in Pantry</Text>
                 )}
               </Stack>
             </div>

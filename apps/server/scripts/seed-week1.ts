@@ -76,17 +76,17 @@ const INGREDIENTS = [
 ] as const
 
 const BOOTSTRAP_STOCK: ReadonlyArray<StockHolding> = [
-  { _tag: "IngredientStock", id: makeStockItemId("s-breasts"), ingredientId: makeIngredientId("i-chicken-breast"), location: "freezer", quantity: g(1800), eatMeDown: true, note: "6 breasts — eat these down" },
-  { _tag: "IngredientStock", id: makeStockItemId("s-patties"), ingredientId: makeIngredientId("i-ground-beef"), location: "freezer", quantity: g(1360), eatMeDown: true, note: "8 patties — break up as ground beef" },
-  { _tag: "IngredientStock", id: makeStockItemId("s-mixveg"), ingredientId: makeIngredientId("i-mixed-veg"), location: "freezer", quantity: pcs(2), eatMeDown: true },
-  { _tag: "IngredientStock", id: makeStockItemId("s-rice"), ingredientId: makeIngredientId("i-jasmine-rice"), location: "pantry", quantity: g(2500), eatMeDown: false },
-  { _tag: "IngredientStock", id: makeStockItemId("s-soy"), ingredientId: makeIngredientId("i-soy"), location: "pantry", quantity: ml(350), eatMeDown: false },
-  { _tag: "IngredientStock", id: makeStockItemId("s-darksoy"), ingredientId: makeIngredientId("i-dark-soy"), location: "pantry", quantity: ml(200), eatMeDown: false },
-  { _tag: "IngredientStock", id: makeStockItemId("s-oyster"), ingredientId: makeIngredientId("i-oyster"), location: "pantry", quantity: ml(250), eatMeDown: false },
-  { _tag: "IngredientStock", id: makeStockItemId("s-fishsauce"), ingredientId: makeIngredientId("i-fish-sauce"), location: "pantry", quantity: ml(250), eatMeDown: false },
-  { _tag: "IngredientStock", id: makeStockItemId("s-gochujang"), ingredientId: makeIngredientId("i-gochujang"), location: "fridge", quantity: g(200), eatMeDown: false },
-  { _tag: "IngredientStock", id: makeStockItemId("s-oats"), ingredientId: makeIngredientId("i-oats"), location: "pantry", quantity: g(400), eatMeDown: false },
-  { _tag: "IngredientStock", id: makeStockItemId("s-protein"), ingredientId: makeIngredientId("i-protein-powder"), location: "pantry", quantity: g(500), eatMeDown: false }
+  { _tag: "IngredientStock", id: makeStockItemId("s-breasts"), ingredientId: makeIngredientId("i-chicken-breast"), location: "freezer", quantity: g(1800), note: "6 breasts — eat these down" },
+  { _tag: "IngredientStock", id: makeStockItemId("s-patties"), ingredientId: makeIngredientId("i-ground-beef"), location: "freezer", quantity: g(1360), note: "8 patties — break up as ground beef" },
+  { _tag: "IngredientStock", id: makeStockItemId("s-mixveg"), ingredientId: makeIngredientId("i-mixed-veg"), location: "freezer", quantity: pcs(2) },
+  { _tag: "IngredientStock", id: makeStockItemId("s-rice"), ingredientId: makeIngredientId("i-jasmine-rice"), location: "pantry", quantity: g(2500) },
+  { _tag: "IngredientStock", id: makeStockItemId("s-soy"), ingredientId: makeIngredientId("i-soy"), location: "pantry", quantity: ml(350) },
+  { _tag: "IngredientStock", id: makeStockItemId("s-darksoy"), ingredientId: makeIngredientId("i-dark-soy"), location: "pantry", quantity: ml(200) },
+  { _tag: "IngredientStock", id: makeStockItemId("s-oyster"), ingredientId: makeIngredientId("i-oyster"), location: "pantry", quantity: ml(250) },
+  { _tag: "IngredientStock", id: makeStockItemId("s-fishsauce"), ingredientId: makeIngredientId("i-fish-sauce"), location: "pantry", quantity: ml(250) },
+  { _tag: "IngredientStock", id: makeStockItemId("s-gochujang"), ingredientId: makeIngredientId("i-gochujang"), location: "fridge", quantity: g(200) },
+  { _tag: "IngredientStock", id: makeStockItemId("s-oats"), ingredientId: makeIngredientId("i-oats"), location: "pantry", quantity: g(400) },
+  { _tag: "IngredientStock", id: makeStockItemId("s-protein"), ingredientId: makeIngredientId("i-protein-powder"), location: "pantry", quantity: g(500) }
 ]
 
 const recipe = (

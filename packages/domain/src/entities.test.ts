@@ -37,10 +37,9 @@ describe("StockItem", () => {
       id: "s-1",
       ingredientId: "i-chicken-breast",
       location: "freezer",
-      quantity: { _tag: "Pieces", count: 6 },
-      eatMeDown: true
+      quantity: { _tag: "Pieces", count: 6 }
     })
-    expect(s._tag === "IngredientStock" && s.eatMeDown).toBe(true)
+    expect(s._tag === "IngredientStock" && s.location === "freezer").toBe(true)
   })
   it("rejects unknown locations and negative quantities", () => {
     expect(() =>
@@ -48,8 +47,7 @@ describe("StockItem", () => {
         id: "s-2",
         ingredientId: "i-x",
         location: "garage",
-        quantity: { _tag: "Pieces", count: 1 },
-        eatMeDown: false
+        quantity: { _tag: "Pieces", count: 1 }
       })
     ).toThrow()
     expect(() =>
@@ -57,8 +55,7 @@ describe("StockItem", () => {
         id: "s-3",
         ingredientId: "i-x",
         location: "fridge",
-        quantity: { _tag: "Mass", grams: -5 },
-        eatMeDown: false
+        quantity: { _tag: "Mass", grams: -5 }
       })
     ).toThrow()
   })

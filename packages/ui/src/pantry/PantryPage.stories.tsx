@@ -4,7 +4,7 @@ import { PantryPage } from "./PantryPage.tsx"
 import type { PantryItem } from "./PantryTable.tsx"
 
 const items: ReadonlyArray<PantryItem> = [
-  { id: "s1", name: "Chicken breasts", quantity: "1.8 kg", quantityValue: 1800, location: "freezer", category: "protein", eatMeDown: true },
+  { id: "s1", name: "Chicken breasts", quantity: "1.8 kg", quantityValue: 1800, location: "freezer", category: "protein" },
   { id: "s2", name: "Soy sauce", quantity: "350 ml", quantityValue: 350, location: "pantry", category: "sauce", parFraction: 0.7 },
   { id: "s3", name: "Broccoli", quantity: "2 heads", quantityValue: 2, location: "fridge", category: "produce" },
   { id: "s4", name: "Greek yogurt 0%", quantity: "500 g", quantityValue: 500, location: "fridge", category: "dairy", parFraction: 0.65 },
@@ -46,7 +46,6 @@ export const LocationsAndFilters: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByText(/Freezer · 1/))
     await expect(canvas.getByText("Chicken breasts")).toBeInTheDocument()
-    await expect(canvas.getByText("eat me down")).toBeInTheDocument()
     await userEvent.click(canvas.getByText(/Fridge · 3/))
     await userEvent.type(canvas.getByRole("textbox", { name: "Search the pantry" }), "egg")
     await expect(canvas.getByText("Eggs")).toBeInTheDocument()

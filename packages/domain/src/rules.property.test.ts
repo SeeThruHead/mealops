@@ -43,8 +43,7 @@ const stockArb: fc.Arbitrary<IngredientStock> = fc
     id: makeStockItemId(id),
     ingredientId: makeIngredientId(ing),
     location: loc,
-    quantity: quantityOf("Mass", n),
-    eatMeDown: false
+    quantity: quantityOf("Mass", n)
   }))
 
 const lineArb: fc.Arbitrary<RecipeIngredient> = fc

@@ -48,8 +48,7 @@ const stockItem: StockHolding = {
   id: makeStockItemId("s-1"),
   ingredientId: makeIngredientId("i-rice"),
   location: "pantry",
-  quantity: grams(1000),
-  eatMeDown: false
+  quantity: grams(1000)
 }
 
 const recipe: Recipe = {
@@ -125,7 +124,7 @@ const contract = (name: string, layer: () => Layer.Layer<Repos, unknown>) => {
 
     it("replaceAll swaps the whole pantry; duplicate ids are last-write-wins", async () => {
       const other: StockHolding = { ...stockItem, id: makeStockItemId("s-2") }
-      const dupe: StockHolding = { ...stockItem, id: makeStockItemId("s-2"), eatMeDown: true }
+      const dupe: StockHolding = { ...stockItem, id: makeStockItemId("s-2") }
       const result = await run(
         Effect.gen(function* () {
           const repo = yield* StockRepo
@@ -136,7 +135,6 @@ const contract = (name: string, layer: () => Layer.Layer<Repos, unknown>) => {
       )
       expect(result).toHaveLength(1)
       expect(result.at(0)?.id).toBe("s-2")
-      expect(result.at(0)?.eatMeDown).toBe(true)
     })
 
     it("recipes and plans round-trip as full aggregates", async () => {

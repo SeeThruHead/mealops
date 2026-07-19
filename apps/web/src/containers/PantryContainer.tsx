@@ -36,7 +36,6 @@ function PantryView({ stock }: { stock: ReadonlyArray<StockHolding> }) {
         category: categoryOf.get(s.ingredientId),
         parFraction:
           par && par._tag === s.quantity._tag ? amount(s.quantity) / amount(par) : undefined,
-        eatMeDown: s.eatMeDown,
         note: s.note
       }
     })

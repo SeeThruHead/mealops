@@ -6,8 +6,8 @@ import type { StockLocation } from "../theme.ts"
 import { PantryTable, StockLocationTabs, type PantryItem } from "./PantryTable.tsx"
 
 const items: ReadonlyArray<PantryItem> = [
-  { id: "1", name: "Chicken breasts", quantity: "6 pieces", location: "freezer", eatMeDown: true },
-  { id: "2", name: "Burger patties", quantity: "8 patties", location: "freezer", eatMeDown: true, note: "break up for ground beef" },
+  { id: "1", name: "Chicken breasts", quantity: "6 pieces", location: "freezer" },
+  { id: "2", name: "Burger patties", quantity: "8 patties", location: "freezer", note: "break up for ground beef" },
   { id: "3", name: "Frozen mixed veg", quantity: "2 bags", location: "freezer" },
   { id: "4", name: "Soy sauce", quantity: "150 ml", location: "pantry", parFraction: 0.2 },
   { id: "5", name: "Jasmine rice", quantity: "3.5 kg", location: "pantry", parFraction: 0.9 },
@@ -34,10 +34,9 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const FreezerBurnDown: Story = {
+export const FreezerHoldings: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Chicken breasts")).toBeInTheDocument()
-    await expect(canvas.getAllByText("eat me down")).toHaveLength(2)
   }
 }
 

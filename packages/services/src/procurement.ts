@@ -191,8 +191,7 @@ export const procurementLive: Layer.Layer<
               id: makeStockItemId(`arrived-${orderId}-${item.ingredientId}`),
               ingredientId: item.ingredientId,
               location: meta?.defaultLocation ?? "pantry",
-              quantity: item.quantity,
-              eatMeDown: false
+              quantity: item.quantity
             }
             yield* stockRepo.upsert(stockItem)
           }

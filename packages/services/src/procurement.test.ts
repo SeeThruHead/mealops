@@ -65,8 +65,7 @@ const stock: ReadonlyArray<StockHolding> = [
     id: makeStockItemId("s-rice"),
     ingredientId: makeIngredientId("i-rice"),
     location: "pantry",
-    quantity: grams(100),
-    eatMeDown: false
+    quantity: grams(100)
   }
 ]
 

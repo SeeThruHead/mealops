@@ -1,7 +1,7 @@
 import { Badge, Box, Chip, Divider, Group, SegmentedControl, Select, Stack, Table, Text, TextInput, Title } from "@mantine/core"
 import { IconSearch } from "@tabler/icons-react"
 import { useState, type ReactNode } from "react"
-import { EatMeDownFlag, ParLevelIndicator, type PantryItem } from "./PantryTable.tsx"
+import { ParLevelIndicator, type PantryItem } from "./PantryTable.tsx"
 import { PantryStatusPanel, type DepletionItem } from "./PantryStatusPanel.tsx"
 import type { IngredientCategoryKey, StockLocation } from "../theme.ts"
 import { asIngredientCategory, asStockLocation, memberOf, tokens } from "../theme.ts"
@@ -22,7 +22,6 @@ export function PantryBrowser({ items }: { items: ReadonlyArray<PantryItem> }) {
   const [location, setLocation] = useState<StockLocation>("fridge")
   const [search, setSearch] = useState("")
   const [category, setCategory] = useState<IngredientCategoryKey | null>(null)
-  const [eatMeDownOnly, setEatMeDownOnly] = useState(false)
   const [sort, setSort] = useState<PantrySort>("name")
 
   const categories = [
@@ -34,7 +33,6 @@ export function PantryBrowser({ items }: { items: ReadonlyArray<PantryItem> }) {
     .filter((i) => i.location === location)
     .filter((i) => (q === "" ? true : i.name.toLowerCase().includes(q)))
     .filter((i) => (category === null ? true : i.category === category))
-    .filter((i) => (eatMeDownOnly ? i.eatMeDown === true : true))
     .sort(compare[sort])
 
   const count = (loc: StockLocation) => items.filter((i) => i.location === loc).length
@@ -75,9 +73,6 @@ export function PantryBrowser({ items }: { items: ReadonlyArray<PantryItem> }) {
           ]}
           w={130}
         />
-        <Chip checked={eatMeDownOnly} onChange={setEatMeDownOnly} size="sm" color="amber">
-          Eat me down
-        </Chip>
         {categories.map((c) => (
           <Chip
             key={c}
@@ -157,7 +152,6 @@ function GroupRows({ category, rows }: { category: string; rows: ReadonlyArray<P
           <Table.Td w={110}>
             {item.parFraction !== undefined && <ParLevelIndicator fraction={item.parFraction} />}
           </Table.Td>
-          <Table.Td w={110}>{item.eatMeDown && <EatMeDownFlag />}</Table.Td>
         </Table.Tr>
       ))}
     </>

@@ -37,16 +37,14 @@ const stock: ReadonlyArray<StockHolding> = [
     id: makeStockItemId("s-chuck"),
     ingredientId: makeIngredientId("i-chuck"),
     location: "fridge",
-    quantity: grams(1300),
-    eatMeDown: false
+    quantity: grams(1300)
   },
   {
     _tag: "IngredientStock",
     id: makeStockItemId("s-stock"),
     ingredientId: makeIngredientId("i-stock"),
     location: "fridge",
-    quantity: grams(1500),
-    eatMeDown: false
+    quantity: grams(1500)
   }
 ]
 

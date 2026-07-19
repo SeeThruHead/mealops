@@ -20,8 +20,7 @@ const wholeChicken: IngredientStock = {
   id: makeStockItemId("s-whole-chicken"),
   ingredientId: makeIngredientId("i-whole-chicken"),
   location: "fridge",
-  quantity: pieces(1),
-  eatMeDown: false
+  quantity: pieces(1)
 }
 
 const soySauce: IngredientStock = {
@@ -29,8 +28,7 @@ const soySauce: IngredientStock = {
   id: makeStockItemId("s-soy"),
   ingredientId: makeIngredientId("i-soy"),
   location: "pantry",
-  quantity: grams(120),
-  eatMeDown: false
+  quantity: grams(120)
 }
 
 const runWith = <A, E>(
@@ -53,16 +51,14 @@ describe("Pantry", () => {
             id: makeStockItemId("s-breasts"),
             ingredientId: makeIngredientId("i-chicken-breast"),
             location: "fridge",
-            quantity: pieces(2),
-            eatMeDown: false
+            quantity: pieces(2)
           },
           {
             _tag: "IngredientStock",
             id: makeStockItemId("s-carcass"),
             ingredientId: makeIngredientId("i-carcass"),
             location: "fridge",
-            quantity: pieces(1),
-            eatMeDown: false
+            quantity: pieces(1)
           }
         ])
         return yield* pantry.wholePantry()

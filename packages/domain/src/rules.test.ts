@@ -46,16 +46,14 @@ describe("consumeForCook (MealCooked rule)", () => {
       id: makeStockItemId("s-rice"),
       ingredientId: makeIngredientId("i-rice"),
       location: "pantry",
-      quantity: grams(1000),
-      eatMeDown: false
+      quantity: grams(1000)
     },
     {
       _tag: "IngredientStock",
       id: makeStockItemId("s-chicken"),
       ingredientId: makeIngredientId("i-chicken"),
       location: "freezer",
-      quantity: grams(300),
-      eatMeDown: true
+      quantity: grams(300)
     }
   ]
 

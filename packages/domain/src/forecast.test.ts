@@ -31,8 +31,7 @@ const stock = (id: string, ingredientId: string, quantity: Quantity): Ingredient
   id: makeStockItemId(id),
   ingredientId: makeIngredientId(ingredientId),
   location: "pantry",
-  quantity,
-  eatMeDown: false
+  quantity
 })
 
 const recipe = (id: string, lines: ReadonlyArray<[string, Quantity]>): Recipe => ({

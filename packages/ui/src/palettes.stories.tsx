@@ -67,7 +67,7 @@ function SampleScreen({ paletteKey }: { paletteKey: PaletteKey }) {
                 </Text>
                 <Group justify="space-between"><Text size="sm">Soy sauce</Text><Badge color="amber" size="sm">low</Badge></Group>
                 <Group justify="space-between"><Text size="sm">Jasmine rice</Text><Badge color="sage" size="sm">stocked</Badge></Group>
-                <Group justify="space-between"><Text size="sm">Chicken breasts</Text><Badge color="terracotta" size="sm">eat me down</Badge></Group>
+                <Group justify="space-between"><Text size="sm">Chicken breasts</Text><Badge color="terracotta" size="sm">on hand</Badge></Group>
               </Stack>
             </Card>
           </Grid.Col>

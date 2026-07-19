@@ -58,7 +58,7 @@ const baseProps: DashboardProps = {
       { ingredientId: "i-passata", name: "Tomato passata", tier: "low-now", available: "100 ml", projected: "0 ml" },
       { ingredientId: "i-rice", name: "Jasmine rice", tier: "low-after-week", available: "2.1 kg", projected: "800 g" }
     ],
-    eatMeDown: [{ name: "Chicken breasts", detail: "6 in freezer" }],
+    onHand: [{ name: "Chicken breasts", detail: "6 in freezer" }],
     targets: { kcal: 1800, proteinG: 140 },
     weekBars: [
       { day: "Su", kcal: 1790 },
