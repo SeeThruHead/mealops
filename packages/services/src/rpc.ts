@@ -38,11 +38,17 @@ import { Procurement } from "./procurement.ts"
  */
 export class RpcFailure extends Schema.ErrorClass<RpcFailure>("mealops/RpcFailure")({
   _tag: Schema.tag("RpcFailure"),
-  reason: Schema.String
+  reason: Schema.String,
+  detail: Schema.optionalKey(Schema.String)
 }) {}
 
-const failWith = (error: { _tag: string }) =>
-  Effect.fail(new RpcFailure({ reason: error._tag }))
+const failWith = (error: { _tag: string }) => {
+  const { _tag, ...props } = { ...error }
+  const detail = JSON.stringify(props)
+  return Effect.fail(
+    new RpcFailure({ reason: error._tag, ...(detail === "{}" ? {} : { detail }) })
+  )
+}
 
 export const MealOpsRpcs = RpcGroup.make(
   // guidance — the agent's memory
