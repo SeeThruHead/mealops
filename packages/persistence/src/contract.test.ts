@@ -263,6 +263,20 @@ const contract = (name: string, layer: () => Layer.Layer<Repos>) => {
       )
       expect(timeline.map((n) => n.text)).toEqual(["newer", "older"])
     })
+
+    it("journal same-minute notes tie-break by id; duplicate id overwrites", async () => {
+      const at = makeDateTimeMinute("2026-07-16 09:00")
+      const timeline = await run(
+        Effect.gen(function* () {
+          const journal = yield* JournalRepo
+          yield* journal.append({ id: makeNoteId("n-a"), at, author: "user", text: "first", tags: [] })
+          yield* journal.append({ id: makeNoteId("n-b"), at, author: "user", text: "second", tags: [] })
+          yield* journal.append({ id: makeNoteId("n-b"), at, author: "user", text: "second-edited", tags: [] })
+          return yield* journal.newestFirst()
+        })
+      )
+      expect(timeline.map((n) => n.text)).toEqual(["second-edited", "first"])
+    })
   })
 }
 

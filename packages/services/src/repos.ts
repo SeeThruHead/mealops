@@ -237,14 +237,19 @@ export const journalRepoInMemory = (
 ): Layer.Layer<JournalRepo> =>
   Layer.effect(JournalRepo)(
     Effect.sync(() => {
-      const notes: Array<JournalNote> = [...initial]
+      const notes = new Map<string, JournalNote>(initial.map((n) => [n.id as string, n]))
       return {
         append: (note) =>
           Effect.sync(() => {
-            notes.push(note)
+            notes.set(note.id as string, note)
             return note
           }),
-        newestFirst: () => Effect.sync(() => [...notes].sort((a, b) => (a.at < b.at ? 1 : -1)))
+        newestFirst: () =>
+          Effect.sync(() =>
+            [...notes.values()].sort((a, b) =>
+              a.at === b.at ? (a.id < b.id ? 1 : -1) : a.at < b.at ? 1 : -1
+            )
+          )
       } satisfies JournalRepoApi
     })
   )

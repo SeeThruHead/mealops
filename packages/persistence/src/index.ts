@@ -300,12 +300,13 @@ export const sqliteRepos = Layer.effectContext(
 
     const journalRepo: JournalRepoApi = {
       append: (note) =>
-        sql`INSERT INTO journal_notes (id, at, doc) VALUES (${note.id}, ${note.at}, ${JSON.stringify(note)})`.pipe(
+        sql`INSERT INTO journal_notes (id, at, doc) VALUES (${note.id}, ${note.at}, ${JSON.stringify(note)})
+            ON CONFLICT(id) DO UPDATE SET at = excluded.at, doc = excluded.doc`.pipe(
           Effect.orDie,
           Effect.as(note)
         ),
       newestFirst: () =>
-        sql`SELECT doc FROM journal_notes ORDER BY at DESC`.pipe(
+        sql`SELECT doc FROM journal_notes ORDER BY at DESC, id DESC`.pipe(
           Effect.map((rows) => rows.map((r) => decodeNote(docOf(r)))),
           Effect.orDie
         )
