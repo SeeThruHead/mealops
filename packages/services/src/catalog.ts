@@ -100,22 +100,39 @@ import { VendorRepo, type VendorRepoApi } from "./repos.ts"
 import type { Vendor } from "@mealops/domain/entities"
 import type { VendorId } from "@mealops/domain/primitives"
 import { VendorNotFound } from "./repos.ts"
+import { Data } from "effect"
+
+export class VendorInUse extends Data.TaggedError("VendorInUse")<{
+  readonly id: VendorId
+  readonly ingredientIds: ReadonlyArray<IngredientId>
+}> {}
 
 export interface VendorsApi {
   readonly vendors: () => Effect.Effect<ReadonlyArray<Vendor>>
   readonly saveVendor: (vendor: Vendor) => Effect.Effect<Vendor>
-  readonly removeVendor: (id: VendorId) => Effect.Effect<void, VendorNotFound>
+  readonly removeVendor: (id: VendorId) => Effect.Effect<void, VendorNotFound | VendorInUse>
 }
 
 export class Vendors extends Context.Service<Vendors, VendorsApi>()("mealops/Vendors") {}
 
-export const vendorsLive: Layer.Layer<Vendors, never, VendorRepo> = Layer.effect(Vendors)(
+export const vendorsLive: Layer.Layer<Vendors, never, VendorRepo | IngredientRepo> = Layer.effect(
+  Vendors
+)(
   Effect.gen(function* () {
     const repo: VendorRepoApi = yield* VendorRepo
+    const ingredientRepo = yield* IngredientRepo
     return withSpans("Vendors", {
       vendors: () => repo.all(),
       saveVendor: (vendor) => repo.upsert(vendor),
-      removeVendor: (id) => repo.get(id).pipe(Effect.flatMap(() => repo.remove(id)))
+      removeVendor: (id) =>
+        Effect.gen(function* () {
+          yield* repo.get(id)
+          const users = (yield* ingredientRepo.all()).filter((i) => i.preferredVendor === id)
+          if (users.length > 0) {
+            return yield* new VendorInUse({ id, ingredientIds: users.map((i) => i.id) })
+          }
+          yield* repo.remove(id)
+        })
     } satisfies VendorsApi)
   })
 )
