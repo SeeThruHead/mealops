@@ -119,11 +119,15 @@ const baseProps: DashboardProps = {
       when: "Today",
       vendor: "Voilà",
       status: "order by",
-      detail: "3 items",
+      detail: "7 items",
       items: [
         { name: "Garlic", quantity: "2×" },
         { name: "Frozen mixed vegetables", quantity: "1×" },
-        { name: "Sugar-free pudding mix", quantity: "3×" }
+        { name: "Sugar-free pudding mix", quantity: "3×" },
+        { name: "Eggs", quantity: "12×" },
+        { name: "Milk 1%", quantity: "750 ml" },
+        { name: "Greek yogurt 0%", quantity: "300 g" },
+        { name: "Natrel Plus vanilla", quantity: "600 ml" }
       ],
       urgent: true
     }
@@ -162,6 +166,17 @@ export const Landing: Story = {
     await expect(canvas.getByText("ON THE MENU")).toBeInTheDocument()
     await expect(canvas.getByText(/Proats · 420 kcal/)).toBeInTheDocument()
     await expect(canvas.queryByRole("checkbox", { name: "Cook: Proats" })).not.toBeInTheDocument()
+  }
+}
+
+export const OrderListExpands: Story = {
+  args: { ...baseProps },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByText("Natrel Plus vanilla")).not.toBeInTheDocument()
+    await userEvent.click(canvas.getByRole("button", { name: "Show all items: Voilà" }))
+    await expect(canvas.getByText("Natrel Plus vanilla")).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole("button", { name: "Show fewer items: Voilà" }))
+    await expect(canvas.queryByText("Natrel Plus vanilla")).not.toBeInTheDocument()
   }
 }
 

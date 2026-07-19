@@ -181,40 +181,53 @@ function MonthCalendar({ month, today, selected, onSelect }: {
   )
 }
 
+function OrderRow({ order }: { order: DashOrderVM }) {
+  const [open, setOpen] = useState(false)
+  const shown = open ? order.items : order.items.slice(0, 6)
+  const hidden = order.items.length - shown.length
+  return (
+    <Group wrap="nowrap" align="baseline">
+      <Text size="xs" fw={700} w={56} c="dimmed" style={{ flexShrink: 0 }}>{order.when}</Text>
+      <div style={{ flex: 1 }}>
+        <Group gap={6}>
+          <Text size="sm" fw={600}>{order.vendor}</Text>
+          <Badge size="xs" variant="light" color={order.urgent ? "terracotta" : "stone"}>{order.status}</Badge>
+        </Group>
+        <Text size="xs" c="dimmed">{order.detail}</Text>
+        <Stack gap={1} mt={2}>
+          {shown.map((it) => (
+            <Group key={it.name} justify="space-between" wrap="nowrap">
+              <Text size="xs">{it.name}</Text>
+              <Text size="xs" c="dimmed" style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+                {it.quantity}
+              </Text>
+            </Group>
+          ))}
+          {hidden > 0 && (
+            <UnstyledButton onClick={() => setOpen(true)} aria-label={`Show all items: ${order.vendor}`}>
+              <Text size="xs" c="terracotta.6">show all {order.items.length} items</Text>
+            </UnstyledButton>
+          )}
+          {open && order.items.length > 6 && (
+            <UnstyledButton onClick={() => setOpen(false)} aria-label={`Show fewer items: ${order.vendor}`}>
+              <Text size="xs" c="dimmed">show fewer</Text>
+            </UnstyledButton>
+          )}
+        </Stack>
+      </div>
+    </Group>
+  )
+}
+
 function OrderRows({ orders }: { orders: ReadonlyArray<DashOrderVM> }) {
   if (orders.length === 0) {
     return <Text size="sm" c="dimmed" mt={4}>Nothing on order.</Text>
   }
   return (
     <Stack gap={8} mt={4}>
-      {orders.map((o) => {
-        const shown = o.items.slice(0, 6)
-        return (
-          <Group key={o.id} wrap="nowrap" align="baseline">
-            <Text size="xs" fw={700} w={56} c="dimmed" style={{ flexShrink: 0 }}>{o.when}</Text>
-            <div style={{ flex: 1 }}>
-              <Group gap={6}>
-                <Text size="sm" fw={600}>{o.vendor}</Text>
-                <Badge size="xs" variant="light" color={o.urgent ? "terracotta" : "stone"}>{o.status}</Badge>
-              </Group>
-              <Text size="xs" c="dimmed">{o.detail}</Text>
-              <Stack gap={1} mt={2}>
-                {shown.map((it) => (
-                  <Group key={it.name} justify="space-between" wrap="nowrap">
-                    <Text size="xs">{it.name}</Text>
-                    <Text size="xs" c="dimmed" style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
-                      {it.quantity}
-                    </Text>
-                  </Group>
-                ))}
-                {o.items.length > shown.length && (
-                  <Text size="xs" c="dimmed">+{o.items.length - shown.length} more</Text>
-                )}
-              </Stack>
-            </div>
-          </Group>
-        )
-      })}
+      {orders.map((o) => (
+        <OrderRow key={o.id} order={o} />
+      ))}
     </Stack>
   )
 }
