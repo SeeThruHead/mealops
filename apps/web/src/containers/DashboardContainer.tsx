@@ -47,8 +47,8 @@ const addDaysISO = (iso: string, days: number): string => {
 export function DashboardContainer() {
   const planResult = useAtomValue(planAtom)
   const refreshPlan = useAtomRefresh(planAtom)
-  const recipes = valueOr(useAtomValue(recipesAtom), [])
-  const ingredients = valueOr(useAtomValue(ingredientsAtom), [])
+  const recipesResult = useAtomValue(recipesAtom)
+  const ingredientsResult = useAtomValue(ingredientsAtom)
   const stock = valueOr(useAtomValue(pantryAtom), [])
   const forecast = valueOr(useAtomValue(pantryForecastAtom), [])
   const guidance = valueOrNull(useAtomValue(guidanceAtom))
@@ -57,11 +57,23 @@ export function DashboardContainer() {
   const removeMeal = useAtomSet(removeMealMut)
   const completeTask = useAtomSet(completeTaskMut)
 
-  if (AsyncResult.isFailure(planResult)) {
+  if (
+    AsyncResult.isFailure(planResult) ||
+    AsyncResult.isFailure(recipesResult) ||
+    AsyncResult.isFailure(ingredientsResult)
+  ) {
     return <ErrorState detail="Could not reach the MealOps server." onRetry={refreshPlan} />
   }
-  if (!AsyncResult.isSuccess(planResult)) return <LoadingState rows={6} />
+  if (
+    !AsyncResult.isSuccess(planResult) ||
+    !AsyncResult.isSuccess(recipesResult) ||
+    !AsyncResult.isSuccess(ingredientsResult)
+  ) {
+    return <LoadingState rows={6} />
+  }
   const plan: WeekPlan | null = planResult.value
+  const recipes = recipesResult.value
+  const ingredients = ingredientsResult.value
   const date = today()
 
   const recipeById = new Map(recipes.map((r) => [r.id, r]))

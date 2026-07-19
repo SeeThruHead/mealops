@@ -541,31 +541,35 @@ type DayTimelineItem =
   | { readonly _tag: "meal"; readonly meal: DashMealVM }
   | { readonly _tag: "task"; readonly task: DashTaskVM }
 
+const isAction = (meal: DashMealVM): boolean => meal.kind !== "no-cook"
+
 const dayTimeline = (day: DashDayVM): ReadonlyArray<DayTimelineItem> => {
-  const dessertAt = day.meals.findIndex((m) => m.slot === "dessert")
-  const beforeTasks = dessertAt === -1 ? day.meals : day.meals.slice(0, dessertAt)
-  const afterTasks = dessertAt === -1 ? [] : day.meals.slice(dessertAt)
+  const actions = day.meals.filter(isAction)
   return [
-    ...beforeTasks.map((meal): DayTimelineItem => ({ _tag: "meal", meal })),
-    ...day.tasks.map((task): DayTimelineItem => ({ _tag: "task", task })),
-    ...afterTasks.map((meal): DayTimelineItem => ({ _tag: "meal", meal }))
+    ...actions.map((meal): DayTimelineItem => ({ _tag: "meal", meal })),
+    ...day.tasks.map((task): DayTimelineItem => ({ _tag: "task", task }))
   ]
 }
 
 function TaskRow({ task, onToggle }: { task: DashTaskVM; onToggle?: () => void }) {
+  const [open, setOpen] = useState(false)
   return (
     <Card padding="md" radius="lg">
       <Group justify="space-between" wrap="nowrap" align="flex-start">
-        <div style={{ minWidth: 0, flex: 1 }}>
+        <UnstyledButton
+          onClick={() => task.details && setOpen(!open)}
+          aria-label={`Toggle notes: ${task.title}`}
+          style={{ flex: 1 }}
+        >
           <Group gap={8} align="baseline">
             <Kicker>PREP</Kicker>
             <Badge size="xs" variant="light" color="amber">task</Badge>
           </Group>
           <Serif size={20}>{task.title}</Serif>
           {task.details && (
-            <Text size="sm" mt={4} c="dimmed">{task.details}</Text>
+            <Text size="xs" c="dimmed">{open ? "hide notes" : "show notes"}</Text>
           )}
-        </div>
+        </UnstyledButton>
         <Checkbox
           checked={task.done}
           disabled={task.done || onToggle === undefined}
@@ -575,7 +579,42 @@ function TaskRow({ task, onToggle }: { task: DashTaskVM; onToggle?: () => void }
           label={<Text size="xs" c="dimmed">{task.done ? "done" : "do"}</Text>}
         />
       </Group>
+      {task.details && (
+        <Collapse in={open}>
+          <Divider my="sm" />
+          <Text size="sm" c="dimmed">{task.details}</Text>
+        </Collapse>
+      )}
     </Card>
+  )
+}
+
+function MenuRow({ meal, onRemove }: { meal: DashMealVM; onRemove?: () => void }) {
+  return (
+    <Group gap={8} wrap="nowrap" justify="space-between">
+      <Text size="sm" c="dimmed" td={meal.cooked ? "line-through" : undefined} style={{ minWidth: 0 }}>
+        <Text span size="xs" fw={700} tt="uppercase" c="dimmed" style={{ letterSpacing: "0.08em" }}>
+          {meal.slot}
+        </Text>
+        {"  "}
+        {meal.title}
+        {meal.kcal !== undefined ? ` · ${meal.kcal} kcal` : ""}
+      </Text>
+      {onRemove && !meal.cooked && (
+        <Menu position="bottom-end" withinPortal>
+          <Menu.Target>
+            <ActionIcon variant="subtle" color="gray" size="sm" aria-label={`Remove: ${meal.title}`}>
+              <IconX size={14} />
+            </ActionIcon>
+          </Menu.Target>
+          <Menu.Dropdown>
+            <Menu.Item color="red" onClick={onRemove}>
+              Remove from plan
+            </Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
+      )}
+    </Group>
   )
 }
 
@@ -640,6 +679,20 @@ function ActionPane({ day, cooking, nextPlanned, onJumpToPlanned, onToggleCookin
           )
         )}
       </Stack>
+      {day.meals.some((m) => !isAction(m)) && (
+        <div>
+          <Kicker>ON THE MENU</Kicker>
+          <Stack gap={4} mt={6}>
+            {day.meals.filter((m) => !isAction(m)).map((m) => (
+              <MenuRow
+                key={m.id}
+                meal={m}
+                onRemove={onRemoveMeal && !m.cooked ? () => onRemoveMeal(m.id) : undefined}
+              />
+            ))}
+          </Stack>
+        </div>
+      )}
     </Stack>
   )
 }

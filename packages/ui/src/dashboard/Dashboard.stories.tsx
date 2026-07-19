@@ -38,7 +38,7 @@ const days: ReadonlyArray<DashDayVM> = [
     theme: "Freezer chicken night",
     meals: [krapow],
     tasks: [
-      { id: "t-thaw", title: "Thaw patties", done: false },
+      { id: "t-thaw", title: "Thaw patties", details: "From the freezer bag — 30 min on the counter.", done: false },
       { id: "t-stock", title: "Carcass stock", done: false }
     ]
   }
@@ -158,6 +158,26 @@ export const Landing: Story = {
     await expect(canvas.queryByRole("button", { name: "Strip: Fri 17" })).not.toBeInTheDocument()
 
     await expect(canvas.getByText(/planned avg 1814 kcal · target 1800/)).toBeInTheDocument()
+
+    await expect(canvas.getByText("ON THE MENU")).toBeInTheDocument()
+    await expect(canvas.getByText(/Proats · 420 kcal/)).toBeInTheDocument()
+    await expect(canvas.queryByRole("checkbox", { name: "Cook: Proats" })).not.toBeInTheDocument()
+  }
+}
+
+export const TaskNotesExpand: Story = {
+  args: { ...baseProps, onToggleTask: fn() },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "View 2026-07-22" }))
+    await expect(canvas.queryByText("From the freezer bag — 30 min on the counter.")).not.toBeVisible()
+    await userEvent.click(canvas.getByRole("button", { name: "Toggle notes: Thaw patties" }))
+    await waitFor(() =>
+      expect(canvas.getByText("From the freezer bag — 30 min on the counter.")).toBeVisible()
+    )
+    await userEvent.click(canvas.getByRole("button", { name: "Toggle notes: Thaw patties" }))
+    await waitFor(() =>
+      expect(canvas.getByText("From the freezer bag — 30 min on the counter.")).not.toBeVisible()
+    )
   }
 }
 
