@@ -143,6 +143,20 @@ describe("Procurement", () => {
     expect(pantry.some((s) => s._tag === "IngredientStock" && s.ingredientId === "i-rice")).toBe(true)
   })
 
+  it("refuses to re-arrive an arrived order", async () => {
+    const miss = await run(
+      Effect.gen(function* () {
+        const proc = yield* Procurement
+        const withOrders = yield* proc.proposeOrders(plan.id, makeDateISO("2026-07-19"))
+        const fish = withOrders.orders.find((o) => o.vendor === "fishmonger")!
+        yield* proc.markPlaced(plan.id, fish.id)
+        yield* proc.recordArrival(plan.id, fish.id, makeDateISO("2026-07-22"))
+        return yield* proc.recordArrival(plan.id, fish.id, makeDateISO("2026-07-23")).pipe(Effect.flip)
+      })
+    )
+    expect(miss._tag).toBe("OrderAlreadyArrived")
+  })
+
   it("flags orders whose ETA lands after the needed-by date", async () => {
     const slipped = await run(
       Effect.gen(function* () {

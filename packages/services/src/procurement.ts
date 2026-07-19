@@ -24,6 +24,11 @@ export class OrderNotFound extends Data.TaggedError("OrderNotFound")<{
   readonly orderId: OrderId
 }> {}
 
+export class OrderAlreadyArrived extends Data.TaggedError("OrderAlreadyArrived")<{
+  readonly orderId: OrderId
+  readonly on: DateISO
+}> {}
+
 const amountOf = (q: Quantity): number =>
   q._tag === "Mass" ? q.grams : q._tag === "Volume" ? q.millilitres : q.count
 
@@ -73,7 +78,7 @@ export interface ProcurementApi {
     planId: PlanId,
     orderId: OrderId,
     arrivedOn: DateISO
-  ) => Effect.Effect<WeekPlan, PlanNotFound | OrderNotFound>
+  ) => Effect.Effect<WeekPlan, PlanNotFound | OrderNotFound | OrderAlreadyArrived>
 
   /** Orders whose ETA lands after the day their goods were needed. */
   readonly slippedOrders: (
@@ -200,6 +205,9 @@ export const procurementLive: Layer.Layer<
           const plan = yield* planRepo.get(planId)
           const order = plan.orders.find((o) => o.id === orderId)
           if (!order) return yield* new OrderNotFound({ planId, orderId })
+          if (order.state._tag === "Arrived") {
+            return yield* new OrderAlreadyArrived({ orderId, on: order.state.on })
+          }
           for (const item of order.items) {
             const meta = yield* ingredientRepo
               .get(item.ingredientId)
