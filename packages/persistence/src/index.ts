@@ -223,15 +223,16 @@ export const sqliteRepos = Layer.effectContext(
           )
         ),
       replaceAll: (items) =>
-        Effect.gen(function* () {
-          yield* sql`DELETE FROM stock_items`.pipe(Effect.orDie)
-          for (const item of items) {
-            yield* sql`INSERT INTO stock_items (id, ingredient_id, location, doc)
-              VALUES (${item.id}, ${item._tag === "IngredientStock" ? item.ingredientId : item.recipeId}, ${item.location}, ${JSON.stringify(item)})`.pipe(
-              Effect.orDie
-            )
-          }
-        })
+        sql.withTransaction(
+          Effect.gen(function* () {
+            yield* sql`DELETE FROM stock_items`
+            for (const item of items) {
+              yield* sql`INSERT INTO stock_items (id, ingredient_id, location, doc)
+                VALUES (${item.id}, ${item._tag === "IngredientStock" ? item.ingredientId : item.recipeId}, ${item.location}, ${JSON.stringify(item)})
+                ON CONFLICT(id) DO UPDATE SET ingredient_id = excluded.ingredient_id, location = excluded.location, doc = excluded.doc`
+            }
+          })
+        ).pipe(Effect.orDie)
     }
 
     const recipeRepo: RecipeRepoApi = {

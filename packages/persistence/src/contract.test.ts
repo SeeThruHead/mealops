@@ -124,6 +124,22 @@ const contract = (name: string, layer: () => Layer.Layer<Repos>) => {
       expect(result.miss._tag).toBe("StockNotFound")
     })
 
+    it("replaceAll swaps the whole pantry; duplicate ids are last-write-wins", async () => {
+      const other: StockHolding = { ...stockItem, id: makeStockItemId("s-2") }
+      const dupe: StockHolding = { ...stockItem, id: makeStockItemId("s-2"), eatMeDown: true }
+      const result = await run(
+        Effect.gen(function* () {
+          const repo = yield* StockRepo
+          yield* repo.upsert(stockItem)
+          yield* repo.replaceAll([other, dupe])
+          return yield* repo.all()
+        })
+      )
+      expect(result).toHaveLength(1)
+      expect(result[0]!.id).toBe("s-2")
+      expect((result[0] as { eatMeDown: boolean }).eatMeDown).toBe(true)
+    })
+
     it("recipes and plans round-trip as full aggregates", async () => {
       const result = await run(
         Effect.gen(function* () {
