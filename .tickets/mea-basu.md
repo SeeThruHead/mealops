@@ -1,6 +1,6 @@
 ---
 id: mea-basu
-status: open
+status: in_progress
 deps: []
 links: []
 created: 2026-07-19T00:12:24Z
