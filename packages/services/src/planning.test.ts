@@ -7,6 +7,7 @@ import {
   makePlanId,
   makePortionCount,
   makeRecipeId,
+  makeTaskId,
   makeWeekStart
 } from "@mealops/domain/primitives"
 import { Planning, planningLive, type PlanningApi } from "./planning.ts"
@@ -122,6 +123,38 @@ describe("Planning", () => {
     // @ts-expect-error MealChange requires at least one of recipeId/cookKind
     const _empty = () => planning.swapMeal(makePlanId("p-1"), makeMealId("m-1"), {})
     expect(_empty).toBeTypeOf("function")
+  })
+
+  it("addTask amends an active plan; invalid amendments are rejected typed", async () => {
+    const task = {
+      id: makeTaskId("t-new"),
+      date: makeDateISO("2026-07-18"),
+      title: "Whisk & freeze a pint",
+      state: { _tag: "Open" } as const
+    }
+    const result = await run(
+      [basePlan("p-1", "active")],
+      Effect.gen(function* () {
+        const planning = yield* Planning
+        const withTask = yield* planning.addTask(makePlanId("p-1"), task)
+        const dupe = yield* planning.addTask(makePlanId("p-1"), task).pipe(Effect.flip)
+        const dangling = yield* planning
+          .addTask(makePlanId("p-1"), {
+            ...task,
+            id: makeTaskId("t-dangling"),
+            dependsOn: makeTaskId("t-ghost")
+          })
+          .pipe(Effect.flip)
+        const removed = yield* planning.removeTask(makePlanId("p-1"), makeTaskId("t-new"))
+        const missing = yield* planning.removeTask(makePlanId("p-1"), makeTaskId("t-new")).pipe(Effect.flip)
+        return { withTask, dupe, dangling, removed, missing }
+      })
+    )
+    expect(result.withTask.tasks.map((t) => t.id)).toEqual(["t-new"])
+    expect(result.dupe._tag).toBe("PlanAmendmentRejected")
+    expect(result.dangling._tag).toBe("PlanAmendmentRejected")
+    expect(result.removed.tasks).toHaveLength(0)
+    expect(result.missing._tag).toBe("TaskNotFound")
   })
 
   it("planFor with no plans is a typed error", async () => {

@@ -21,6 +21,7 @@ import { MealOpsRpcs } from "@mealops/services/rpc"
 import {
   Household,
   Ingredient,
+  PrepTask,
   Recipe,
   StockHolding,
   Vendor,
@@ -253,6 +254,18 @@ const plan = Command.make("plan").pipe(
     Command.make("activate", { id: planArg() }, ({ id }) =>
       withRpc((c) => c.planActivate({ planId: id })).pipe(Effect.flatMap(show))
     ).pipe(Command.withDescription("Activate a drafted plan")),
+    Command.make("add-task", { id: planArg(), json: jsonFlag, file: fileFlag }, ({ id, json, file }) =>
+      decodePayload(PrepTask, json, file).pipe(
+        Effect.flatMap((task) => withRpc((c) => c.planAddTask({ planId: id, task }))),
+        Effect.flatMap(show)
+      )
+    ).pipe(Command.withDescription("Add a prep task to any plan, active included (PrepTask JSON)")),
+    Command.make(
+      "remove-task",
+      { plan: planArg(), task: Argument.string("taskId").pipe(Argument.withSchema(TaskId)) },
+      ({ plan: planId, task }) =>
+        withRpc((c) => c.planRemoveTask({ planId, taskId: task })).pipe(Effect.flatMap(show))
+    ).pipe(Command.withDescription("Remove a prep task")),
     Command.make(
       "swap-meal",
       {

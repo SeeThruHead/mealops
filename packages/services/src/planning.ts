@@ -1,12 +1,12 @@
 import { withSpans } from "./tracing.ts"
 import { Context, Data, Effect, Layer, Schema } from "effect"
-import { CookKind as CookKindSchema } from "@mealops/domain/entities"
-import type { CookKind, WeekPlan } from "@mealops/domain/entities"
+import { CookKind as CookKindSchema, WeekPlan as WeekPlanSchema } from "@mealops/domain/entities"
+import type { CookKind, PrepTask, WeekPlan } from "@mealops/domain/entities"
 import { RecipeId as RecipeIdSchema } from "@mealops/domain/primitives"
-import type { DateISO, MealId, PlanId, RecipeId, WeekStart } from "@mealops/domain/primitives"
+import type { DateISO, MealId, PlanId, RecipeId, TaskId, WeekStart } from "@mealops/domain/primitives"
 import { weekDates } from "@mealops/domain/rules"
 import { PlanNotFound, PlanRepo } from "./repos.ts"
-import { MealNotFound } from "./kitchen.ts"
+import { MealNotFound, TaskNotFound } from "./kitchen.ts"
 
 export class WeekAlreadyPlanned extends Data.TaggedError("WeekAlreadyPlanned")<{
   readonly weekStart: WeekStart
@@ -51,13 +51,39 @@ export interface PlanningApi {
   readonly planFor: (date: DateISO) => Effect.Effect<WeekPlan, NoCurrentPlan>
 
   readonly allPlans: () => Effect.Effect<ReadonlyArray<WeekPlan>>
+
+  /** Mid-week reality: add a prep task to any plan, active included. */
+  readonly addTask: (
+    planId: PlanId,
+    task: PrepTask
+  ) => Effect.Effect<WeekPlan, PlanNotFound | PlanAmendmentRejected>
+
+  readonly removeTask: (
+    planId: PlanId,
+    taskId: TaskId
+  ) => Effect.Effect<WeekPlan, PlanNotFound | TaskNotFound | PlanAmendmentRejected>
 }
 
 export class MealAlreadyHappened extends Data.TaggedError("MealAlreadyHappened")<{
   readonly mealId: MealId
 }> {}
 
+export class PlanAmendmentRejected extends Data.TaggedError("PlanAmendmentRejected")<{
+  readonly planId: PlanId
+  readonly reason: string
+}> {}
+
 export class Planning extends Context.Service<Planning, PlanningApi>()("mealops/Planning") {}
+
+const validated = (planId: PlanId, plan: WeekPlan): Effect.Effect<WeekPlan, PlanAmendmentRejected> =>
+  Effect.try({
+    try: () => Schema.decodeUnknownSync(WeekPlanSchema)(plan),
+    catch: (e) =>
+      new PlanAmendmentRejected({
+        planId,
+        reason: e instanceof Error ? e.message : String(e)
+      })
+  })
 
 export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect(Planning)(
   Effect.gen(function* () {
@@ -114,7 +140,27 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
           return best
         }),
 
-      allPlans: () => repo.all()
+      allPlans: () => repo.all(),
+
+      addTask: (planId, task) =>
+        Effect.gen(function* () {
+          const plan = yield* repo.get(planId)
+          const updated = yield* validated(planId, { ...plan, tasks: [...plan.tasks, task] })
+          return yield* repo.upsert(updated)
+        }),
+
+      removeTask: (planId, taskId) =>
+        Effect.gen(function* () {
+          const plan = yield* repo.get(planId)
+          if (!plan.tasks.some((t) => t.id === taskId)) {
+            return yield* new TaskNotFound({ taskId })
+          }
+          const updated = yield* validated(planId, {
+            ...plan,
+            tasks: plan.tasks.filter((t) => t.id !== taskId)
+          })
+          return yield* repo.upsert(updated)
+        })
     } satisfies PlanningApi)
   })
 )

@@ -8,6 +8,7 @@ import {
   Ingredient as IngredientSchema,
   JournalNote as JournalNoteSchema,
   PlanningGuidance as GuidanceSchema,
+  PrepTask as PrepTaskSchema,
   Recipe as RecipeSchema,
   StockHolding as StockHoldingSchema,
   WeekPlan as WeekPlanSchema,
@@ -61,6 +62,16 @@ export const MealOpsRpcs = RpcGroup.make(
   Rpc.make("planActivate", { payload: { planId: PlanId }, success: WeekPlanSchema, error: RpcFailure }),
   Rpc.make("planFor", { payload: { date: DateISO }, success: WeekPlanSchema, error: RpcFailure }),
   Rpc.make("planAll", { success: Schema.Array(WeekPlanSchema) }),
+  Rpc.make("planAddTask", {
+    payload: { planId: PlanId, task: PrepTaskSchema },
+    success: WeekPlanSchema,
+    error: RpcFailure
+  }),
+  Rpc.make("planRemoveTask", {
+    payload: { planId: PlanId, taskId: TaskId },
+    success: WeekPlanSchema,
+    error: RpcFailure
+  }),
   Rpc.make("planSwapMeal", {
     payload: { planId: PlanId, mealId: MealId, change: MealChangeSchema },
     success: WeekPlanSchema,
@@ -155,6 +166,10 @@ export const rpcHandlers = MealOpsRpcs.toLayer(
       planActivate: ({ planId }) => planning.activateWeek(planId).pipe(Effect.catch(failWith)),
       planFor: ({ date }) => planning.planFor(date).pipe(Effect.catch(failWith)),
       planAll: () => planning.allPlans(),
+      planAddTask: ({ planId, task }) =>
+        planning.addTask(planId, task).pipe(Effect.catch(failWith)),
+      planRemoveTask: ({ planId, taskId }) =>
+        planning.removeTask(planId, taskId).pipe(Effect.catch(failWith)),
       planSwapMeal: ({ planId, mealId, change }) =>
         planning.swapMeal(planId, mealId, change as never).pipe(Effect.catch(failWith)),
 
