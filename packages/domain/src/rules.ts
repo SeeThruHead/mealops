@@ -253,9 +253,9 @@ export const relevantPlan = <P extends { weekStart: WeekStart; status: string }>
     containing.find((p) => p.status === "draft") ??
     containing[0]
   if (best) return best
-  return [...plans]
+  return plans
     .filter((p) => (p.weekStart as string) >= (date as string))
-    .sort((a, b) => (a.weekStart < b.weekStart ? -1 : 1))[0]
+    .toSorted((a, b) => (a.weekStart < b.weekStart ? -1 : 1))[0]
 }
 
 /** An order slipped when its ETA lands after a meal that needs its goods. */

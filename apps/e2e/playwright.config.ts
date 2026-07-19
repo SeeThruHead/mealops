@@ -12,6 +12,7 @@ export default defineConfig({
     command:
       "pnpm --dir ../web run build && rm -f /tmp/mealops-e2e.db* && MEALOPS_DB=/tmp/mealops-e2e.db PORT=8493 bun run ../server/src/main.ts",
     url: "http://localhost:8493/api/health",
+    gracefulShutdown: { signal: "SIGTERM", timeout: 5000 },
     reuseExistingServer: false,
     timeout: 120_000
   }

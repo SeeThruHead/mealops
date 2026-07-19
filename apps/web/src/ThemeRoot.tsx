@@ -7,11 +7,9 @@ import { appearanceAtom, valueOrNull } from "./atoms/queries.ts"
 /** Themes the whole app from the persisted appearance; hearth until it loads. */
 export function ThemeRoot({ children }: { children: ReactNode }) {
   const appearance = valueOrNull(useAtomValue(appearanceAtom))
-  const theme = useMemo(
-    () => (appearance ? buildTheme(appearance.palette as PaletteKey) : mealopsTheme),
-    [appearance?.palette]
-  )
-  const paletteKey = (appearance?.palette as PaletteKey) ?? "hearth"
+  const palette = appearance?.palette as PaletteKey | undefined
+  const theme = useMemo(() => (palette ? buildTheme(palette) : mealopsTheme), [palette])
+  const paletteKey = palette ?? "hearth"
   return (
     <MantineProvider
       theme={theme}

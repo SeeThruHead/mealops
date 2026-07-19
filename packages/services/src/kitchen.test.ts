@@ -1,8 +1,7 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
-import type { IngredientStock, Quantity, Recipe, StockHolding, WeekPlan } from "@mealops/domain/entities"
+import type { Quantity, Recipe, StockHolding, WeekPlan } from "@mealops/domain/entities"
 import {
-  makeCount,
   makeDateISO,
   makeGrams,
   makeIngredientId,

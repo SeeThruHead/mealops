@@ -6,4 +6,4 @@ tasks:
     inputs: ['tests/**/*', 'playwright.config.ts', '/apps/web/src/**/*', '/apps/server/**/*', '/packages/*/src/**/*']
   check:
     command: 'noop'
-    deps: ['~:test']
+    deps: ['~:lint', '~:test']

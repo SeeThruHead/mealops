@@ -1,0 +1,6 @@
+$schema: 'https://moonrepo.dev/schemas/tasks.json'
+tasks:
+  lint:
+    command: 'pnpm exec oxlint --config $workspaceRoot/.oxlintrc.json .'
+    options:
+      runFromWorkspaceRoot: false

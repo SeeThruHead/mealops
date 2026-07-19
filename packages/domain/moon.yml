@@ -9,4 +9,4 @@ tasks:
     inputs: ['src/**/*']
   check:
     command: 'noop'
-    deps: ['~:typecheck', '~:test']
+    deps: ['~:lint', '~:typecheck', '~:test']

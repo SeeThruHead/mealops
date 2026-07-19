@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest"
 import type { IngredientStock, StockHolding } from "@mealops/domain/entities"
 import {
   makeCount,
-  makeDateISO,
   makeGrams,
   makeIngredientId,
   makeStockItemId,
@@ -69,7 +68,7 @@ describe("Pantry", () => {
         return yield* pantry.wholePantry()
       })
     )
-    expect(after.map((i) => i.ingredientId).sort()).toEqual(["i-carcass", "i-chicken-breast"])
+    expect(after.map((i) => i.ingredientId).toSorted()).toEqual(["i-carcass", "i-chicken-breast"])
   })
 
   it("flags staples below par with how empty they are", async () => {

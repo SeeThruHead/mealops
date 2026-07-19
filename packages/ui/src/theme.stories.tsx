@@ -1,4 +1,4 @@
-import { Badge, Group, Stack, Text, Title } from "@mantine/core"
+import { Badge, Group, Stack, Title } from "@mantine/core"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect } from "storybook/test"
 import { tokens } from "./theme.ts"

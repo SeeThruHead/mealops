@@ -7,4 +7,4 @@ tasks:
     inputs: ['src/**/*', 'tsconfig.json']
   check:
     command: 'noop'
-    deps: ['~:typecheck']
+    deps: ['~:lint', '~:typecheck']
