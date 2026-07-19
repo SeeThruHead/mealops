@@ -5,29 +5,33 @@ import type { WeekPlan } from "@mealops/domain/entities"
 import { today } from "../lib.ts"
 import { appRuntime, withClient } from "./runtime.ts"
 
-export const guidanceAtom = appRuntime.atom(withClient((c) => c.guidanceRead())).pipe(Atom.withReactivity(["guidance"]))
+const query = <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.retry(effect, { times: 2 })
 
-export const householdAtom = appRuntime.atom(withClient((c) => c.householdRead())).pipe(Atom.withReactivity(["household"]))
+export const guidanceAtom = appRuntime.atom(query(withClient((c) => c.guidanceRead()))).pipe(Atom.withReactivity(["guidance"]))
 
-export const recipesAtom = appRuntime.atom(withClient((c) => c.recipesAll())).pipe(Atom.withReactivity(["recipes"]))
+export const householdAtom = appRuntime.atom(query(withClient((c) => c.householdRead()))).pipe(Atom.withReactivity(["household"]))
 
-export const ingredientsAtom = appRuntime.atom(withClient((c) => c.ingredientsAll())).pipe(Atom.withReactivity(["ingredients"]))
+export const recipesAtom = appRuntime.atom(query(withClient((c) => c.recipesAll()))).pipe(Atom.withReactivity(["recipes"]))
 
-export const vendorsAtom = appRuntime.atom(withClient((c) => c.vendorsAll())).pipe(Atom.withReactivity(["vendors"]))
+export const ingredientsAtom = appRuntime.atom(query(withClient((c) => c.ingredientsAll()))).pipe(Atom.withReactivity(["ingredients"]))
 
-export const pantryAtom = appRuntime.atom(withClient((c) => c.pantryAll())).pipe(Atom.withReactivity(["pantry"]))
+export const vendorsAtom = appRuntime.atom(query(withClient((c) => c.vendorsAll()))).pipe(Atom.withReactivity(["vendors"]))
+
+export const pantryAtom = appRuntime.atom(query(withClient((c) => c.pantryAll()))).pipe(Atom.withReactivity(["pantry"]))
 
 export const pantryForecastAtom = appRuntime
-  .atom(withClient((c) => c.pantryForecast({ date: today() })))
+  .atom(query(withClient((c) => c.pantryForecast({ date: today() }))))
   .pipe(Atom.withReactivity(["pantry", "plan"]))
 
-export const appearanceAtom = appRuntime.atom(withClient((c) => c.appearanceRead())).pipe(Atom.withReactivity(["appearance"]))
+export const appearanceAtom = appRuntime.atom(query(withClient((c) => c.appearanceRead()))).pipe(Atom.withReactivity(["appearance"]))
 
-export const journalAtom = appRuntime.atom(withClient((c) => c.journalTimeline())).pipe(Atom.withReactivity(["journal"]))
+export const journalAtom = appRuntime.atom(query(withClient((c) => c.journalTimeline()))).pipe(Atom.withReactivity(["journal"]))
 
 export const planAtom = appRuntime.atom(
-  withClient((c) =>
-    c.planFor({ date: today() }).pipe(Effect.catch(() => Effect.succeed<WeekPlan | null>(null)))
+  query(withClient((c) => c.planFor({ date: today() }))).pipe(
+    Effect.catchTag("RpcFailure", (e) =>
+      e.reason === "NoCurrentPlan" ? Effect.succeed<WeekPlan | null>(null) : Effect.fail(e)
+    )
   )
 ).pipe(Atom.withReactivity(["plan"]))
 
