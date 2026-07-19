@@ -29,11 +29,7 @@ type Story = StoryObj<typeof meta>
 export const TwoColumn: Story = {
   args: {
     items,
-    forecast,
-    leftovers: [],
-    leftoverCards: (
-      <LeftoverCard name="Dutch-oven chuck braise" portions={3} ageDays={1} location="fridge" onTakePortion={() => {}} />
-    )
+    forecast
   },
   play: async ({ canvas }) => {
     // fridge is the default location, grouped by category
@@ -42,7 +38,6 @@ export const TwoColumn: Story = {
     await expect(canvas.getAllByText("dairy").length).toBeGreaterThan(0)
     // the rail carries the forecast beside the table, not above it
     await expect(canvas.getByText(/need 200 g/)).toBeInTheDocument()
-    await expect(canvas.getByText("Dutch-oven chuck braise")).toBeInTheDocument()
   }
 }
 
