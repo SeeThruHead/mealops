@@ -111,23 +111,17 @@ test("cooking Monday's braise consumes stock; cooked food is not stock", async (
   await expect(page.getByText("Dutch-oven chuck braise")).not.toBeVisible()
 })
 
-test("completing the butcher task unblocks the stock task in the prep chain", async ({ page }) => {
+test("completing a prep task from the day timeline", async ({ page }) => {
   await page.addInitScript(() => {
     ;Object.assign(globalThis, { __MEALOPS_TODAY__: "2026-07-19" })
   })
   await page.goto("/")
 
-  await page.getByRole("button", { name: "View 2026-07-20" }).click()
-  await expect(page.getByText("blocked")).toHaveCount(2)
-
-  await page.getByRole("button", { name: "View 2026-07-19" }).click()
   await page.getByRole("checkbox", { name: /Butcher the whole chicken/ }).click()
   await expect(page.getByRole("checkbox", { name: /Butcher the whole chicken/ })).toBeChecked()
 
   await page.getByRole("button", { name: "View 2026-07-20" }).click()
   await expect(page.getByText("Pressure-cook carcass stock").first()).toBeVisible()
-
-  await expect(page.getByText("blocked")).toHaveCount(1)
 })
 
 test("palette choice persists across reload", async ({ page }) => {

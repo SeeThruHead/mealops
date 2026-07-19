@@ -217,16 +217,3 @@ export const relevantPlan = <P extends { weekStart: WeekStart; status: string }>
 export const orderSlipsPast = (order: VendorOrder, mealDate: DateISO): boolean =>
   order.state._tag === "Placed" && order.state.eta !== undefined && order.state.eta > mealDate
 
-export const readyTasks = (tasks: ReadonlyArray<PrepTask>): ReadonlyArray<PrepTask> => {
-  const done = new Set(tasks.filter((t) => t.state._tag === "Done").map((t) => t.id))
-  return tasks.filter(
-    (t) => t.state._tag === "Open" && (t.dependsOn === undefined || done.has(t.dependsOn))
-  )
-}
-
-export const blockedTasks = (tasks: ReadonlyArray<PrepTask>): ReadonlyArray<PrepTask> => {
-  const done = new Set(tasks.filter((t) => t.state._tag === "Done").map((t) => t.id))
-  return tasks.filter(
-    (t) => t.state._tag === "Open" && t.dependsOn !== undefined && !done.has(t.dependsOn)
-  )
-}

@@ -39,8 +39,10 @@ Typed service errors surface as `RpcFailure { reason: "<ErrorTag>" }`.
    `ingredientSave` for new ingredients (name, defaultLocation, preferredVendor, optional parLevel).
 4. **Draft the week**: `planDraft` with a full `WeekPlan` — meals referencing recipe ids
    (a leftover is just another meal: plan reheat meals against the same recipe — reheats
-   consume no ingredients), prep tasks with `dependsOn` chains
-   (butcher → roast → stock → braise), empty `orders` (derived next).
+   consume no ingredients), prep tasks ONLY for work separated in time from the
+   meal that uses it (freeze pints, cool quinoa, butcher ahead) — anything done
+   at the stove during the cook is a recipe step, never a task — and empty
+   `orders` (derived next).
 5. **Derive orders**: `ordersPropose { planId, today }` — lead times come from each vendor's AcquisitionMethod (`vendorsAll`); manage vendors with `vendorSave`/`vendorRemove`. Vendors are user data: create whatever ways this household gets food (Delivery{leadTimeDays} | WalkUp | SelfSourced).
    This nets needs against the pantry and groups by each ingredient's preferred vendor.
 6. **Activate** once agreed: `planActivate`.
@@ -63,7 +65,8 @@ Typed service errors surface as `RpcFailure { reason: "<ErrorTag>" }`.
 - Cooking IS consumption: `kitchenCook` drains ingredients (reheat meals drain nothing); there is no
   eaten-tracking anywhere.
 - One plan per week-start; drafting over an ACTIVE week is refused (`WeekAlreadyPlanned`).
-- Prep tasks with unfinished upstreams are blocked in the UI; order your `dependsOn` correctly.
+- Tasks carry no dependency links; ordering across days is expressed by task dates,
+  and an overdue open task is the signal to re-plan it forward.
 - Quantities never cross units; a shortfall is reported, not silently coerced.
 
 ## Planning doctrine (from DESIGN.md + stakeholder)

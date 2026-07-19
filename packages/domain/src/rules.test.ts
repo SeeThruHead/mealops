@@ -1,13 +1,11 @@
 import { Result } from "effect"
 import { describe, expect, it } from "vitest"
-import type { PrepTask, IngredientStock } from "./entities.ts"
+import type { IngredientStock } from "./entities.ts"
 import {
   addQuantities,
-  blockedTasks,
   consumeForCook,
   isBelowPar,
   orderByDateFor,
-  readyTasks,
   thawDateFor,
   weekDates
 } from "./rules.ts"
@@ -19,7 +17,6 @@ import {
   makeLeadTimeDays,
   makePortionCount,
   makeStockItemId,
-  makeTaskId,
   makeWeekStart
 } from "./primitives.ts"
 
@@ -108,37 +105,3 @@ describe("procurement timing", () => {
   })
 })
 
-describe("prep chains", () => {
-  const tasks: ReadonlyArray<PrepTask> = [
-    {
-      id: makeTaskId("t1"),
-      date: makeDateISO("2026-07-19"),
-      title: "Butcher chicken",
-      state: { _tag: "Open" }
-    },
-    {
-      id: makeTaskId("t2"),
-      date: makeDateISO("2026-07-20"),
-      title: "Carcass → stock",
-      dependsOn: makeTaskId("t1"),
-      state: { _tag: "Open" }
-    },
-    {
-      id: makeTaskId("t3"),
-      date: makeDateISO("2026-07-21"),
-      title: "Braise",
-      dependsOn: makeTaskId("t2"),
-      state: { _tag: "Open" }
-    }
-  ]
-
-  it("only the head of the chain is ready", () => {
-    expect(readyTasks(tasks).map((t) => t.title)).toEqual(["Butcher chicken"])
-    expect(blockedTasks(tasks).map((t) => t.title)).toEqual(["Carcass → stock", "Braise"])
-  })
-
-  it("completing upstream unlocks the next link", () => {
-    const after = tasks.map((t) => (t.id === "t1" ? { ...t, state: { _tag: "Done" as const } } : t))
-    expect(readyTasks(after).map((t) => t.title)).toEqual(["Carcass → stock"])
-  })
-})

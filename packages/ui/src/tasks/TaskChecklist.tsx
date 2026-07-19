@@ -1,4 +1,4 @@
-import { Badge, Card, Checkbox, Group, Stack, Text, Tooltip } from "@mantine/core"
+import { Badge, Card, Checkbox, Group, Stack, Text } from "@mantine/core"
 import { IconAlarm, IconChefHat, IconCut, IconShoppingCart } from "@tabler/icons-react"
 import type { ReactNode } from "react"
 
@@ -17,8 +17,6 @@ export interface KitchenTask {
   readonly kind: TaskKind
   readonly details?: string
   readonly done: boolean
-
-  readonly blockedBy?: string
 }
 
 export interface TaskChecklistProps {
@@ -38,12 +36,10 @@ export function TaskChecklist({ tasks, onToggle }: TaskChecklistProps) {
     <Stack gap="xs">
       {tasks.map((task) => {
         const { color, icon, label } = kindConfig[task.kind]
-        const blocked = task.blockedBy !== undefined && !task.done
         const checkbox = (
           <Checkbox
             size="md"
             checked={task.done}
-            disabled={blocked}
             onChange={() => onToggle(task.id)}
             label={
               <Group gap="xs" wrap="nowrap">
@@ -56,24 +52,13 @@ export function TaskChecklist({ tasks, onToggle }: TaskChecklistProps) {
                 <Badge size="sm" color={color}>
                   {label}
                 </Badge>
-                {blocked && (
-                  <Badge size="sm" color="red" variant="outline">
-                    blocked
-                  </Badge>
-                )}
               </Group>
             }
           />
         )
         return (
           <Card key={task.id} py="xs">
-            {blocked ? (
-              <Tooltip label={`Do first: ${task.blockedBy}`}>
-                <div>{checkbox}</div>
-              </Tooltip>
-            ) : (
-              checkbox
-            )}
+            {checkbox}
             {task.details && (
               <Text size="sm" c="dimmed" ml={36}>
                 {task.details}

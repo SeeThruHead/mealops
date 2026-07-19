@@ -29,7 +29,6 @@ export interface DashTaskVM {
   readonly title: string
   readonly details?: string
   readonly done: boolean
-  readonly blockedBy?: string
 }
 
 export interface DashDayVM {
@@ -538,6 +537,48 @@ function MealCardRow({ meal, defaultOpen, wide = false, onCook, onRemove }: {
   )
 }
 
+type DayTimelineItem =
+  | { readonly _tag: "meal"; readonly meal: DashMealVM }
+  | { readonly _tag: "task"; readonly task: DashTaskVM }
+
+const dayTimeline = (day: DashDayVM): ReadonlyArray<DayTimelineItem> => {
+  const dessertAt = day.meals.findIndex((m) => m.slot === "dessert")
+  const beforeTasks = dessertAt === -1 ? day.meals : day.meals.slice(0, dessertAt)
+  const afterTasks = dessertAt === -1 ? [] : day.meals.slice(dessertAt)
+  return [
+    ...beforeTasks.map((meal): DayTimelineItem => ({ _tag: "meal", meal })),
+    ...day.tasks.map((task): DayTimelineItem => ({ _tag: "task", task })),
+    ...afterTasks.map((meal): DayTimelineItem => ({ _tag: "meal", meal }))
+  ]
+}
+
+function TaskRow({ task, onToggle }: { task: DashTaskVM; onToggle?: () => void }) {
+  return (
+    <Card padding="md" radius="lg">
+      <Group justify="space-between" wrap="nowrap" align="flex-start">
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <Group gap={8} align="baseline">
+            <Kicker>PREP</Kicker>
+            <Badge size="xs" variant="light" color="amber">task</Badge>
+          </Group>
+          <Serif size={20}>{task.title}</Serif>
+          {task.details && (
+            <Text size="sm" mt={4} c="dimmed">{task.details}</Text>
+          )}
+        </div>
+        <Checkbox
+          checked={task.done}
+          disabled={task.done || onToggle === undefined}
+          onChange={() => onToggle?.()}
+          color="terracotta"
+          aria-label={`Done: ${task.title}`}
+          label={<Text size="xs" c="dimmed">{task.done ? "done" : "do"}</Text>}
+        />
+      </Group>
+    </Card>
+  )
+}
+
 function ActionPane({ day, cooking, nextPlanned, onJumpToPlanned, onToggleCooking, onCookMeal, onRemoveMeal, onToggleTask }: {
   day: DashDayVM
   cooking: boolean
@@ -569,7 +610,7 @@ function ActionPane({ day, cooking, nextPlanned, onJumpToPlanned, onToggleCookin
           {cooking ? "Exit cooking mode" : "Cooking mode"}
         </Button>
       </Group>
-      {day.meals.length === 0 && (
+      {day.meals.length === 0 && day.tasks.length === 0 && (
         <Stack gap="sm" align="flex-start">
           <Text size="sm" c="dimmed">Nothing planned for this day.</Text>
           {nextPlanned && onJumpToPlanned && (
@@ -580,50 +621,25 @@ function ActionPane({ day, cooking, nextPlanned, onJumpToPlanned, onToggleCookin
         </Stack>
       )}
       <Stack gap="sm">
-        {day.meals.map((m) => (
-          <MealCardRow
-            key={`${m.id}-${cooking}`}
-            meal={m}
-            defaultOpen={cooking}
-            wide={cooking}
-            onCook={onCookMeal && !m.cooked ? () => onCookMeal(m.id) : undefined}
-            onRemove={onRemoveMeal && !m.cooked ? () => onRemoveMeal(m.id) : undefined}
-          />
-        ))}
+        {dayTimeline(day).map((item) =>
+          item._tag === "meal" ? (
+            <MealCardRow
+              key={`${item.meal.id}-${cooking}`}
+              meal={item.meal}
+              defaultOpen={cooking}
+              wide={cooking}
+              onCook={onCookMeal && !item.meal.cooked ? () => onCookMeal(item.meal.id) : undefined}
+              onRemove={onRemoveMeal && !item.meal.cooked ? () => onRemoveMeal(item.meal.id) : undefined}
+            />
+          ) : (
+            <TaskRow
+              key={item.task.id}
+              task={item.task}
+              onToggle={onToggleTask && !item.task.done ? () => onToggleTask(item.task.id) : undefined}
+            />
+          )
+        )}
       </Stack>
-      {day.tasks.length > 0 && (
-        <div>
-          <Kicker>TASKS</Kicker>
-          <Stack gap={6} mt={6}>
-            {day.tasks.map((t) => {
-              const blocked = t.blockedBy !== undefined && !t.done
-              return (
-                <div key={t.id}>
-                  <Checkbox
-                    checked={t.done}
-                    disabled={blocked || onToggleTask === undefined}
-                    onChange={() => onToggleTask?.(t.id)}
-                    color="terracotta"
-                    label={
-                      <Group gap={6} wrap="nowrap">
-                        <Text size="sm" td={t.done ? "line-through" : undefined} c={t.done ? "dimmed" : undefined}>
-                          {t.title}
-                        </Text>
-                        {blocked && (
-                          <Badge size="xs" color="red" variant="outline">blocked</Badge>
-                        )}
-                      </Group>
-                    }
-                  />
-                  {t.details && (
-                    <Text size="xs" c="dimmed" ml={34}>{t.details}</Text>
-                  )}
-                </div>
-              )
-            })}
-          </Stack>
-        </div>
-      )}
     </Stack>
   )
 }

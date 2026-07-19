@@ -39,7 +39,7 @@ const days: ReadonlyArray<DashDayVM> = [
     meals: [krapow],
     tasks: [
       { id: "t-thaw", title: "Thaw patties", done: false },
-      { id: "t-stock", title: "Carcass stock", done: false, blockedBy: "Butcher the chicken" }
+      { id: "t-stock", title: "Carcass stock", done: false }
     ]
   }
 ]
@@ -172,7 +172,7 @@ export const CalendarDrivesTheDay: Story = {
 
     await expect(canvasElement.querySelector('[data-recipe-layout="stacked"]')).toBeTruthy()
 
-    await expect(canvas.getByText("blocked")).toBeInTheDocument()
+    await expect(canvas.getByRole("checkbox", { name: "Done: Thaw patties" })).toBeInTheDocument()
 
     await userEvent.click(canvas.getByRole("checkbox", { name: "Cook: Pad krapow" }))
     await expect(args.onCookMeal).toHaveBeenCalledWith("m-krapow")

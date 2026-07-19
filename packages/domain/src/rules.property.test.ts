@@ -1,7 +1,7 @@
 import { Result } from "effect"
 import { FastCheck as fc } from "effect/testing"
 import { describe, expect, it } from "vitest"
-import type { IngredientStock, PrepTask, Quantity, Recipe, RecipeIngredient } from "./entities.ts"
+import type { IngredientStock, Quantity, Recipe, RecipeIngredient } from "./entities.ts"
 import {
   makeCount,
   makeGrams,
@@ -10,15 +10,12 @@ import {
   makePortionCount,
   makeRecipeId,
   makeStockItemId,
-  makeTaskId,
   makeDateISO
 } from "./primitives.ts"
 import {
   addQuantities,
-  blockedTasks,
   consumeForCook,
   parFraction,
-  readyTasks,
   subtractQuantity
 } from "./rules.ts"
 
@@ -145,36 +142,6 @@ describe("consumeForCook properties", () => {
   })
 })
 
-describe("prep chain properties", () => {
-  const taskArb = (ids: ReadonlyArray<string>): fc.Arbitrary<PrepTask> =>
-    fc
-      .tuple(
-        fc.constantFrom(...ids),
-        fc.boolean(),
-        fc.option(fc.constantFrom(...ids), { nil: undefined })
-      )
-      .map(([id, done, dep]) => ({
-        id: makeTaskId(id),
-        date: makeDateISO("2026-07-19"),
-        title: `task ${id}`,
-        ...(dep !== undefined && dep !== id ? { dependsOn: makeTaskId(dep) } : {}),
-        state: done ? { _tag: "Done" as const } : { _tag: "Open" as const }
-      }))
-
-  it("ready and blocked partition the open tasks exactly", () => {
-    const ids = ["t-1", "t-2", "t-3", "t-4"]
-    fc.assert(
-      fc.property(fc.uniqueArray(taskArb(ids), { selector: (t) => t.id, maxLength: 4 }), (tasks) => {
-        const ready = readyTasks(tasks)
-        const blocked = blockedTasks(tasks)
-        const open = tasks.filter((t) => t.state._tag === "Open")
-        const readyIds = new Set(ready.map((t) => t.id))
-        for (const t of blocked) expect(readyIds.has(t.id)).toBe(false)
-        expect(ready.length + blocked.length).toBe(open.length)
-      })
-    )
-  })
-})
 
 describe("branded constructor properties", () => {
   it("makeGrams accepts every non-negative finite number and rejects negatives", () => {

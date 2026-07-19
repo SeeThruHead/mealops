@@ -167,21 +167,13 @@ describe("Planning", () => {
         const planning = yield* Planning
         const withTask = yield* planning.addTask(makePlanId("p-1"), task)
         const dupe = yield* planning.addTask(makePlanId("p-1"), task).pipe(Effect.flip)
-        const dangling = yield* planning
-          .addTask(makePlanId("p-1"), {
-            ...task,
-            id: makeTaskId("t-dangling"),
-            dependsOn: makeTaskId("t-ghost")
-          })
-          .pipe(Effect.flip)
         const removed = yield* planning.removeTask(makePlanId("p-1"), makeTaskId("t-new"))
         const missing = yield* planning.removeTask(makePlanId("p-1"), makeTaskId("t-new")).pipe(Effect.flip)
-        return { withTask, dupe, dangling, removed, missing }
+        return { withTask, dupe, removed, missing }
       })
     )
     expect(result.withTask.tasks.map((t) => t.id)).toEqual(["t-new"])
     expect(result.dupe._tag).toBe("PlanAmendmentRejected")
-    expect(result.dangling._tag).toBe("PlanAmendmentRejected")
     expect(result.removed.tasks).toHaveLength(0)
     expect(result.missing._tag).toBe("TaskNotFound")
   })

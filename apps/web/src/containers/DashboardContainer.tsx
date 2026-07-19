@@ -93,8 +93,6 @@ export function DashboardContainer() {
   }
 
   const planDates = [...new Set((plan?.meals ?? []).map((m) => m.date))].sort()
-  const taskTitle = new Map((plan?.tasks ?? []).map((t) => [t.id, t.title]))
-  const doneTasks = new Set((plan?.tasks ?? []).filter((t) => t.state._tag === "Done").map((t) => t.id))
 
   const days: ReadonlyArray<DashDayVM> = planDates.map((d) => ({
     date: d,
@@ -110,9 +108,7 @@ export function DashboardContainer() {
         id: t.id,
         title: t.title,
         details: t.details,
-        done: t.state._tag === "Done",
-        blockedBy:
-          t.dependsOn !== undefined && !doneTasks.has(t.dependsOn) ? taskTitle.get(t.dependsOn) : undefined
+        done: t.state._tag === "Done"
       }))
   }))
 

@@ -207,7 +207,6 @@ export const PrepTask = Schema.Struct({
   title: Schema.String.check(Schema.isNonEmpty()),
   details: Schema.optionalKey(Schema.String),
 
-  dependsOn: Schema.optionalKey(TaskId),
   state: TaskState
 })
 export type PrepTask = typeof PrepTask.Type
@@ -278,15 +277,6 @@ export const WeekPlan = Schema.Struct({
         allUnique(p.tasks.map((t) => t.id)) &&
         allUnique(p.orders.map((o) => o.id))) ||
       "meal, task, and order ids must be unique within the plan"
-  ),
-  Schema.makeFilter(
-    (p: { tasks: ReadonlyArray<{ id: string; dependsOn?: string }> }) => {
-      const ids = new Set(p.tasks.map((t) => t.id))
-      return (
-        p.tasks.every((t) => t.dependsOn === undefined || ids.has(t.dependsOn)) ||
-        "task dependsOn must reference a task in the plan"
-      )
-    }
   )
 )
 export type WeekPlan = typeof WeekPlan.Type

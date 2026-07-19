@@ -83,7 +83,7 @@ describe("WeekPlan aggregate", () => {
     ],
     tasks: [
       { id: "t-1", date: "2026-07-19", title: "Butcher whole chicken", state: { _tag: "Open" } },
-      { id: "t-2", date: "2026-07-20", title: "Carcass → stock", dependsOn: "t-1", state: { _tag: "Open" } }
+      { id: "t-2", date: "2026-07-20", title: "Carcass → stock", state: { _tag: "Open" } }
     ],
     orders: [
       {
@@ -101,7 +101,7 @@ describe("WeekPlan aggregate", () => {
   it("decodes a full week", () => {
     const p = decodeWeekPlan(plan)
     expect(p.weekStart).toBe("2026-07-19")
-    expect(p.tasks.at(1)?.dependsOn).toBe("t-1")
+    expect(p.tasks.at(1)?.title).toBe("Carcass → stock")
   })
   it("rejects a week that starts on a Thursday", () => {
     expect(() => decodeWeekPlan({ ...plan, weekStart: "2026-07-16" })).toThrow()
@@ -138,14 +138,6 @@ describe("WeekPlan aggregate", () => {
     ).toThrow()
     expect(() =>
       decodeWeekPlan({ ...plan, tasks: [plan.tasks[0], { ...plan.tasks[0], title: "again" }] })
-    ).toThrow()
-  })
-  it("rejects a dangling task dependency", () => {
-    expect(() =>
-      decodeWeekPlan({
-        ...plan,
-        tasks: [{ id: "t-9", date: "2026-07-19", title: "x", dependsOn: "t-ghost", state: { _tag: "Open" } }]
-      })
     ).toThrow()
   })
 })

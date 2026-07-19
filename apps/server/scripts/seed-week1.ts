@@ -252,20 +252,19 @@ const MEALS = [
   meal(6, "dinner", "r-braise-tacos", "reheat")
 ]
 
-const task = (id: string, offset: number, title: string, details?: string, dependsOn?: string) => ({
+const task = (id: string, offset: number, title: string, details?: string) => ({
   id: makeTaskId(id),
   date: day(offset),
   title,
   ...(details ? { details } : {}),
-  ...(dependsOn ? { dependsOn: makeTaskId(dependsOn) } : {}),
   state: { _tag: "Open" as const }
 })
 
 const TASKS = [
   task("t-butcher", 0, "Butcher the whole chicken", "Bird from the butcher walk. Carcass to a bag for tomorrow's stock."),
   task("t-creami-1", 0, "Whisk & freeze 2 Creami pints", "Chocolate PB + cheesecake — spinning starts tomorrow."),
-  task("t-stock", 1, "Pressure-cook carcass stock", "Breville, 45 min high. Feeds the braise.", "t-butcher"),
-  task("t-braise", 1, "Dutch-oven chuck braise", "Uses today's stock. Portion ×4 when cool.", "t-stock"),
+  task("t-stock", 1, "Pressure-cook carcass stock", "Breville, 45 min high. Feeds the braise."),
+  task("t-braise", 1, "Dutch-oven chuck braise", "Uses today's stock. Portion ×4 when cool."),
   task("t-fishwalk", 2, "Walk to the fishmonger", "1 salmon fillet ~200g for tonight."),
   task("t-thaw-chicken", 2, "Move 1 chicken breast bag freezer → fridge", "For Wednesday's pad krapow."),
   task("t-creami-2", 3, "Whisk & freeze 2 more Creami pints"),

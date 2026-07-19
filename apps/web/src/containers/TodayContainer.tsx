@@ -50,8 +50,6 @@ export function TodayContainer({
       }
     })
 
-  const done = new Set((plan?.tasks ?? []).filter((t) => t.state._tag === "Done").map((t) => t.id))
-  const titleOf = new Map((plan?.tasks ?? []).map((t) => [t.id, t.title]))
   const tasks: ReadonlyArray<KitchenTask> = (plan?.tasks ?? [])
     .filter((t) => t.date === date)
     .map((t) => ({
@@ -59,9 +57,7 @@ export function TodayContainer({
       title: t.title,
       kind: "prep",
       details: t.details,
-      done: t.state._tag === "Done",
-      blockedBy:
-        t.dependsOn !== undefined && !done.has(t.dependsOn) ? titleOf.get(t.dependsOn) : undefined
+      done: t.state._tag === "Done"
     }))
 
   const orderCards = plan

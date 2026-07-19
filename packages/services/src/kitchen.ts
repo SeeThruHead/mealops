@@ -1,7 +1,7 @@
 import { Context, Data, Effect, Layer } from "effect"
-import type { PrepTask, WeekPlan } from "@mealops/domain/entities"
+import type { WeekPlan } from "@mealops/domain/entities"
 import type { DateISO, MealId, PlanId, TaskId } from "@mealops/domain/primitives"
-import { blockedTasks, consumeForCook, readyTasks, type InsufficientStock } from "@mealops/domain/rules"
+import { consumeForCook, type InsufficientStock } from "@mealops/domain/rules"
 import {
   PlanNotFound,
   PlanRepo,
@@ -41,10 +41,6 @@ export interface KitchenApi {
     taskId: TaskId
   ) => Effect.Effect<WeekPlan, PlanNotFound | TaskNotFound>
 
-  readonly tasksFor: (
-    planId: PlanId,
-    date: DateISO
-  ) => Effect.Effect<{ ready: ReadonlyArray<PrepTask>; blocked: ReadonlyArray<PrepTask> }, PlanNotFound>
 }
 
 export class Kitchen extends Context.Service<Kitchen, KitchenApi>()("mealops/Kitchen") {}
@@ -101,26 +97,11 @@ export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | Rec
               tasks: plan.tasks.map((t) => (t.id === taskId ? { ...t, state: { _tag: "Done" } } : t))
             }
             return yield* planRepo.upsert(updated)
-          }),
-
-        tasksFor: (planId, date) =>
-          planRepo.get(planId).pipe(
-            Effect.map((plan) => {
-              const todays = plan.tasks.filter((t) => t.date === date)
-
-              const ready = new Set(readyTasks(plan.tasks).map((t) => t.id))
-              const blocked = new Set(blockedTasks(plan.tasks).map((t) => t.id))
-              return {
-                ready: todays.filter((t) => ready.has(t.id)),
-                blocked: todays.filter((t) => blocked.has(t.id))
-              }
-            })
-          )
+          })
       } satisfies KitchenApi
     return {
       cookMeal: Effect.fn("Kitchen.cookMeal")(api.cookMeal),
-      completeTask: Effect.fn("Kitchen.completeTask")(api.completeTask),
-      tasksFor: Effect.fn("Kitchen.tasksFor")(api.tasksFor)
+      completeTask: Effect.fn("Kitchen.completeTask")(api.completeTask)
     } satisfies KitchenApi
     })
   )

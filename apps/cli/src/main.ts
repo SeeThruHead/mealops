@@ -227,13 +227,6 @@ const nextDay = (date: DateISO): DateISO => {
   return makeDateISO(dt.toISOString().slice(0, 10))
 }
 
-const dependentsFirst = (list: ReadonlyArray<PrepTask>): ReadonlyArray<PrepTask> => {
-  if (list.length === 0) return []
-  const free = list.filter((t) => !list.some((o) => o.dependsOn === t.id))
-  if (free.length === 0) return list
-  const rest = list.filter((t) => !free.some((f) => f.id === t.id))
-  return [...free, ...dependentsFirst(rest)]
-}
 
 const dayClear = Command.make(
   "clear",
@@ -255,15 +248,12 @@ const dayClear = Command.make(
           (m) => c.planRemoveMeal({ planId: plan.id, mealId: m.id }),
           { discard: true }
         )
-        const ordered = dependentsFirst(tasks)
         yield* Effect.forEach(
-          ordered,
-          (t) => c.planRemoveTask({ planId: plan.id, taskId: t.id }),
-          { discard: true }
-        )
-        yield* Effect.forEach(
-          [...ordered].reverse(),
-          (t) => c.planAddTask({ planId: plan.id, task: { ...t, date: nextDay(date) } }),
+          tasks,
+          (t) =>
+            c.planRemoveTask({ planId: plan.id, taskId: t.id }).pipe(
+              Effect.andThen(c.planAddTask({ planId: plan.id, task: { ...t, date: nextDay(date) } }))
+            ),
           { discard: true }
         )
         yield* c.journalLog({

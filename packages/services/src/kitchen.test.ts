@@ -77,7 +77,6 @@ const plan: WeekPlan = {
       id: makeTaskId("t-stock"),
       date: makeDateISO("2026-07-19"),
       title: "Carcass → stock",
-      dependsOn: makeTaskId("t-butcher"),
       state: { _tag: "Open" }
     }
   ],
@@ -124,17 +123,6 @@ describe("Kitchen", () => {
     expect(outcome._tag).toBe("MealAlreadyCooked")
   })
 
-  it("tasksFor splits ready and blocked by the whole chain", async () => {
-    const { ready, blocked } = await run(
-      Effect.gen(function* () {
-        const kitchen = yield* Kitchen
-        return yield* kitchen.tasksFor(plan.id, makeDateISO("2026-07-19"))
-      })
-    )
-    expect(ready.map((t) => t.title)).toEqual(["Butcher chicken"])
-    expect(blocked.map((t) => t.title)).toEqual(["Carcass → stock"])
-  })
-
   it("reheat meals mark cooked and consume nothing", async () => {
     const reheatPlan: WeekPlan = {
       ...plan,
@@ -173,14 +161,13 @@ describe("Kitchen", () => {
     expect(result.pantry).toEqual(stock)
   })
 
-  it("completing the upstream task unblocks the chain", async () => {
-    const { ready } = await run(
+  it("completing a task marks it Done", async () => {
+    const updated = await run(
       Effect.gen(function* () {
         const kitchen = yield* Kitchen
-        yield* kitchen.completeTask(plan.id, makeTaskId("t-butcher"))
-        return yield* kitchen.tasksFor(plan.id, makeDateISO("2026-07-19"))
+        return yield* kitchen.completeTask(plan.id, makeTaskId("t-butcher"))
       })
     )
-    expect(ready.map((t) => t.title)).toEqual(["Carcass → stock"])
+    expect(updated.tasks.find((t) => t.id === "t-butcher")?.state).toEqual({ _tag: "Done" })
   })
 })
