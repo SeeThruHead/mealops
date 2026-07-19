@@ -1,6 +1,8 @@
 import { withSpans } from "./tracing.ts"
-import { Context, Data, Effect, Layer } from "effect"
+import { Context, Data, Effect, Layer, Schema } from "effect"
+import { CookKind as CookKindSchema } from "@mealops/domain/entities"
 import type { CookKind, WeekPlan } from "@mealops/domain/entities"
+import { RecipeId as RecipeIdSchema } from "@mealops/domain/primitives"
 import type { DateISO, MealId, PlanId, RecipeId, WeekStart } from "@mealops/domain/primitives"
 import { weekDates } from "@mealops/domain/rules"
 import { PlanNotFound, PlanRepo } from "./repos.ts"
@@ -19,6 +21,11 @@ export class NoCurrentPlan extends Data.TaggedError("NoCurrentPlan")<{
 export type MealChange =
   | { readonly recipeId: RecipeId; readonly cookKind?: CookKind }
   | { readonly recipeId?: RecipeId; readonly cookKind: CookKind }
+
+export const MealChangeSchema = Schema.Union([
+  Schema.Struct({ recipeId: RecipeIdSchema, cookKind: Schema.optionalKey(CookKindSchema) }),
+  Schema.Struct({ recipeId: Schema.optionalKey(RecipeIdSchema), cookKind: CookKindSchema })
+])
 
 /**
  * PlanningService — how weeks come into being and change shape.

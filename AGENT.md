@@ -38,7 +38,8 @@ Typed service errors surface as `RpcFailure { reason: "<ErrorTag>" }`.
    gram/ml/piece quantities — these drive pantry math), ≥1 step, macros per serving.
    `ingredientSave` for new ingredients (name, defaultLocation, preferredVendor, optional parLevel).
 4. **Draft the week**: `planDraft` with a full `WeekPlan` — meals referencing recipe ids
-   (portions matter: braise at 4 portions = 3 leftovers), prep tasks with `dependsOn` chains
+   (a leftover is just another meal: plan reheat meals against the same recipe — reheats
+   consume no ingredients), prep tasks with `dependsOn` chains
    (butcher → roast → stock → braise), empty `orders` (derived next).
 5. **Derive orders**: `ordersPropose { planId, today }` — lead times come from each vendor's AcquisitionMethod (`vendorsAll`); manage vendors with `vendorSave`/`vendorRemove`. Vendors are user data: create whatever ways this household gets food (Delivery{leadTimeDays} | WalkUp | SelfSourced).
    This nets needs against the pantry and groups by each ingredient's preferred vendor.
@@ -59,7 +60,7 @@ Typed service errors surface as `RpcFailure { reason: "<ErrorTag>" }`.
 
 ## Rules the app enforces (don't fight them)
 
-- Cooking IS consumption: `kitchenCook` drains ingredients and banks leftovers; there is no
+- Cooking IS consumption: `kitchenCook` drains ingredients (reheat meals drain nothing); there is no
   eaten-tracking anywhere.
 - One plan per week-start; drafting over an ACTIVE week is refused (`WeekAlreadyPlanned`).
 - Prep tasks with unfinished upstreams are blocked in the UI; order your `dependsOn` correctly.

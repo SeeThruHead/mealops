@@ -45,13 +45,12 @@ inform plan generation; they are never surfaced as adherence/tracking UI.
 |---|---|---|
 | CompletePrep (Shane) | `PrepCompleted` | prep chain: roast → carcass → stock → braise. Dependencies modeled. |
 | ButcherWholeChicken (Shane) | `StockTransformed` | 1 whole chicken → breasts/thighs/wings/carcass in stock |
-| CookMeal (Shane) | `MealCooked` | cooking IS consumption: atomically decrements pantry by recipe amounts (weighed or estimated) and stores leftover portions as stock. No separate eaten-tracking. |
+| CookMeal (Shane) | `MealCooked` | cooking IS consumption: atomically decrements pantry by recipe amounts (weighed or estimated). Reheat meals consume nothing — the plan itself is the leftover ledger. No separate eaten-tracking. |
 
 ### Pantry
 | Command | Event | Notes |
 |---|---|---|
 | CorrectStock (Shane/agent) | `StockCorrected` | audit reality drift |
-| TakeLeftover (Shane) | `LeftoverConsumed` | pantry accuracy only (the fridge needs to know), not eating-tracking |
 | (policy) StapleBelowPar | `StapleRunningLow` | soy sauce etc. auto-joins next Voila proposal |
 | (policy) FrozenIngredientPlanned | `ThawTaskCreated` | "move salmon to fridge tonight" appears day before |
 
@@ -77,7 +76,7 @@ inform plan generation; they are never surfaced as adherence/tracking UI.
    Kitchen-friendly: big, checklist-driven.
 2. **Calendar** — week view by default, zoomable out to month when planned that far ahead; meals per day, prep chain arrows, order/delivery markers, draft vs active.
 3. **Pantry** — fridge / freezer / pantry tabs; quantities in native units; par-level indicators;
-   "eat me down" flags; leftovers with age.
+   "eat me down" flags.
 4. **Recipes** — catalog + full step-by-step detail, servings scaling, macros-per-serving metadata.
 5. **Orders** — per vendor: proposed → placed(eta) → arrived; item checklists; substitution edits.
 6. **Journal** — freeform notes timeline (labs, BP, reflections), agent-readable.
@@ -93,7 +92,7 @@ Pocket ID / TinyAuth in front; app trusts identity header, keeps a users table f
 - **Sunday reset**: open Today → butcher chicken task (→ stock transform) → roast → carcass to stock
   task appears tomorrow → review draft week (conversational with agent beforehand) → place Voila order.
 - **Brain-dead Wednesday**: open Today → "thaw braise portion moved to fridge yesterday ✓" → cook
-  rigatoni w/ braise (steps inline) → mark cooked → pantry decremented, 0 leftovers → done.
+  rigatoni w/ braise (steps inline) → mark cooked → pantry decremented → done.
 - **Off-plan honesty**: new chat with agent → "bought a brisket, ate Subway twice" → agent updates
   pantry, swaps two meals, notes journal → app reflects it instantly.
 - **Fish habit**: Tuesday Today view shows "walk to fishmonger: 2× salmon fillets (~300g)" the

@@ -24,7 +24,8 @@ import {
   Recipe,
   StockHolding,
   Vendor,
-  WeekPlan
+  WeekPlan,
+  type Quantity
 } from "@mealops/domain/entities"
 import {
   DateISO,
@@ -33,10 +34,14 @@ import {
   OrderId,
   PlanId,
   ProteinGrams,
+  RecipeId,
   StockItemId,
   TaskId,
   VendorId,
+  makeCount,
   makeDateTimeMinute,
+  makeGrams,
+  makeMillilitres,
   makeNoteId
 } from "@mealops/domain/primitives"
 
@@ -209,7 +214,30 @@ const pantry = Command.make("pantry").pipe(
           ),
           Effect.flatMap(show)
         )
-    ).pipe(Command.withDescription("Turn one stock item into others (butchering, portioning)"))
+    ).pipe(Command.withDescription("Turn one stock item into others (butchering, portioning)")),
+    Command.make(
+      "correct",
+      {
+        id: Argument.string("id").pipe(Argument.withSchema(StockItemId)),
+        grams: Flag.float("grams").pipe(Flag.optional),
+        ml: Flag.float("ml").pipe(Flag.optional),
+        pieces: Flag.integer("pieces").pipe(Flag.optional)
+      },
+      ({ id, grams, ml, pieces }) => {
+        const given = [
+          Option.map(grams, (n): Quantity => ({ _tag: "Mass", grams: makeGrams(n) })),
+          Option.map(ml, (n): Quantity => ({ _tag: "Volume", millilitres: makeMillilitres(n) })),
+          Option.map(pieces, (n): Quantity => ({ _tag: "Pieces", count: makeCount(n) }))
+        ].flatMap((o) => (Option.isSome(o) ? [o.value] : []))
+        return Effect.gen(function* () {
+          if (given.length !== 1) {
+            return yield* new PayloadError({ reason: "pass exactly one of --grams, --ml, --pieces" })
+          }
+          const result = yield* withRpc((c) => c.pantryCorrect({ id, quantity: given[0]! }))
+          yield* show(result)
+        })
+      }
+    ).pipe(Command.withDescription("Audit correction to what reality holds (0 removes the line)"))
   ])
 )
 
@@ -225,6 +253,30 @@ const plan = Command.make("plan").pipe(
     Command.make("activate", { id: planArg() }, ({ id }) =>
       withRpc((c) => c.planActivate({ planId: id })).pipe(Effect.flatMap(show))
     ).pipe(Command.withDescription("Activate a drafted plan")),
+    Command.make(
+      "swap-meal",
+      {
+        plan: planArg(),
+        meal: Argument.string("mealId").pipe(Argument.withSchema(MealId)),
+        recipe: Flag.string("recipe").pipe(Flag.withSchema(RecipeId), Flag.optional),
+        kind: Flag.choice("kind", ["cook", "reheat", "no-cook", "prep"]).pipe(Flag.optional)
+      },
+      ({ plan: planId, meal, recipe: recipeId, kind }) => {
+        const change = {
+          ...Option.match(recipeId, { onNone: () => ({}), onSome: (r) => ({ recipeId: r }) }),
+          ...Option.match(kind, { onNone: () => ({}), onSome: (k) => ({ cookKind: k }) })
+        }
+        return Effect.gen(function* () {
+          if (Object.keys(change).length === 0) {
+            return yield* new PayloadError({ reason: "pass --recipe and/or --kind" })
+          }
+          const result = yield* withRpc((c) =>
+            c.planSwapMeal({ planId, mealId: meal, change: change as never })
+          )
+          yield* show(result)
+        })
+      }
+    ).pipe(Command.withDescription("Swap what a meal is (recipe and/or cook kind)")),
     Command.make(
       "propose-orders",
       { id: planArg(), today: Flag.string("today").pipe(Flag.withSchema(DateISO), Flag.withDescription("YYYY-MM-DD")) },

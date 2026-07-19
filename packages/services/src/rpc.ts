@@ -4,6 +4,7 @@ import {
   AppearanceSettings as AppearanceSchema,
   DepletionLine as DepletionLineSchema,
   Household as HouseholdSchema,
+  Quantity as QuantitySchema,
   Ingredient as IngredientSchema,
   JournalNote as JournalNoteSchema,
   PlanningGuidance as GuidanceSchema,
@@ -22,6 +23,7 @@ import {
   VendorId
 } from "@mealops/domain/primitives"
 import { RecipeCatalog, HouseholdService, Journal, Vendors } from "./catalog.ts"
+import { MealChangeSchema } from "./planning.ts"
 import { Guidance } from "./guidance.ts"
 import { Kitchen } from "./kitchen.ts"
 import { Appearance } from "./appearance.ts"
@@ -59,6 +61,11 @@ export const MealOpsRpcs = RpcGroup.make(
   Rpc.make("planActivate", { payload: { planId: PlanId }, success: WeekPlanSchema, error: RpcFailure }),
   Rpc.make("planFor", { payload: { date: DateISO }, success: WeekPlanSchema, error: RpcFailure }),
   Rpc.make("planAll", { success: Schema.Array(WeekPlanSchema) }),
+  Rpc.make("planSwapMeal", {
+    payload: { planId: PlanId, mealId: MealId, change: MealChangeSchema },
+    success: WeekPlanSchema,
+    error: RpcFailure
+  }),
 
   // pantry
   Rpc.make("pantryAll", { success: Schema.Array(StockHoldingSchema) }),
@@ -67,6 +74,11 @@ export const MealOpsRpcs = RpcGroup.make(
   Rpc.make("pantryTransform", {
     payload: { sourceId: StockItemId, products: Schema.Array(StockHoldingSchema) },
     success: Schema.Array(StockHoldingSchema),
+    error: RpcFailure
+  }),
+  Rpc.make("pantryCorrect", {
+    payload: { id: StockItemId, quantity: QuantitySchema },
+    success: Schema.NullOr(StockHoldingSchema),
     error: RpcFailure
   }),
 
@@ -143,12 +155,16 @@ export const rpcHandlers = MealOpsRpcs.toLayer(
       planActivate: ({ planId }) => planning.activateWeek(planId).pipe(Effect.catch(failWith)),
       planFor: ({ date }) => planning.planFor(date).pipe(Effect.catch(failWith)),
       planAll: () => planning.allPlans(),
+      planSwapMeal: ({ planId, mealId, change }) =>
+        planning.swapMeal(planId, mealId, change as never).pipe(Effect.catch(failWith)),
 
       pantryAll: () => pantry.wholePantry(),
       pantryForecast: ({ date }) => forecast.depletion(date),
       pantryArrived: ({ item }) => pantry.stockArrived(item),
       pantryTransform: ({ sourceId, products }) =>
         pantry.transformStock(sourceId, products).pipe(Effect.catch(failWith)),
+      pantryCorrect: ({ id, quantity }) =>
+        pantry.correctStock(id, quantity).pipe(Effect.catch(failWith)),
 
       kitchenCook: ({ planId, mealId, date }) =>
         kitchen.cookMeal(planId, mealId, date).pipe(
