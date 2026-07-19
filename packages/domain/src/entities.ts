@@ -277,6 +277,11 @@ export type VendorOrder = typeof VendorOrder.Type
 export const PlanStatus = Schema.Literals(["draft", "active", "done"])
 export type PlanStatus = typeof PlanStatus.Type
 
+const dayOffset = (weekStart: string, date: string): number =>
+  Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${weekStart}T00:00:00Z`)) / 86_400_000)
+
+const allUnique = (ids: ReadonlyArray<string>): boolean => new Set(ids).size === ids.length
+
 /** Aggregate root: one week of eating, prepping, and buying. */
 export const WeekPlan = Schema.Struct({
   id: PlanId,
@@ -286,7 +291,42 @@ export const WeekPlan = Schema.Struct({
   meals: Schema.Array(PlannedMeal),
   tasks: Schema.Array(PrepTask),
   orders: Schema.Array(VendorOrder)
-})
+}).check(
+  Schema.makeFilter(
+    (p: { weekStart: string; meals: ReadonlyArray<{ date: string }> }) =>
+      p.meals.every((m) => {
+        const d = dayOffset(p.weekStart, m.date)
+        return d >= 0 && d <= 6
+      }) || "every meal date must fall within the plan week"
+  ),
+  Schema.makeFilter(
+    (p: { weekStart: string; tasks: ReadonlyArray<{ date: string }> }) =>
+      p.tasks.every((t) => {
+        const d = dayOffset(p.weekStart, t.date)
+        return d >= -7 && d <= 6
+      }) || "every task date must fall within the plan week or the seven days before it"
+  ),
+  Schema.makeFilter(
+    (p: {
+      meals: ReadonlyArray<{ id: string }>
+      tasks: ReadonlyArray<{ id: string }>
+      orders: ReadonlyArray<{ id: string }>
+    }) =>
+      (allUnique(p.meals.map((m) => m.id)) &&
+        allUnique(p.tasks.map((t) => t.id)) &&
+        allUnique(p.orders.map((o) => o.id))) ||
+      "meal, task, and order ids must be unique within the plan"
+  ),
+  Schema.makeFilter(
+    (p: { tasks: ReadonlyArray<{ id: string; dependsOn?: string }> }) => {
+      const ids = new Set(p.tasks.map((t) => t.id))
+      return (
+        p.tasks.every((t) => t.dependsOn === undefined || ids.has(t.dependsOn)) ||
+        "task dependsOn must reference a task in the plan"
+      )
+    }
+  )
+)
 export type WeekPlan = typeof WeekPlan.Type
 
 // ---------- journal ----------

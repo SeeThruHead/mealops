@@ -111,4 +111,41 @@ describe("WeekPlan aggregate", () => {
       decodeWeekPlan({ ...plan, orders: [{ ...plan.orders[0], items: [] }] })
     ).toThrow()
   })
+  it("rejects a meal dated outside the plan week", () => {
+    expect(() =>
+      decodeWeekPlan({ ...plan, meals: [{ ...plan.meals[0], date: "2026-07-26" }] })
+    ).toThrow()
+    expect(() =>
+      decodeWeekPlan({ ...plan, meals: [{ ...plan.meals[0], date: "2026-07-18" }] })
+    ).toThrow()
+  })
+  it("accepts a prep task up to a week early, rejects earlier or post-week", () => {
+    const early = { id: "t-0", date: "2026-07-18", title: "Freeze pints", state: { _tag: "Open" } }
+    expect(decodeWeekPlan({ ...plan, tasks: [...plan.tasks, early] }).tasks).toHaveLength(3)
+    expect(() =>
+      decodeWeekPlan({ ...plan, tasks: [{ ...early, date: "2026-07-12" }] })
+    ).not.toThrow()
+    expect(() =>
+      decodeWeekPlan({ ...plan, tasks: [{ ...early, date: "2026-07-11" }] })
+    ).toThrow()
+    expect(() =>
+      decodeWeekPlan({ ...plan, tasks: [{ ...early, date: "2026-07-26" }] })
+    ).toThrow()
+  })
+  it("rejects duplicate ids within the plan", () => {
+    expect(() =>
+      decodeWeekPlan({ ...plan, meals: [plan.meals[0], { ...plan.meals[0], slot: "lunch" }] })
+    ).toThrow()
+    expect(() =>
+      decodeWeekPlan({ ...plan, tasks: [plan.tasks[0], { ...plan.tasks[0], title: "again" }] })
+    ).toThrow()
+  })
+  it("rejects a dangling task dependency", () => {
+    expect(() =>
+      decodeWeekPlan({
+        ...plan,
+        tasks: [{ id: "t-9", date: "2026-07-19", title: "x", dependsOn: "t-ghost", state: { _tag: "Open" } }]
+      })
+    ).toThrow()
+  })
 })
