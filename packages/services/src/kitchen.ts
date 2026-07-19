@@ -31,6 +31,7 @@ export interface CookedMealReport {
   readonly shortfalls: ReadonlyArray<InsufficientStock>
   /** Leftover stock line created, when the cook produced more than one portion. */
   readonly leftovers: Leftover | null
+  readonly takenFromBank: number
 }
 
 /**
@@ -90,11 +91,27 @@ export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | Rec
               recipe.servings,
               meal.portions
             )
-            yield* stockRepo.replaceAll([...stockAfter, ...leftoverHoldings])
 
-            // leftovers: portions beyond tonight's become a fridge portion bank
+            let takenFromBank = 0
+            let remainingLeftovers: ReadonlyArray<Leftover> = leftoverHoldings
+            if (meal.cookKind === "reheat") {
+              const bankRecipe = recipe.reheatOf ?? meal.recipeId
+              let toTake: number = meal.portions
+              remainingLeftovers = [...leftoverHoldings]
+                .sort((a, b) => (a.cookedOn < b.cookedOn ? -1 : 1))
+                .flatMap((bank) => {
+                  if (bank.recipeId !== bankRecipe || toTake <= 0) return [bank]
+                  const take = Math.min(bank.portions, toTake)
+                  toTake -= take
+                  takenFromBank += take
+                  const left = bank.portions - take
+                  return left > 0 ? [{ ...bank, portions: makePortionCount(left) }] : []
+                })
+            }
+            yield* stockRepo.replaceAll([...stockAfter, ...remainingLeftovers])
+
             let leftovers: Leftover | null = null
-            if (meal.portions > 1) {
+            if (meal.cookKind !== "reheat" && meal.portions > 1) {
               leftovers = (yield* stockRepo.upsert({
                 _tag: "Leftover",
                 id: makeStockItemId(`leftover-${mealId}`),
@@ -112,7 +129,7 @@ export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | Rec
               )
             }
             const saved = yield* planRepo.upsert(updated)
-            return { plan: saved, shortfalls, leftovers }
+            return { plan: saved, shortfalls, leftovers, takenFromBank }
           }),
 
         completeTask: (planId, taskId) =>

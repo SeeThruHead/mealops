@@ -141,6 +141,91 @@ describe("Kitchen", () => {
     expect(blocked.map((t) => t.title)).toEqual(["Carcass → stock"])
   })
 
+  it("reheat meals draw from the oldest matching leftover bank and mint none", async () => {
+    const reheatRecipe: Recipe = {
+      id: makeRecipeId("r-braise-plate"),
+      name: "Braise — leftover plate",
+      servings: makePortionCount(1),
+      reheatOf: makeRecipeId("r-braise"),
+      ingredients: [
+        { ingredientId: makeIngredientId("i-stock"), quantity: grams(10) }
+      ],
+      steps: ["Reheat gently."],
+      tags: ["reheat"]
+    }
+    const banks: ReadonlyArray<StockHolding> = [
+      {
+        _tag: "Leftover",
+        id: makeStockItemId("l-new"),
+        recipeId: makeRecipeId("r-braise"),
+        portions: makePortionCount(2),
+        cookedOn: makeDateISO("2026-07-21"),
+        location: "fridge"
+      },
+      {
+        _tag: "Leftover",
+        id: makeStockItemId("l-old"),
+        recipeId: makeRecipeId("r-braise"),
+        portions: makePortionCount(1),
+        cookedOn: makeDateISO("2026-07-19"),
+        location: "fridge"
+      }
+    ]
+    const reheatPlan: WeekPlan = {
+      ...plan,
+      id: makePlanId("p-2"),
+      meals: [
+        {
+          id: makeMealId("m-reheat"),
+          date: makeDateISO("2026-07-22"),
+          slot: "lunch",
+          recipeId: reheatRecipe.id,
+          cookKind: "reheat",
+          portions: makePortionCount(2),
+          state: { _tag: "Planned" }
+        }
+      ]
+    }
+    const layer = Layer.mergeAll(kitchenLive, pantryLive).pipe(
+      Layer.provide(
+        Layer.mergeAll(
+          stockRepoInMemory([...stock, ...banks]),
+          planRepoInMemory([reheatPlan]),
+          recipeRepoInMemory([braiseRecipe, reheatRecipe])
+        )
+      )
+    )
+    const result = await Effect.runPromise(
+      Effect.gen(function* () {
+        const kitchen = yield* Kitchen
+        const pantry = yield* Pantry
+        const rep = yield* kitchen.cookMeal(reheatPlan.id, makeMealId("m-reheat"), makeDateISO("2026-07-22"))
+        const remaining = (yield* pantry.wholePantry()).filter(
+          (h): h is Leftover => h._tag === "Leftover"
+        )
+        return { rep, remaining }
+      }).pipe(Effect.provide(layer)) as unknown as Effect.Effect<{
+        rep: { takenFromBank: number; leftovers: Leftover | null }
+        remaining: ReadonlyArray<Leftover>
+      }>
+    )
+    expect(result.rep.takenFromBank).toBe(2)
+    expect(result.rep.leftovers).toBeNull()
+    expect(result.remaining).toHaveLength(1)
+    expect(result.remaining[0]!.id).toBe("l-new")
+    expect(result.remaining[0]!.portions).toBe(1)
+  })
+
+  it("cook meals report zero taken from bank", async () => {
+    const result = await run(
+      Effect.gen(function* () {
+        const kitchen = yield* Kitchen
+        return yield* kitchen.cookMeal(plan.id, makeMealId("m-braise"), makeDateISO("2026-07-21"))
+      })
+    )
+    expect((result as { takenFromBank: number }).takenFromBank).toBe(0)
+  })
+
   it("completing the upstream task unblocks the chain", async () => {
     const { ready } = await run(
       Effect.gen(function* () {

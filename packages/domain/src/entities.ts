@@ -159,6 +159,7 @@ export const Recipe = Schema.Struct({
   ingredients: Schema.Array(RecipeIngredient).check(Schema.isMinLength(1)),
   steps: Schema.Array(Schema.String.check(Schema.isNonEmpty())).check(Schema.isMinLength(1)),
   macrosPerServing: Schema.optionalKey(MacrosPerServing),
+  reheatOf: Schema.optionalKey(RecipeId),
   tags: Schema.Array(Schema.String)
 })
 export type Recipe = typeof Recipe.Type
