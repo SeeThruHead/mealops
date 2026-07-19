@@ -114,7 +114,19 @@ const baseProps: DashboardProps = {
     { date: "2026-07-26", label: "Sun 26", meals: [], taskCount: 0, allCooked: false, unplanned: true }
   ],
   orders: [
-    { id: "o1", when: "Today", vendor: "Voilà", status: "order by", detail: "Week 1 groceries", urgent: true }
+    {
+      id: "o1",
+      when: "Today",
+      vendor: "Voilà",
+      status: "order by",
+      detail: "3 items",
+      items: [
+        { name: "Garlic", quantity: "2×" },
+        { name: "Frozen mixed vegetables", quantity: "1×" },
+        { name: "Sugar-free pudding mix", quantity: "3×" }
+      ],
+      urgent: true
+    }
   ],
   recipesIndex: [{ name: "Pad krapow", meta: "20 min · 580 kcal", when: "Wed" }]
 }
@@ -133,16 +145,18 @@ export const Landing: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Saturday, July 18")).toBeInTheDocument()
     await expect(canvas.getByText("LOW NOW")).toBeInTheDocument()
-    // zero-stock lines say what's needed, never "0 -> 0"
+
     await expect(canvas.getByText("need 200 g")).toBeInTheDocument()
-    // tiers cap at 5 rows with a counted remainder
+
     await expect(canvas.getByText("+2 more in Pantry")).toBeInTheDocument()
     await expect(canvas.queryByText("Tomato passata")).not.toBeInTheDocument()
     await expect(canvas.getByText("July 2026")).toBeInTheDocument()
+    await expect(canvas.getByText("Garlic")).toBeInTheDocument()
+    await expect(canvas.getByText("Sugar-free pudding mix")).toBeInTheDocument()
     await expect(canvas.getByRole("button", { name: "Strip: Sat 18" })).toBeInTheDocument()
-    // no past days by default
+
     await expect(canvas.queryByRole("button", { name: "Strip: Fri 17" })).not.toBeInTheDocument()
-    // week bars carry their meaning: labeled days + a summary line
+
     await expect(canvas.getByText(/planned avg 1814 kcal · target 1800/)).toBeInTheDocument()
   }
 }
@@ -152,14 +166,14 @@ export const CalendarDrivesTheDay: Story = {
   play: async ({ args, canvas, canvasElement }) => {
     await userEvent.click(canvas.getByRole("button", { name: "View 2026-07-22" }))
     await expect(canvas.getByText("Wednesday, July 22")).toBeInTheDocument()
-    // inline recipe expansion
+
     await userEvent.click(canvas.getByRole("button", { name: "Toggle recipe: Pad krapow" }))
     await waitFor(() => expect(canvas.getByText(/Wok on max until smoking/)).toBeVisible())
-    // in the pane the recipe stacks single-column (no cramped grid)
+
     await expect(canvasElement.querySelector('[data-recipe-layout="stacked"]')).toBeTruthy()
-    // blocked task renders and cannot be toggled
+
     await expect(canvas.getByText("blocked")).toBeInTheDocument()
-    // cook fires the MealCooked event
+
     await userEvent.click(canvas.getByRole("checkbox", { name: "Cook: Pad krapow" }))
     await expect(args.onCookMeal).toHaveBeenCalledWith("m-krapow")
   }
@@ -171,9 +185,9 @@ export const CookingMode: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "View 2026-07-22" }))
     await userEvent.click(canvas.getByRole("button", { name: "Cooking mode" }))
     await expect(canvas.queryByText("PANTRY")).not.toBeInTheDocument()
-    // the recipe is already open — no clicks needed at the stove
+
     await waitFor(() => expect(canvas.getByText(/Wok on max until smoking/)).toBeVisible())
-    // fullscreen has room: two-column recipe treatment
+
     await expect(canvasElement.querySelector('[data-recipe-layout="columns"]')).toBeTruthy()
     await userEvent.click(canvas.getByRole("button", { name: "Exit cooking mode" }))
     await expect(canvas.getByText("PANTRY")).toBeInTheDocument()

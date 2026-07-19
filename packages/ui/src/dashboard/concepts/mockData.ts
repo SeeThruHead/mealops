@@ -1,5 +1,3 @@
-/** Shared realistic data for the dashboard layout concepts (seeded week, Wed Jul 22). */
-
 export const mockToday = {
   dateLabel: "Wednesday, July 22",
   kicker: "WEEK 1 · FREEZER BURN-DOWN, BRAISE BACKBONE",
@@ -68,7 +66,6 @@ export const mockWeekStrip = [
   { day: "Sat 25", meals: ["Braise tacos"], marker: "", cooked: false }
 ]
 
-/** DIRECTION.md palette, applied loosely for concept purposes. */
 export const palette = {
   ground: "#FAF6F0",
   card: "#FFFFFF",
@@ -81,13 +78,10 @@ export const palette = {
   serif: "Georgia, 'Times New Roman', serif"
 }
 
-// ---------- round 2: 3-column contract ----------
-
-/** July 2026 (Wed = 1st). Days with a planned dinner carry it; week 19–25 is the active plan. */
 export const mockMonth = {
   label: "July 2026",
   daysInMonth: 31,
-  firstWeekday: 3, // 0 = Sunday; July 1 2026 is a Wednesday
+  firstWeekday: 3,
   planned: {
     19: "Roast chicken",
     20: "Chuck braise",
@@ -181,7 +175,6 @@ export const mockConfig = {
   guidance: "Heart health first. Freezer burn-down. One braise, stretched."
 }
 
-/** Inline-expandable recipe bodies for the round-3 action pane. */
 export const mockRecipeBodies: Record<string, {
   readonly ingredients: ReadonlyArray<readonly [string, string]>
   readonly steps: ReadonlyArray<string>
@@ -241,7 +234,6 @@ export const mockRecipeBodies: Record<string, {
   }
 }
 
-/** Round-3 strip: a real day-at-a-glance per day of the active week. */
 export interface StripDay {
   readonly num: number
   readonly label: string

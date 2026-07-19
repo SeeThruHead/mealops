@@ -3,16 +3,6 @@ import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react"
 import { useState } from "react"
 import { depletionDetail, type DepletionItem } from "../pantry/PantryStatusPanel.tsx"
 
-/**
- * The production dashboard — the Round 3 V3 contract with live data:
- *   LEFT  = ops: pantry forecast tiers, targets, week-vs-target, vendors, guidance
- *   MIDDLE= action: the selected day in full detail; recipes expand inline;
- *           cooking mode takes the screen with recipes auto-expanded
- *   RIGHT = temporal: month calendar driving the middle pane + focus lenses
- *   BOTTOM= today-forward day strip (past behind a chevron)
- * Pure: all data arrives as view models; `today` comes from the container.
- */
-
 const vAccent = "var(--mantine-color-terracotta-5)"
 const vGood = "var(--mantine-color-sage-6)"
 const vWarn = "var(--mantine-color-amber-6)"
@@ -52,10 +42,10 @@ export interface DashDayVM {
 
 export interface DashMonthVM {
   readonly label: string
-  /** 0 = Sunday */
+
   readonly firstWeekday: number
   readonly daysInMonth: number
-  /** ISO date for a day number in this month. */
+
   readonly dateOf: (day: number) => string
   readonly flags: Readonly<Record<string, { readonly planned?: boolean; readonly marker?: boolean; readonly cooked?: boolean }>>
 }
@@ -71,12 +61,18 @@ export interface DashStripDayVM {
   readonly unplanned?: boolean
 }
 
+export interface DashOrderItemVM {
+  readonly name: string
+  readonly quantity: string
+}
+
 export interface DashOrderVM {
   readonly id: string
   readonly when: string
   readonly vendor: string
   readonly status: string
   readonly detail: string
+  readonly items: ReadonlyArray<DashOrderItemVM>
   readonly urgent?: boolean
 }
 
@@ -90,7 +86,7 @@ export interface DashOpsVM {
   readonly forecast: ReadonlyArray<DepletionItem>
   readonly eatMeDown: ReadonlyArray<{ readonly name: string; readonly detail: string }>
   readonly targets?: { readonly kcal: number; readonly proteinG: number }
-  /** One planned day per bar: day initial + planned kcal vs the daily target. */
+
   readonly weekBars: ReadonlyArray<{ readonly day: string; readonly kcal: number }>
   readonly vendors: ReadonlyArray<{ readonly name: string; readonly lead: string }>
   readonly guidance?: string
@@ -122,8 +118,6 @@ const Serif = ({ children, size = 30 }: { children: string; size?: number }) => 
 )
 
 type Focus = "calendar" | "orders" | "recipes"
-
-// ---------- right: temporal ----------
 
 function MonthCalendar({ month, today, selected, onSelect }: {
   month: DashMonthVM
@@ -193,18 +187,34 @@ function OrderRows({ orders }: { orders: ReadonlyArray<DashOrderVM> }) {
   }
   return (
     <Stack gap={8} mt={4}>
-      {orders.map((o) => (
-        <Group key={o.id} wrap="nowrap" align="baseline">
-          <Text size="xs" fw={700} w={56} c="dimmed" style={{ flexShrink: 0 }}>{o.when}</Text>
-          <div style={{ flex: 1 }}>
-            <Group gap={6}>
-              <Text size="sm" fw={600}>{o.vendor}</Text>
-              <Badge size="xs" variant="light" color={o.urgent ? "terracotta" : "stone"}>{o.status}</Badge>
-            </Group>
-            <Text size="xs" c="dimmed">{o.detail}</Text>
-          </div>
-        </Group>
-      ))}
+      {orders.map((o) => {
+        const shown = o.items.slice(0, 6)
+        return (
+          <Group key={o.id} wrap="nowrap" align="baseline">
+            <Text size="xs" fw={700} w={56} c="dimmed" style={{ flexShrink: 0 }}>{o.when}</Text>
+            <div style={{ flex: 1 }}>
+              <Group gap={6}>
+                <Text size="sm" fw={600}>{o.vendor}</Text>
+                <Badge size="xs" variant="light" color={o.urgent ? "terracotta" : "stone"}>{o.status}</Badge>
+              </Group>
+              <Text size="xs" c="dimmed">{o.detail}</Text>
+              <Stack gap={1} mt={2}>
+                {shown.map((it) => (
+                  <Group key={it.name} justify="space-between" wrap="nowrap">
+                    <Text size="xs">{it.name}</Text>
+                    <Text size="xs" c="dimmed" style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+                      {it.quantity}
+                    </Text>
+                  </Group>
+                ))}
+                {o.items.length > shown.length && (
+                  <Text size="xs" c="dimmed">+{o.items.length - shown.length} more</Text>
+                )}
+              </Stack>
+            </div>
+          </Group>
+        )
+      })}
     </Stack>
   )
 }
@@ -274,8 +284,6 @@ function TemporalPane({ month, today, selected, onSelect, orders, recipesIndex }
     </Stack>
   )
 }
-
-// ---------- left: ops ----------
 
 const TIER_META = [
   { key: "low-now", title: "LOW NOW", tone: "var(--mantine-color-red-6)" },
@@ -401,8 +409,6 @@ function OpsPane({ ops }: { ops: DashOpsVM }) {
   )
 }
 
-// ---------- middle: the action pane ----------
-
 function IngredientLine({ line }: { line: { readonly quantity: string; readonly name: string; readonly note?: string } }) {
   return (
     <Text size="sm">
@@ -436,7 +442,7 @@ const kindColor = (kind: DashMealVM["kind"]) =>
 function MealCardRow({ meal, defaultOpen, wide = false, onCook }: {
   meal: DashMealVM
   defaultOpen: boolean
-  /** Cooking mode: room for the two-column recipe treatment. */
+
   wide?: boolean
   onCook?: () => void
 }) {
@@ -601,8 +607,6 @@ function ActionPane({ day, cooking, nextPlanned, onJumpToPlanned, onToggleCookin
   )
 }
 
-// ---------- bottom: today-forward day strip ----------
-
 function DayStrip({ strip, today, selected, onSelect }: {
   strip: ReadonlyArray<DashStripDayVM>
   today: string
@@ -731,8 +735,6 @@ function DayStrip({ strip, today, selected, onSelect }: {
     </Box>
   )
 }
-
-// ---------- assembly ----------
 
 const emptyDay = (date: string, hasPlan: boolean): DashDayVM => ({
   date,

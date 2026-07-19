@@ -115,7 +115,6 @@ export function DashboardContainer() {
       }))
   }))
 
-  // month grid for the month containing today
   const [y, mo] = [Number(date.slice(0, 4)), Number(date.slice(5, 7))]
   const monthFlags: Record<string, { planned?: boolean; marker?: boolean; cooked?: boolean }> = {}
   for (const d of planDates) {
@@ -181,7 +180,11 @@ export function DashboardContainer() {
           : o.state._tag === "Placed" && o.state.eta !== undefined
             ? `arrives ${shortDay(o.state.eta as string)}`
             : "placed",
-      detail: `${o.items.length} items`,
+      detail: `${o.items.length} ${o.items.length === 1 ? "item" : "items"}`,
+      items: o.items.map((i) => ({
+        name: ingredientName(i.ingredientId as string),
+        quantity: quantityLabel(i.quantity)
+      })),
       urgent: o.state._tag === "Proposed" && (o.orderBy as string) <= date
     }))
 

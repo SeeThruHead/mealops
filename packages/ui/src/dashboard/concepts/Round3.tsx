@@ -14,15 +14,6 @@ import {
   type MockDayDetail
 } from "./mockData.ts"
 
-/**
- * Round 3 (revised per verdict) — everything speaks THEME TOKENS so the chosen
- * palette and colour scheme apply: no hardcoded surface hexes here.
- * - side panes full height, fixed; middle full height, scrollable
- * - zero temporal content in the middle
- * - cooking mode auto-expands every recipe
- * - bottom day strip: info-dense, today-forward (past behind a chevron)
- */
-
 const vAccent = "var(--mantine-color-terracotta-5)"
 const vGood = "var(--mantine-color-sage-6)"
 const vWarn = "var(--mantine-color-amber-6)"
@@ -52,8 +43,6 @@ const useDash = () => {
   return { day, setDay, focus, setFocus, fullscreen, setFullscreen, detail }
 }
 type Dash = ReturnType<typeof useDash>
-
-// ---------- right: temporal ----------
 
 function MonthCalendar({ selected, onSelect }: { selected: number; onSelect: (d: number) => void }) {
   const cells: Array<number | null> = [
@@ -183,8 +172,6 @@ function TemporalColumn({ dash }: { dash: Dash }) {
   )
 }
 
-// ---------- left: ops ----------
-
 function OpsColumn() {
   const tier = (title: string, tone: string, rows: ReadonlyArray<{ name: string; detail: string }>) => (
     <div key={title}>
@@ -255,8 +242,6 @@ function OpsColumn() {
     </Stack>
   )
 }
-
-// ---------- middle: the action pane ----------
 
 function ExpandableMeal({ meal, defaultOpen = false }: { meal: MockDayDetail["meals"][number]; defaultOpen?: boolean }) {
   const [cooked, setCooked] = useState(meal.cooked)
@@ -372,8 +357,6 @@ function TaskRow({ title, initial }: { title: string; initial: boolean }) {
     />
   )
 }
-
-// ---------- bottom band: today-forward day strip ----------
 
 const slotColor: Record<string, string> = { cook: "terracotta", reheat: "sage", "no-cook": "stone" }
 
@@ -521,8 +504,6 @@ function DayStrip({ dash }: { dash: Dash }) {
   )
 }
 
-// ---------- assembly ----------
-
 function Shell({ dash, dayStrip = false }: { dash: Dash; dayStrip?: boolean }) {
   if (dash.fullscreen) {
     return (
@@ -574,13 +555,11 @@ function Shell({ dash, dayStrip = false }: { dash: Dash; dayStrip?: boolean }) {
   )
 }
 
-/** Round 3 refined layout, bandless. */
 export function R3Refined() {
   const dash = useDash()
   return <Shell dash={dash} />
 }
 
-/** Round 3 refined layout + the bottom today-forward day strip. */
 export function R3WithDayStrip() {
   const dash = useDash()
   return <Shell dash={dash} dayStrip />
