@@ -51,9 +51,8 @@ import {
  * SQLite persistence.
  *
  * Storage model matches the repositories, which are aggregate-oriented:
- * aggregates (WeekPlan, Recipe, Household, Guidance, JournalNote) are stored
- * as Schema-validated JSON documents keyed by id; stock items get real
- * columns because the pantry is queried by location/ingredient.
+ * every aggregate (WeekPlan, Recipe, StockHolding, Household, Guidance,
+ * JournalNote) is a Schema-validated JSON document keyed by id.
  * Every document is decoded through its Schema on the way OUT, so a corrupt
  * row can never leak an invalid aggregate into the domain.
  */
@@ -156,6 +155,16 @@ const MIGRATIONS: ReadonlyArray<
         delete order.eta
       }
     })
+  ],
+  [
+    "0012_stock_doc_only",
+    (sql: SqlClient.SqlClient) =>
+      Effect.gen(function* () {
+        yield* sql`CREATE TABLE stock_items_new (id TEXT PRIMARY KEY, doc TEXT NOT NULL)`
+        yield* sql`INSERT INTO stock_items_new (id, doc) SELECT id, doc FROM stock_items`
+        yield* sql`DROP TABLE stock_items`
+        yield* sql`ALTER TABLE stock_items_new RENAME TO stock_items`
+      })
   ]
 ]
 
@@ -207,9 +216,8 @@ export const sqliteRepos = Layer.effectContext(
           )
         ),
       upsert: (item: StockHolding) =>
-        sql`INSERT INTO stock_items (id, ingredient_id, location, doc)
-            VALUES (${item.id}, ${item._tag === "IngredientStock" ? item.ingredientId : item.recipeId}, ${item.location}, ${JSON.stringify(item)})
-            ON CONFLICT(id) DO UPDATE SET ingredient_id = excluded.ingredient_id, location = excluded.location, doc = excluded.doc`.pipe(
+        sql`INSERT INTO stock_items (id, doc) VALUES (${item.id}, ${JSON.stringify(item)})
+            ON CONFLICT(id) DO UPDATE SET doc = excluded.doc`.pipe(
           Effect.orDie,
           Effect.as(item)
         ),
@@ -227,9 +235,8 @@ export const sqliteRepos = Layer.effectContext(
           Effect.gen(function* () {
             yield* sql`DELETE FROM stock_items`
             for (const item of items) {
-              yield* sql`INSERT INTO stock_items (id, ingredient_id, location, doc)
-                VALUES (${item.id}, ${item._tag === "IngredientStock" ? item.ingredientId : item.recipeId}, ${item.location}, ${JSON.stringify(item)})
-                ON CONFLICT(id) DO UPDATE SET ingredient_id = excluded.ingredient_id, location = excluded.location, doc = excluded.doc`
+              yield* sql`INSERT INTO stock_items (id, doc) VALUES (${item.id}, ${JSON.stringify(item)})
+                ON CONFLICT(id) DO UPDATE SET doc = excluded.doc`
             }
           })
         ).pipe(Effect.orDie)
