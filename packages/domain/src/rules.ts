@@ -239,6 +239,25 @@ export const thawDateFor = (mealDate: DateISO): DateISO => addDays(mealDate, -1)
 export const weekDates = (weekStart: WeekStart): ReadonlyArray<DateISO> =>
   Array.from({ length: 7 }, (_, i) => addDays(makeDateISO(weekStart), i))
 
+/**
+ * The plan that matters on `date`: the containing week (active preferred over
+ * draft), else the nearest upcoming plan — the agent plans ahead.
+ */
+export const relevantPlan = <P extends { weekStart: WeekStart; status: string }>(
+  plans: ReadonlyArray<P>,
+  date: DateISO
+): P | undefined => {
+  const containing = plans.filter((p) => weekDates(p.weekStart).includes(date))
+  const best =
+    containing.find((p) => p.status === "active") ??
+    containing.find((p) => p.status === "draft") ??
+    containing[0]
+  if (best) return best
+  return [...plans]
+    .filter((p) => (p.weekStart as string) >= (date as string))
+    .sort((a, b) => (a.weekStart < b.weekStart ? -1 : 1))[0]
+}
+
 /** An order slipped when its ETA lands after a meal that needs its goods. */
 export const orderSlipsPast = (order: VendorOrder, mealDate: DateISO): boolean =>
   order.state._tag === "Placed" && order.state.eta !== undefined && order.state.eta > mealDate

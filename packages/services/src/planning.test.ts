@@ -157,6 +157,17 @@ describe("Planning", () => {
     expect(result.missing._tag).toBe("TaskNotFound")
   })
 
+  it("planFor falls back to the nearest upcoming plan before its week starts", async () => {
+    const upcoming = await run(
+      [basePlan("p-1", "active")],
+      Effect.gen(function* () {
+        const planning = yield* Planning
+        return yield* planning.planFor(makeDateISO("2026-07-17"))
+      })
+    )
+    expect(upcoming.id).toBe("p-1")
+  })
+
   it("planFor with no plans is a typed error", async () => {
     const err = await run(
       [],

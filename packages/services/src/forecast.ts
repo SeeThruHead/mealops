@@ -2,7 +2,7 @@ import { withSpans } from "./tracing.ts"
 import { Context, Effect, Layer } from "effect"
 import type { DepletionLine, WeekPlan } from "@mealops/domain/entities"
 import type { DateISO } from "@mealops/domain/primitives"
-import { projectDepletion, weekDates } from "@mealops/domain/rules"
+import { projectDepletion, relevantPlan } from "@mealops/domain/rules"
 import { IngredientRepo, PlanRepo, RecipeRepo, StockRepo } from "./repos.ts"
 
 /**
@@ -16,15 +16,6 @@ export interface ForecastApi {
 }
 
 export class Forecast extends Context.Service<Forecast, ForecastApi>()("mealops/Forecast") {}
-
-/** The plan whose week contains `date`, else the nearest upcoming plan (the agent plans ahead). */
-const relevantPlan = (plans: ReadonlyArray<WeekPlan>, date: DateISO): WeekPlan | undefined => {
-  const containing = plans.find((p) => weekDates(p.weekStart).includes(date))
-  if (containing) return containing
-  return [...plans]
-    .filter((p) => (p.weekStart as string) >= (date as string))
-    .sort((a, b) => (a.weekStart < b.weekStart ? -1 : 1))[0]
-}
 
 export const forecastLive: Layer.Layer<
   Forecast,

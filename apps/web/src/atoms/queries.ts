@@ -15,9 +15,9 @@ export const guidanceAtom = appRuntime.atom(withClient((c) => c.guidanceRead()))
 
 export const householdAtom = appRuntime.atom(withClient((c) => c.householdRead())).pipe(Atom.withReactivity(["household"]))
 
-export const recipesAtom = appRuntime.atom(withClient((c) => c.recipesAll()))
+export const recipesAtom = appRuntime.atom(withClient((c) => c.recipesAll())).pipe(Atom.withReactivity(["recipes"]))
 
-export const ingredientsAtom = appRuntime.atom(withClient((c) => c.ingredientsAll()))
+export const ingredientsAtom = appRuntime.atom(withClient((c) => c.ingredientsAll())).pipe(Atom.withReactivity(["ingredients"]))
 
 export const vendorsAtom = appRuntime.atom(withClient((c) => c.vendorsAll())).pipe(Atom.withReactivity(["vendors"]))
 
@@ -31,22 +31,10 @@ export const appearanceAtom = appRuntime.atom(withClient((c) => c.appearanceRead
 
 export const journalAtom = appRuntime.atom(withClient((c) => c.journalTimeline())).pipe(Atom.withReactivity(["journal"]))
 
-/** Plan for today's week, else the nearest upcoming plan (the agent plans ahead). */
+/** planFor owns the fallback: containing week (active preferred), else nearest upcoming. */
 export const planAtom = appRuntime.atom(
   withClient((c) =>
-    c.planFor({ date: today() }).pipe(
-      Effect.catch(() =>
-        c.planAll().pipe(
-          Effect.map((all) => {
-            const sorted = [...all].sort((a, b) => (a.weekStart < b.weekStart ? -1 : 1))
-            const d = today() as string
-            return (
-              sorted.find((p) => (p.weekStart as string) >= d) ?? sorted.at(-1) ?? null
-            )
-          })
-        )
-      )
-    )
+    c.planFor({ date: today() }).pipe(Effect.catch(() => Effect.succeed<WeekPlan | null>(null)))
   )
 ).pipe(Atom.withReactivity(["plan"]))
 

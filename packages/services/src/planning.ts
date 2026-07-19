@@ -4,7 +4,7 @@ import { CookKind as CookKindSchema, WeekPlan as WeekPlanSchema } from "@mealops
 import type { CookKind, PrepTask, WeekPlan } from "@mealops/domain/entities"
 import { RecipeId as RecipeIdSchema } from "@mealops/domain/primitives"
 import type { DateISO, MealId, PlanId, RecipeId, TaskId, WeekStart } from "@mealops/domain/primitives"
-import { weekDates } from "@mealops/domain/rules"
+import { relevantPlan } from "@mealops/domain/rules"
 import { PlanNotFound, PlanRepo } from "./repos.ts"
 import { MealNotFound, TaskNotFound } from "./kitchen.ts"
 
@@ -47,7 +47,7 @@ export interface PlanningApi {
     change: MealChange
   ) => Effect.Effect<WeekPlan, PlanNotFound | MealNotFound | MealAlreadyHappened>
 
-  /** The plan whose week contains `date`, active preferred over draft. */
+  /** The plan whose week contains `date` (active preferred), else the nearest upcoming plan. */
   readonly planFor: (date: DateISO) => Effect.Effect<WeekPlan, NoCurrentPlan>
 
   readonly allPlans: () => Effect.Effect<ReadonlyArray<WeekPlan>>
@@ -131,11 +131,7 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
 
       planFor: (date) =>
         Effect.gen(function* () {
-          const plans = (yield* repo.all()).filter((p) => weekDates(p.weekStart).includes(date))
-          const best =
-            plans.find((p) => p.status === "active") ??
-            plans.find((p) => p.status === "draft") ??
-            plans[0]
+          const best = relevantPlan(yield* repo.all(), date)
           if (!best) return yield* new NoCurrentPlan({ date })
           return best
         }),
