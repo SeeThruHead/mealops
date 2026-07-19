@@ -1,6 +1,6 @@
 ---
 id: mea-5fdj
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-07-19T00:12:24Z

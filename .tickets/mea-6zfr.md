@@ -1,6 +1,6 @@
 ---
 id: mea-6zfr
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-07-19T00:12:24Z

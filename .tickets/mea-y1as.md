@@ -1,6 +1,6 @@
 ---
 id: mea-y1as
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-07-19T00:14:45Z
