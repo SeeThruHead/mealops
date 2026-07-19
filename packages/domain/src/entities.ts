@@ -24,15 +24,9 @@ import {
   WeekStart
 } from "./primitives.ts"
 
-// ---------- shared vocabulary ----------
 export const StockLocation = Schema.Literals(["fridge", "freezer", "pantry"])
 export type StockLocation = typeof StockLocation.Type
 
-/**
- * How food actually gets into the house. Everyone needs at least one way;
- * the union says which kind. Lead time exists ONLY on the Delivery arm —
- * a walk-up with a lead time is unrepresentable.
- */
 export const AcquisitionMethod = Schema.Union([
   Schema.TaggedStruct("Delivery", { leadTimeDays: LeadTimeDays }),
   Schema.TaggedStruct("WalkUp", {}),
@@ -40,7 +34,6 @@ export const AcquisitionMethod = Schema.Union([
 ])
 export type AcquisitionMethod = typeof AcquisitionMethod.Type
 
-/** A vendor is USER DATA, not vocabulary: each household defines its own. */
 export const Vendor = Schema.Struct({
   id: VendorId,
   name: Schema.String.check(Schema.isNonEmpty()),
@@ -54,7 +47,6 @@ export type MealSlot = typeof MealSlot.Type
 export const CookKind = Schema.Literals(["cook", "reheat", "no-cook", "prep"])
 export type CookKind = typeof CookKind.Type
 
-/** A quantity in the unit an ingredient is naturally measured in. */
 export const Quantity = Schema.Union([
   Schema.TaggedStruct("Mass", { grams: Grams }),
   Schema.TaggedStruct("Volume", { millilitres: Millilitres }),
@@ -62,7 +54,6 @@ export const Quantity = Schema.Union([
 ])
 export type Quantity = typeof Quantity.Type
 
-// ---------- household ----------
 export const Member = Schema.Struct({
   id: UserId,
   name: Schema.String.check(Schema.isNonEmpty()),
@@ -76,7 +67,6 @@ export const Household = Schema.Struct({
 })
 export type Household = typeof Household.Type
 
-/** Appearance preference — palette keys mirror the UI registry in packages/ui/src/palettes.ts. */
 export const PaletteKey = Schema.Literals([
   "hearth",
   "olive-grove",
@@ -102,7 +92,6 @@ export const AppearanceSettings = Schema.Struct({
 })
 export type AppearanceSettings = typeof AppearanceSettings.Type
 
-/** The agent's only memory: everything it needs to plan a week. */
 export const PlanningGuidance = Schema.Struct({
   calorieTarget: Kcal,
   proteinTarget: ProteinGrams,
@@ -110,7 +99,6 @@ export const PlanningGuidance = Schema.Struct({
 })
 export type PlanningGuidance = typeof PlanningGuidance.Type
 
-// ---------- catalog ----------
 export const IngredientCategory = Schema.Literals([
   "produce",
   "protein",
@@ -128,11 +116,11 @@ export const Ingredient = Schema.Struct({
   id: IngredientId,
   name: Schema.String.check(Schema.isNonEmpty()),
   defaultLocation: StockLocation,
-  /** Shopping/browsing category; absent means uncategorized. */
+
   category: Schema.optionalKey(IngredientCategory),
-  /** Where this ingredient is normally bought; absent = ambient/anywhere. */
+
   preferredVendor: Schema.optionalKey(VendorId),
-  /** Par level for staples; absent for non-staples. */
+
   parLevel: Schema.optionalKey(Quantity)
 })
 export type Ingredient = typeof Ingredient.Type
@@ -163,18 +151,12 @@ export const Recipe = Schema.Struct({
 })
 export type Recipe = typeof Recipe.Type
 
-// ---------- pantry ----------
-
-/**
- * Raw ingredient on hand. Cooked food is never stock: a leftover is a
- * reheat MEAL on the plan, and reheat meals consume nothing.
- */
 export const IngredientStock = Schema.TaggedStruct("IngredientStock", {
   id: StockItemId,
   ingredientId: IngredientId,
   location: StockLocation,
   quantity: Quantity,
-  /** Set when the app should push to use this up (freezer burn-down). */
+
   eatMeDown: Schema.Boolean,
   note: Schema.optionalKey(Schema.String)
 })
@@ -183,7 +165,6 @@ export type IngredientStock = typeof IngredientStock.Type
 export const StockHolding = IngredientStock
 export type StockHolding = typeof StockHolding.Type
 
-/** Read model for the pantry status rail: how urgently an ingredient is running out. */
 export const DepletionTier = Schema.Literals(["low-now", "low-during-week", "low-after-week"])
 export type DepletionTier = typeof DepletionTier.Type
 
@@ -197,9 +178,6 @@ export const DepletionLine = Schema.Struct({
 })
 export type DepletionLine = typeof DepletionLine.Type
 
-// ---------- planning aggregate ----------
-
-/** Cooking is an event: once it happens, the model remembers when. */
 export const CookState = Schema.Union([
   Schema.TaggedStruct("Planned", {}),
   Schema.TaggedStruct("Cooked", { on: DateISO })
@@ -228,7 +206,7 @@ export const PrepTask = Schema.Struct({
   date: DateISO,
   title: Schema.String.check(Schema.isNonEmpty()),
   details: Schema.optionalKey(Schema.String),
-  /** Upstream task in the prep chain that must complete first. */
+
   dependsOn: Schema.optionalKey(TaskId),
   state: TaskState
 })
@@ -242,11 +220,6 @@ export const OrderItem = Schema.Struct({
 })
 export type OrderItem = typeof OrderItem.Type
 
-/**
- * An order's life, one arm per stage. An ETA exists only once the order is
- * placed; an arrival date exists exactly when it arrived — a proposed order
- * with an ETA or an arrived order without a date is unrepresentable.
- */
 export const OrderState = Schema.Union([
   Schema.TaggedStruct("Proposed", {}),
   Schema.TaggedStruct("Placed", { eta: Schema.optionalKey(DateISO) }),
@@ -272,7 +245,6 @@ const dayOffset = (weekStart: string, date: string): number =>
 
 const allUnique = (ids: ReadonlyArray<string>): boolean => new Set(ids).size === ids.length
 
-/** Aggregate root: one week of eating, prepping, and buying. */
 export const WeekPlan = Schema.Struct({
   id: PlanId,
   weekStart: WeekStart,
@@ -319,7 +291,6 @@ export const WeekPlan = Schema.Struct({
 )
 export type WeekPlan = typeof WeekPlan.Type
 
-// ---------- journal ----------
 export const NoteAuthor = Schema.Literals(["user", "agent"])
 export type NoteAuthor = typeof NoteAuthor.Type
 
@@ -332,7 +303,6 @@ export const JournalNote = Schema.Struct({
 })
 export type JournalNote = typeof JournalNote.Type
 
-/** What a client submits: the server mints the id and timestamp. */
 export const JournalDraft = Schema.Struct({
   author: NoteAuthor,
   text: Schema.String.check(Schema.isNonEmpty()),
@@ -340,7 +310,6 @@ export const JournalDraft = Schema.Struct({
 })
 export type JournalDraft = typeof JournalDraft.Type
 
-// ---------- decoders ----------
 export const decodeWeekPlan = Schema.decodeUnknownSync(WeekPlan)
 export const decodeRecipe = Schema.decodeUnknownSync(Recipe)
 export const decodeStockHolding = Schema.decodeUnknownSync(StockHolding)

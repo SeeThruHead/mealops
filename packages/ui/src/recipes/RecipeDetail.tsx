@@ -5,10 +5,10 @@ import type { RecipeMacros } from "./RecipeCard.tsx"
 
 export interface RecipeIngredientLine {
   readonly name: string
-  /** Display quantity, e.g. "450 g", "2 tbsp", "1 whole" */
+
   readonly quantity: string
   readonly note?: string
-  /** True when the pantry currently holds enough of this ingredient. */
+
   readonly inStock?: boolean
 }
 
@@ -21,7 +21,7 @@ export interface RecipeDetailProps {
   readonly ingredients: ReadonlyArray<RecipeIngredientLine>
   readonly steps: ReadonlyArray<string>
   readonly tags?: ReadonlyArray<string>
-  /** Controlled checklist of completed step indexes (kitchen mode). */
+
   readonly completedSteps?: ReadonlySet<number>
   readonly onToggleStep?: (index: number) => void
 }

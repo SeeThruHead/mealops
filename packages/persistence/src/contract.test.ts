@@ -103,7 +103,6 @@ const vendor: Vendor = {
 
 type Repos = StockRepo | RecipeRepo | PlanRepo | JournalRepo | IngredientRepo | HouseholdRepo | GuidanceRepo | AppearanceRepo | VendorRepo
 
-/** The SAME behavioral contract, run against every persistence backend. */
 const contract = (name: string, layer: () => Layer.Layer<Repos>) => {
   const run = <A, E>(program: Effect.Effect<A, E, Repos>): Promise<A> =>
     Effect.runPromise(program.pipe(Effect.provide(layer())) as Effect.Effect<A, never>)

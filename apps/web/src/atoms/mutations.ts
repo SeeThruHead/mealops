@@ -9,11 +9,6 @@ import type {
 import type { DateISO, MealId, OrderId, PlanId, StockItemId, TaskId, VendorId } from "@mealops/domain/primitives"
 import { appRuntime, withClient } from "./runtime.ts"
 
-/**
- * Mutation atoms. Each declares the reactivity keys it invalidates; query
- * atoms subscribed to those keys refetch automatically — no manual refresh.
- */
-
 export const cookMealMut = appRuntime.fn<{ planId: PlanId; mealId: MealId; date: DateISO }>()(
   (arg) => withClient((c) => c.kitchenCook(arg)),
   { reactivityKeys: ["plan", "pantry"] }

@@ -65,7 +65,7 @@ const stock: ReadonlyArray<StockHolding> = [
     id: makeStockItemId("s-rice"),
     ingredientId: makeIngredientId("i-rice"),
     location: "pantry",
-    quantity: grams(100), // not enough for 150g needed
+    quantity: grams(100),
     eatMeDown: false
   }
 ]
@@ -116,10 +116,10 @@ describe("Procurement", () => {
     expect(updated.orders).toHaveLength(2)
     const voila = updated.orders.find((o) => o.vendor === "voila")!
     const fish = updated.orders.find((o) => o.vendor === "fishmonger")!
-    // rice: need 150, have 100 → order 50, 2-day lead before the Wed meal
+
     expect(voila.items[0].quantity).toEqual(grams(50))
     expect(voila.orderBy).toBe("2026-07-20")
-    // salmon: no stock → order all 200, walkable same-day
+
     expect(fish.items[0].quantity).toEqual(grams(200))
     expect(fish.orderBy).toBe("2026-07-22")
   })
@@ -163,7 +163,7 @@ describe("Procurement", () => {
         const proc = yield* Procurement
         const withOrders = yield* proc.proposeOrders(plan.id, makeDateISO("2026-07-19"))
         const voila = withOrders.orders.find((o) => o.vendor === "voila")!
-        // ordered by the 20th, 2-day lead → needed by the 22nd; ETA of the 24th slips
+
         yield* proc.markPlaced(plan.id, voila.id, makeDateISO("2026-07-24"))
         return yield* proc.slippedOrders(plan.id)
       })

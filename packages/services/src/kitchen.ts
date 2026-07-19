@@ -26,17 +26,10 @@ export class TaskNotFound extends Data.TaggedError("TaskNotFound")<{
 
 export interface CookedMealReport {
   readonly plan: WeekPlan
-  /** Ingredients the pantry couldn't fully cover — cook happened anyway, reality wins. */
+
   readonly shortfalls: ReadonlyArray<InsufficientStock>
 }
 
-/**
- * KitchenService — what happens at the stove.
- *
- * The MealCooked rule: cooking consumes ingredients from the pantry the moment
- * the meal is marked cooked. Reheat meals consume nothing — their food left
- * the pantry when the original cook happened. Eating is nobody's business.
- */
 export interface KitchenApi {
   readonly cookMeal: (
     planId: PlanId,
@@ -49,7 +42,6 @@ export interface KitchenApi {
     taskId: TaskId
   ) => Effect.Effect<WeekPlan, PlanNotFound | TaskNotFound>
 
-  /** Tasks for a date, split by the prep-chain rule. */
   readonly tasksFor: (
     planId: PlanId,
     date: DateISO
@@ -116,7 +108,7 @@ export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | Rec
           planRepo.get(planId).pipe(
             Effect.map((plan) => {
               const todays = plan.tasks.filter((t) => t.date === date)
-              // readiness is judged against the WHOLE chain, then filtered to the day
+
               const ready = new Set(readyTasks(plan.tasks).map((t) => t.id))
               const blocked = new Set(blockedTasks(plan.tasks).map((t) => t.id))
               return {

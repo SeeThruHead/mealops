@@ -1,14 +1,6 @@
 import { execSync } from "node:child_process"
 import { expect, test } from "@playwright/test"
 
-/**
- * End-to-end journeys against the real server + real SQLite, seeded through
- * the RPC API exactly as the planning agent seeds it.
- *
- * Selector philosophy (RTL): accessible role/label/text first; testid only as
- * an escape hatch; never CSS or XPath.
- */
-
 test.beforeAll(() => {
   try {
     execSync("bun run ../../server/scripts/seed-week1.ts", {
@@ -18,7 +10,7 @@ test.beforeAll(() => {
     })
   } catch (e) {
     const out = String((e as { stderr?: Buffer }).stderr ?? "")
-    // an already-seeded database is a fine starting state
+
     if (!out.includes("WeekAlreadyPlanned")) throw e
   }
 })
@@ -80,15 +72,15 @@ test("dashboard lands as the main view; calendar drives the action pane", async 
     ;(globalThis as { __MEALOPS_TODAY__?: string }).__MEALOPS_TODAY__ = "2026-07-20"
   })
   await page.goto("/")
-  // three-pane landing: ops rail, action pane, temporal pane, day strip
+
   await expect(page.getByText("PANTRY", { exact: true })).toBeVisible()
   await expect(page.getByText("Monday, July 20")).toBeVisible()
   await expect(page.getByText("July 2026")).toBeVisible()
   await expect(page.getByRole("button", { name: "Strip: Mon 20" })).toBeVisible()
-  // month calendar click swaps the action pane day
+
   await page.getByRole("button", { name: "View 2026-07-22" }).click()
   await expect(page.getByText("Wednesday, July 22")).toBeVisible()
-  // inline recipe expansion in the action pane
+
   await page.getByRole("button", { name: "Toggle recipe: Pad krapow (freezer chicken)" }).click()
   await expect(page.getByText("Smash garlic + chilies.")).toBeVisible()
 })
@@ -123,7 +115,7 @@ test("completing the butcher task unblocks the stock task in the prep chain", as
     ;(globalThis as { __MEALOPS_TODAY__?: string }).__MEALOPS_TODAY__ = "2026-07-19"
   })
   await page.goto("/")
-  // Monday's stock task is blocked until Sunday's butchering is done
+
   await page.getByRole("button", { name: "View 2026-07-20" }).click()
   await expect(page.getByText("blocked")).toHaveCount(2)
 
@@ -133,7 +125,7 @@ test("completing the butcher task unblocks the stock task in the prep chain", as
 
   await page.getByRole("button", { name: "View 2026-07-20" }).click()
   await expect(page.getByText("Pressure-cook carcass stock").first()).toBeVisible()
-  // the stock task unblocked; only the downstream braise task remains blocked
+
   await expect(page.getByText("blocked")).toHaveCount(1)
 })
 
@@ -146,7 +138,7 @@ test("palette choice persists across reload", async ({ page }) => {
   await page.reload()
   await page.getByRole("navigation").getByRole("button", { name: "Settings" }).click()
   await expect(page.getByRole("button", { name: "Palette: Oxblood" })).toHaveAttribute("aria-pressed", "true")
-  // leave the flagship look for the other journeys
+
   await page.getByRole("button", { name: "Palette: Hearth" }).click()
 })
 

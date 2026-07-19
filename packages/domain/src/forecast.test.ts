@@ -103,8 +103,8 @@ describe("projectDepletion", () => {
     const result = projectDepletion(
       [stock("s1", "chicken", g(500))],
       [
-        meal("m1", "2026-07-19", "r1"), // past
-        meal("m2", "2026-07-22", "r1", true) // already cooked
+        meal("m1", "2026-07-19", "r1"),
+        meal("m2", "2026-07-22", "r1", true)
       ],
       [recipe("r1", [["chicken", g(400)]])],
       [ing("chicken")],

@@ -5,7 +5,7 @@ import { tokens } from "../theme.ts"
 export interface PlanningGuidance {
   readonly calorieTarget: number
   readonly proteinTargetG: number
-  /** Free text the planning agent reads verbatim: likes, dislikes, flavor direction, constraints. */
+
   readonly guidance: string
 }
 
@@ -59,14 +59,13 @@ export function PlanningGuidanceForm({ value, onSave }: PlanningGuidanceFormProp
 
 export interface HouseholdSettings {
   readonly memberCount: number
-  /** Days between placing a Voila order and delivery. */
+
 }
 
 export interface HouseholdSettingsFormProps {
   readonly value: HouseholdSettings
   readonly onSave: (value: HouseholdSettings) => void
 }
-
 
 export function HouseholdSettingsForm({ value, onSave }: HouseholdSettingsFormProps) {
   const [draft, setDraft] = useState(value)

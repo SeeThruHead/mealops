@@ -57,7 +57,7 @@ export const Board: Story = {
     await expect(canvas.getByText("NEXT UP")).toBeInTheDocument()
     await expect(canvas.getByText("AFTER THAT")).toBeInTheDocument()
     await expect(canvas.getByText(/Chicken thighs/)).toBeInTheDocument()
-    // arrived order is collapsed out of view by default
+
     await expect(canvas.queryByText(/Soy sauce/)).not.toBeVisible()
   }
 }

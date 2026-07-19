@@ -32,7 +32,7 @@ export interface CalendarMarker {
 }
 
 export interface CalendarDay {
-  readonly date: string // YYYY-MM-DD
+  readonly date: string
   readonly meals: ReadonlyArray<CalendarMeal>
   readonly markers: ReadonlyArray<CalendarMarker>
   readonly isDraft?: boolean
@@ -42,11 +42,11 @@ export interface CalendarProps {
   readonly days: ReadonlyArray<CalendarDay>
   readonly zoom: CalendarZoom
   readonly onZoomChange: (zoom: CalendarZoom) => void
-  /** Anchor date: the week or month containing it is rendered. */
+
   readonly anchorDate: string
   readonly today?: string
   readonly onSelectDay?: (date: string) => void
-  /** Marker chips navigate too — same destination as the day, focused. */
+
   readonly onSelectMarker?: (date: string, marker: CalendarMarker) => void
 }
 

@@ -5,13 +5,34 @@
     "suspicious": "warn",
     "perf": "warn"
   },
-  "plugins": ["import", "typescript", "unicorn", "react", "oxc"],
-  "env": { "browser": true, "es2024": true },
-  "ignorePatterns": ["**/dist/**", "**/node_modules/**", "docs/effect-smol/**", "**/storybook-static/**", "**/test-results/**", "**/playwright-report/**"],
+  "plugins": [
+    "import",
+    "typescript",
+    "unicorn",
+    "react",
+    "oxc"
+  ],
+  "env": {
+    "browser": true,
+    "es2024": true
+  },
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/node_modules/**",
+    "docs/effect-smol/**",
+    "**/storybook-static/**",
+    "**/test-results/**",
+    "**/playwright-report/**",
+    "lint/**"
+  ],
   "rules": {
     "no-unused-vars": "warn",
     "react/react-in-jsx-scope": "off",
     "no-underscore-dangle": "off",
-    "import/no-unassigned-import": "off"
-  }
+    "import/no-unassigned-import": "off",
+    "mealops/no-comments": "error"
+  },
+  "jsPlugins": [
+    "./lint/mealops-plugin.ts"
+  ]
 }

@@ -8,11 +8,11 @@ export interface DepletionItem {
   readonly ingredientId: string
   readonly name: string
   readonly tier: DepletionTierKey
-  /** Display quantity on hand, e.g. "400 g" */
+
   readonly available: string
-  /** Display quantity projected at week's end, e.g. "0 g" */
+
   readonly projected: string
-  /** When the pantry holds none, what the week still needs, e.g. "300 g" — shown instead of "0 → 0". */
+
   readonly needed?: string
 }
 
@@ -34,10 +34,6 @@ const TIERS: ReadonlyArray<{
   { key: "low-after-week", title: "Low after the week", color: "stone", icon: <IconTrendingDown size={15} stroke={1.8} /> }
 ]
 
-/**
- * The pantry's forward-looking status rail: what needs attention now,
- * what the planned week will drain, and what next week starts short on.
- */
 export function PantryStatusPanel({ items }: PantryStatusPanelProps) {
   if (items.length === 0) {
     return (

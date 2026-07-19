@@ -34,11 +34,6 @@ import { Pantry } from "./pantry.ts"
 import { Planning } from "./planning.ts"
 import { Procurement } from "./procurement.ts"
 
-/**
- * The wire contract — used identically by the web containers and the
- * planning agent. v1 flattens typed domain errors into a tagged string
- * (`RpcFailure`); revisit with schema'd tagged errors when it matters.
- */
 export class RpcFailure extends Schema.ErrorClass<RpcFailure>("mealops/RpcFailure")({
   _tag: Schema.tag("RpcFailure"),
   reason: Schema.String,
@@ -54,11 +49,10 @@ const failWith = (error: { _tag: string }) => {
 }
 
 export const MealOpsRpcs = RpcGroup.make(
-  // guidance — the agent's memory
+
   Rpc.make("guidanceRead", { success: GuidanceSchema }),
   Rpc.make("guidanceUpdate", { payload: { value: GuidanceSchema }, success: GuidanceSchema }),
 
-  // planning
   Rpc.make("planDraft", { payload: { plan: WeekPlanSchema }, success: WeekPlanSchema, error: RpcFailure }),
   Rpc.make("planActivate", { payload: { planId: PlanId }, success: WeekPlanSchema, error: RpcFailure }),
   Rpc.make("planFor", { payload: { date: DateISO }, success: WeekPlanSchema, error: RpcFailure }),
@@ -79,7 +73,6 @@ export const MealOpsRpcs = RpcGroup.make(
     error: RpcFailure
   }),
 
-  // pantry
   Rpc.make("pantryAll", { success: Schema.Array(StockHoldingSchema) }),
   Rpc.make("pantryForecast", { payload: { date: DateISO }, success: Schema.Array(DepletionLineSchema) }),
   Rpc.make("pantryArrived", { payload: { item: StockHoldingSchema }, success: StockHoldingSchema }),
@@ -94,7 +87,6 @@ export const MealOpsRpcs = RpcGroup.make(
     error: RpcFailure
   }),
 
-  // kitchen
   Rpc.make("kitchenCook", {
     payload: { planId: PlanId, mealId: MealId, date: DateISO },
     success: WeekPlanSchema,
@@ -106,7 +98,6 @@ export const MealOpsRpcs = RpcGroup.make(
     error: RpcFailure
   }),
 
-  // procurement
   Rpc.make("ordersPropose", {
     payload: { planId: PlanId, today: DateISO },
     success: WeekPlanSchema,
@@ -123,7 +114,6 @@ export const MealOpsRpcs = RpcGroup.make(
     error: RpcFailure
   }),
 
-  // catalog
   Rpc.make("recipesAll", { success: Schema.Array(RecipeSchema) }),
   Rpc.make("recipeSave", { payload: { recipe: RecipeSchema }, success: RecipeSchema }),
   Rpc.make("ingredientsAll", { success: Schema.Array(IngredientSchema) }),
@@ -132,15 +122,12 @@ export const MealOpsRpcs = RpcGroup.make(
   Rpc.make("vendorSave", { payload: { vendor: VendorSchema }, success: VendorSchema }),
   Rpc.make("vendorRemove", { payload: { id: VendorId }, error: RpcFailure }),
 
-  // journal
   Rpc.make("journalLog", { payload: { draft: JournalDraftSchema }, success: JournalNoteSchema }),
   Rpc.make("journalTimeline", { success: Schema.Array(JournalNoteSchema) }),
 
-  // household
   Rpc.make("householdRead", { success: HouseholdSchema, error: RpcFailure }),
   Rpc.make("householdSave", { payload: { household: HouseholdSchema }, success: HouseholdSchema }),
 
-  // appearance
   Rpc.make("appearanceRead", { success: AppearanceSchema }),
   Rpc.make("appearanceSave", { payload: { settings: AppearanceSchema }, success: AppearanceSchema })
 )

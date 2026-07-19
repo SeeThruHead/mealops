@@ -1,17 +1,5 @@
 import type { MantineColorsTuple } from "@mantine/core"
 
-/**
- * The palette registry — 15 muted, sophisticated looks for the whole app.
- *
- * Every palette fills the same four roles the components already speak:
- *   terracotta = the accent that does the interactive work
- *   sage       = good / in-stock / done
- *   amber      = low / due / attention
- *   stone      = neutral ink-adjacent chrome
- * plus the surface hexes (ground / card / border / ink). `buildTheme` in
- * theme.ts turns a palette into a MantineTheme; nothing else changes.
- */
-
 export interface Palette {
   readonly name: string
   readonly description: string
@@ -20,18 +8,18 @@ export interface Palette {
   readonly border: string
   readonly ink: string
   readonly inkSoft: string
-  /** Role base hexes (shade 5 of the generated tuple). */
+
   readonly accent: string
   readonly good: string
   readonly warn: string
   readonly neutral: string
-  /** Dark-scheme surfaces; generated from ink when absent. */
+
   readonly dark?: {
     readonly ground: string
     readonly card: string
     readonly border: string
   }
-  /** Hand-tuned tuples override the generated ones (the flagship look). */
+
   readonly tuples?: {
     readonly accent: MantineColorsTuple
     readonly good: MantineColorsTuple
@@ -48,7 +36,6 @@ const mix = (a: string, b: string, t: number): string => {
   return `#${pa.map((v, i) => hex(v + (pb[i] - v) * t)).join("")}`
 }
 
-/** A 10-shade Mantine tuple from one base hex (base sits at index 5). */
 export const shades = (base: string): MantineColorsTuple =>
   [
     mix(base, "#FFFFFF", 0.92),
@@ -284,7 +271,6 @@ export type PaletteKey = keyof typeof PALETTES
 
 export const paletteKeys = Object.keys(PALETTES) as ReadonlyArray<PaletteKey>
 
-/** Dark surfaces: warm near-blacks tinted by the palette's ink. */
 export const paletteDark = (palette: Palette) =>
   palette.dark ?? {
     ground: mix(palette.ink, "#000000", 0.55),

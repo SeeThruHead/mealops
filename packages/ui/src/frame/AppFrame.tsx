@@ -185,7 +185,7 @@ export function ErrorState({ title = "Something broke", detail, onRetry }: Error
 }
 
 export interface LoadingStateProps {
-  /** Rough shape of what's loading: rows of skeleton cards. */
+
   readonly rows?: number
 }
 

@@ -6,7 +6,6 @@ export interface PalettePickerProps {
   readonly onChange: (key: PaletteKey) => void
 }
 
-/** Swatch-first palette chooser — the look is the label. */
 export function PalettePicker({ value, onChange }: PalettePickerProps) {
   return (
     <Group gap="sm">

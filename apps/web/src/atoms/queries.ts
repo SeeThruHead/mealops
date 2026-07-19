@@ -5,12 +5,6 @@ import type { WeekPlan } from "@mealops/domain/entities"
 import { today } from "../lib.ts"
 import { appRuntime, withClient } from "./runtime.ts"
 
-/**
- * One query atom per read model. Components subscribe with `useAtomValue`
- * (AsyncResult) and refresh with `useAtomRefresh`. Mutations invalidate these
- * via reactivity keys (mutations ticket).
- */
-
 export const guidanceAtom = appRuntime.atom(withClient((c) => c.guidanceRead())).pipe(Atom.withReactivity(["guidance"]))
 
 export const householdAtom = appRuntime.atom(withClient((c) => c.householdRead())).pipe(Atom.withReactivity(["household"]))
@@ -31,7 +25,6 @@ export const appearanceAtom = appRuntime.atom(withClient((c) => c.appearanceRead
 
 export const journalAtom = appRuntime.atom(withClient((c) => c.journalTimeline())).pipe(Atom.withReactivity(["journal"]))
 
-/** planFor owns the fallback: containing week (active preferred), else nearest upcoming. */
 export const planAtom = appRuntime.atom(
   withClient((c) =>
     c.planFor({ date: today() }).pipe(Effect.catch(() => Effect.succeed<WeekPlan | null>(null)))
@@ -41,8 +34,6 @@ export const planAtom = appRuntime.atom(
 export const meAtom = appRuntime.atom(
   Effect.promise(() => fetch("/api/me").then((r) => r.json() as Promise<{ name: string }>))
 )
-
-// ---------- unwrap helpers (interim; full Result.match UX is its own ticket) ----------
 
 export const valueOrNull = <A, E>(r: AsyncResult.AsyncResult<A, E>): A | null =>
   AsyncResult.isSuccess(r) ? r.value : null

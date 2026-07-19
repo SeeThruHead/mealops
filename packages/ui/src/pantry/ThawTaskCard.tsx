@@ -3,7 +3,7 @@ import { IconSnowflake } from "@tabler/icons-react"
 
 export interface ThawTaskCardProps {
   readonly itemName: string
-  /** What the thawed item is for, e.g. "Salmon night tomorrow". */
+
   readonly forMeal: string
   readonly done: boolean
   readonly onToggle: () => void

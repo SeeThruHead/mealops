@@ -34,7 +34,6 @@ import { orderEta, orderStatusKey, quantityLabel, today } from "../lib.ts"
 import { Query } from "./Query.tsx"
 import { appearanceSaveMut, guidanceUpdateMut, householdSaveMut, vendorRemoveMut, vendorSaveMut, journalLogMut, orderArrivedMut, orderPlacedMut } from "../atoms/mutations.ts"
 
-// ---------- Calendar ----------
 export function CalendarContainer({ onSelectDay }: { onSelectDay: (date: string) => void }) {
   const planResult = useAtomValue(planAtom)
   const retry = useAtomRefresh(planAtom)
@@ -97,7 +96,6 @@ function CalendarView({ plan, onSelectDay }: { plan: NonNullable<ReturnType<type
   )
 }
 
-// ---------- Recipes ----------
 export function RecipesContainer() {
   const recipesResult = useAtomValue(recipesAtom)
   const retry = useAtomRefresh(recipesAtom)
@@ -172,7 +170,6 @@ export function RecipeViewer({ recipe }: { recipe: Recipe }) {
   )
 }
 
-// ---------- Orders ----------
 export function OrdersContainer() {
   const planResult = useAtomValue(planAtom)
   const retry = useAtomRefresh(planAtom)
@@ -222,7 +219,6 @@ function OrdersView({ plan }: { plan: import("@mealops/domain/entities").WeekPla
   )
 }
 
-// ---------- Journal ----------
 export function JournalContainer() {
   const notesResult = useAtomValue(journalAtom)
   const retry = useAtomRefresh(journalAtom)
@@ -255,7 +251,6 @@ function JournalView({ notes }: { notes: ReadonlyArray<import("@mealops/domain/e
   )
 }
 
-// ---------- Settings ----------
 function VendorSection() {
   const vendors = valueOr(useAtomValue(vendorsAtom), [])
   const save = useAtomSet(vendorSaveMut)

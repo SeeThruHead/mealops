@@ -69,13 +69,13 @@ describe("consumeForCook (MealCooked rule)", () => {
         { ingredientId: makeIngredientId("i-rice"), quantity: grams(150) },
         { ingredientId: makeIngredientId("i-chicken"), quantity: grams(150) }
       ],
-      makePortionCount(2), // recipe serves 2
-      makePortionCount(4) // cooking 4 portions → 2x
+      makePortionCount(2),
+      makePortionCount(4)
     )
     expect(shortfalls).toHaveLength(0)
     const rice = stockAfter.find((s) => s.ingredientId === "i-rice")
-    expect(rice?.quantity).toEqual(grams(700)) // 1000 - 150*2
-    // chicken 300 - 150*2 = 0 → fully drained line disappears from stock
+    expect(rice?.quantity).toEqual(grams(700))
+
     expect(stockAfter.find((s) => s.ingredientId === "i-chicken")).toBeUndefined()
   })
 

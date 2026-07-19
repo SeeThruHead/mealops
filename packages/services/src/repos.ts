@@ -2,13 +2,6 @@ import { Context, Data, Effect, Layer } from "effect"
 import type { StockHolding } from "@mealops/domain/entities"
 import type { StockItemId } from "@mealops/domain/primitives"
 
-/**
- * Repository interfaces are derived from what services need — nothing more.
- * In-memory implementations live here for service tests; SQLite
- * implementations arrive in packages/persistence and must pass the same
- * contract tests.
- */
-
 export class StockNotFound extends Data.TaggedError("StockNotFound")<{
   readonly id: StockItemId
 }> {}
@@ -23,7 +16,6 @@ export interface StockRepoApi {
 
 export class StockRepo extends Context.Service<StockRepo, StockRepoApi>()("mealops/StockRepo") {}
 
-/** In-memory StockRepo for tests and prototyping. */
 export const stockRepoInMemory = (
   initial: ReadonlyArray<StockHolding> = []
 ): Layer.Layer<StockRepo> =>
@@ -56,8 +48,6 @@ export const stockRepoInMemory = (
       } satisfies StockRepoApi
     })
   )
-
-// ---------- recipes ----------
 
 import type { Recipe, WeekPlan } from "@mealops/domain/entities"
 import type { PlanId, RecipeId } from "@mealops/domain/primitives"
@@ -96,8 +86,6 @@ export const recipeRepoInMemory = (
     })
   )
 
-// ---------- week plans ----------
-
 export class PlanNotFound extends Data.TaggedError("PlanNotFound")<{
   readonly id: PlanId
 }> {}
@@ -131,8 +119,6 @@ export const planRepoInMemory = (
       } satisfies PlanRepoApi
     })
   )
-
-// ---------- ingredient catalog ----------
 
 import type { Ingredient } from "@mealops/domain/entities"
 import type { IngredientId } from "@mealops/domain/primitives"
@@ -172,8 +158,6 @@ export const ingredientRepoInMemory = (
       } satisfies IngredientRepoApi
     })
   )
-
-// ---------- vendors ----------
 
 import type { Vendor } from "@mealops/domain/entities"
 import type { VendorId } from "@mealops/domain/primitives"
@@ -219,8 +203,6 @@ export const vendorRepoInMemory = (
     })
   )
 
-// ---------- journal ----------
-
 import type { Household, JournalNote } from "@mealops/domain/entities"
 
 export interface JournalRepoApi {
@@ -253,8 +235,6 @@ export const journalRepoInMemory = (
       } satisfies JournalRepoApi
     })
   )
-
-// ---------- household (single row) ----------
 
 export class NoHousehold extends Data.TaggedError("NoHousehold") {}
 

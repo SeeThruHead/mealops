@@ -2,11 +2,6 @@ import type { ReactNode } from "react"
 import * as AsyncResult from "effect/unstable/reactivity/AsyncResult"
 import { ErrorState, LoadingState } from "@mealops/ui"
 
-/**
- * Result boundary: every screen renders through this so loading and failure
- * look identical everywhere. Success renders children with the value; waiting
- * renders skeletons; failure renders ErrorState with retry.
- */
 export function Query<A, E>({
   result,
   onRetry,

@@ -33,7 +33,6 @@ function Swatch({ paletteKey }: { paletteKey: PaletteKey }) {
   )
 }
 
-/** A miniature of the real UI, themed by the palette under test. */
 function SampleScreen({ paletteKey }: { paletteKey: PaletteKey }) {
   const p = PALETTES[paletteKey]
   return (
@@ -102,7 +101,7 @@ export const SwatchSheet: Story = {
     await expect(canvas.getByText("Hearth")).toBeInTheDocument()
     await expect(canvas.getByText("Oxblood")).toBeInTheDocument()
     await expect(canvas.getByText("Midnight Plum")).toBeInTheDocument()
-    // all 15, four role chips each
+
     await expect(canvas.getAllByText("accent")).toHaveLength(15)
   }
 }

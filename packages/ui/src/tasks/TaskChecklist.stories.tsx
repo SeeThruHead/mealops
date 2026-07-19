@@ -19,7 +19,7 @@ function Harness() {
       onToggle={(id) =>
         setTasks((prev) => {
           const next = prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t))
-          // container behavior: unblock tasks whose upstream is now done
+
           return next.map((t) =>
             t.blockedBy && next.find((u) => u.title === t.blockedBy)?.done
               ? { ...t, blockedBy: undefined }
@@ -42,14 +42,14 @@ type Story = StoryObj<typeof meta>
 export const SundayReset: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("1/4 done")).toBeInTheDocument()
-    // roast is blocked until butchering is done
+
     const roast = canvas.getByRole("checkbox", { name: /Roast chicken/ })
     await expect(roast).toBeDisabled()
     await expect(canvas.getByText("blocked")).toBeInTheDocument()
-    // complete the upstream prep
+
     await userEvent.click(canvas.getByRole("checkbox", { name: /Butcher the whole chicken/ }))
     await expect(canvas.getByText("2/4 done")).toBeInTheDocument()
-    // prep chain: roast unblocks once butchering is done
+
     await expect(canvas.getByRole("checkbox", { name: /Roast chicken/ })).toBeEnabled()
   }
 }

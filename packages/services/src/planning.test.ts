@@ -66,7 +66,7 @@ describe("Planning", () => {
     )
     expect(plans).toHaveLength(1)
     expect(plans[0].theme).toBe("new theme")
-    expect(plans[0].id).toBe("p-old") // identity is stable per week
+    expect(plans[0].id).toBe("p-old")
   })
 
   it("activate flips status; planFor prefers active and finds by any date in the week", async () => {

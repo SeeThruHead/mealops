@@ -13,7 +13,6 @@ import {
 } from "./repos.ts"
 import { withSpans } from "./tracing.ts"
 
-/** RecipeCatalogService — the cookbook and the ingredient dictionary. */
 export interface RecipeCatalogApi {
   readonly recipes: () => Effect.Effect<ReadonlyArray<Recipe>>
   readonly recipe: (id: RecipeId) => Effect.Effect<Recipe, RecipeNotFound>
@@ -55,7 +54,6 @@ export const recipeCatalogLive: Layer.Layer<RecipeCatalog, never, RecipeRepo | I
     })
   )
 
-/** JournalService — the shared memory between Shane and the agent. */
 export interface JournalApi {
   readonly log: (draft: JournalDraft) => Effect.Effect<JournalNote>
   readonly timeline: () => Effect.Effect<ReadonlyArray<JournalNote>>
@@ -82,7 +80,6 @@ export const journalLive: Layer.Layer<Journal, never, JournalRepo> = Layer.effec
   })
 )
 
-/** HouseholdService — who eats here and how vendors behave. */
 export interface HouseholdApi {
   readonly household: () => Effect.Effect<Household, NoHousehold>
   readonly saveHousehold: (household: Household) => Effect.Effect<Household>
@@ -103,8 +100,6 @@ export const householdLive: Layer.Layer<HouseholdService, never, HouseholdRepo> 
     } satisfies HouseholdApi)
   })
 )
-
-// ---------- vendors ----------
 
 import { VendorRepo, type VendorRepoApi } from "./repos.ts"
 import type { Vendor } from "@mealops/domain/entities"

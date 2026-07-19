@@ -1,7 +1,6 @@
 import type { Quantity, VendorOrder, WeekPlan } from "@mealops/domain/entities"
 import { makeDateISO, type DateISO } from "@mealops/domain/primitives"
 
-/** The user's computer clock, unless a test injected `__MEALOPS_TODAY__` (deterministic e2e). */
 export const today = (): DateISO => {
   const forced = (globalThis as { __MEALOPS_TODAY__?: string }).__MEALOPS_TODAY__
   return makeDateISO(forced ?? new Date().toLocaleDateString("en-CA"))
@@ -27,12 +26,8 @@ export const ordersDueToday = (plan: WeekPlan, date: DateISO): ReadonlyArray<Ven
 export const deliveriesToday = (plan: WeekPlan, date: DateISO): ReadonlyArray<VendorOrder> =>
   plan.orders.filter((o) => o.state._tag === "Placed" && o.state.eta === date)
 
-/** The date an order is expected (or arrived), when its state knows one. */
 export const orderEta = (o: VendorOrder): DateISO | undefined =>
   o.state._tag === "Placed" ? o.state.eta : o.state._tag === "Arrived" ? o.state.on : undefined
 
-/** Presentation key for order badges: the state tag, lowercased. */
 export const orderStatusKey = (o: VendorOrder): "proposed" | "placed" | "arrived" =>
   o.state._tag === "Proposed" ? "proposed" : o.state._tag === "Placed" ? "placed" : "arrived"
-
-

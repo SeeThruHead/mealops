@@ -4,15 +4,15 @@ import { tokens, type IngredientCategoryKey, type StockLocation } from "../theme
 export interface PantryItem {
   readonly id: string
   readonly name: string
-  /** Display quantity in the item's native unit, e.g. "850 ml", "6 breasts", "1.2 kg" */
+
   readonly quantity: string
-  /** Numeric amount in the item's native unit, for sorting within a location. */
+
   readonly quantityValue?: number
   readonly location: StockLocation
   readonly category?: IngredientCategoryKey
-  /** 0..1 fraction of par level, when the item is a par-tracked staple. */
+
   readonly parFraction?: number
-  /** Flagged for burn-down: planner should prioritize using this up. */
+
   readonly eatMeDown?: boolean
   readonly note?: string
 }

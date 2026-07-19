@@ -5,12 +5,6 @@ import type { DateISO } from "@mealops/domain/primitives"
 import { projectDepletion, relevantPlan } from "@mealops/domain/rules"
 import { IngredientRepo, PlanRepo, RecipeRepo, StockRepo } from "./repos.ts"
 
-/**
- * ForecastService — looks ahead so the user never opens an empty pantry.
- * Projects current stock through the remaining planned meals and reports
- * what is low now, what runs out during the week, and what ends the week
- * below par.
- */
 export interface ForecastApi {
   readonly depletion: (today: DateISO) => Effect.Effect<ReadonlyArray<DepletionLine>>
 }

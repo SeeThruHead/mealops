@@ -53,15 +53,8 @@ const minus = (q: Quantity, n: number): Quantity =>
       ? { ...q, millilitres: Math.max(0, q.millilitres - n) as never }
       : { ...q, count: Math.max(0, Math.ceil(q.count - n)) as never }
 
-/**
- * ProcurementService — turns "what the week needs" minus "what the pantry has"
- * into per-vendor orders with order-by dates computed from lead times.
- */
 export interface ProcurementApi {
-  /**
-   * Derive proposed orders for every uncooked meal on/after `today`.
-   * Replaces existing PROPOSED orders on the plan; placed/arrived stay put.
-   */
+
   readonly proposeOrders: (
     planId: PlanId,
     today: DateISO
@@ -73,14 +66,12 @@ export interface ProcurementApi {
     eta?: DateISO
   ) => Effect.Effect<WeekPlan, PlanNotFound | OrderNotFound>
 
-  /** Delivery intake: order becomes stock at each ingredient's default location. */
   readonly recordArrival: (
     planId: PlanId,
     orderId: OrderId,
     arrivedOn: DateISO
   ) => Effect.Effect<WeekPlan, PlanNotFound | OrderNotFound | OrderAlreadyArrived>
 
-  /** Orders whose ETA lands after the day their goods were needed. */
   readonly slippedOrders: (
     planId: PlanId
   ) => Effect.Effect<ReadonlyArray<VendorOrder>, PlanNotFound>
@@ -115,7 +106,6 @@ export const procurementLive: Layer.Layer<
           const stock = yield* stockRepo.all()
           const catalog = new Map((yield* ingredientRepo.all()).map((i) => [i.id, i]))
 
-          // total need per ingredient across future, uncooked meals; track earliest meal date
           const needs = new Map<string, { qty: Quantity; earliest: DateISO }>()
           for (const meal of plan.meals) {
             if (meal.state._tag === "Cooked" || meal.date < today || meal.cookKind === "reheat") continue
@@ -138,7 +128,6 @@ export const procurementLive: Layer.Layer<
             }
           }
 
-          // net out pantry holdings
           const shortfalls = new Map<string, { qty: Quantity; earliest: DateISO }>()
           for (const [ingredientId, need] of needs) {
             const onHand = stock
@@ -153,8 +142,6 @@ export const procurementLive: Layer.Layer<
             if (amountOf(net) > 0) shortfalls.set(ingredientId, { qty: net, earliest: need.earliest })
           }
 
-          // group by vendor with order-by from the earliest meal that needs the goods;
-          // ingredients with no preferred vendor are ambient — nothing to order from anyone
           const vendors = new Map((yield* vendorRepo.all()).map((v) => [v.id, v]))
           const byVendor = new Map<VendorId, { items: Array<OrderItem>; orderBy: DateISO }>()
           for (const [ingredientId, shortfall] of shortfalls) {

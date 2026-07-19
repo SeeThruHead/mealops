@@ -17,7 +17,7 @@ export interface KitchenTask {
   readonly kind: TaskKind
   readonly details?: string
   readonly done: boolean
-  /** Present when this task is blocked by an unfinished upstream task (prep chain). */
+
   readonly blockedBy?: string
 }
 
@@ -87,7 +87,7 @@ export function TaskChecklist({ tasks, onToggle }: TaskChecklistProps) {
 }
 
 export interface KitchenScheduleProps {
-  /** Day label, e.g. "Today" or "Sunday Jul 20". */
+
   readonly dayLabel: string
   readonly tasks: ReadonlyArray<KitchenTask>
   readonly onToggle: (taskId: string) => void

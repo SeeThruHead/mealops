@@ -17,7 +17,6 @@ export class NoCurrentPlan extends Data.TaggedError("NoCurrentPlan")<{
   readonly date: DateISO
 }> {}
 
-/** What a swap changes — at least one of recipe/cook kind; `{}` does not typecheck. */
 export type MealChange =
   | { readonly recipeId: RecipeId; readonly cookKind?: CookKind }
   | { readonly recipeId?: RecipeId; readonly cookKind: CookKind }
@@ -27,32 +26,22 @@ export const MealChangeSchema = Schema.Union([
   Schema.Struct({ recipeId: Schema.optionalKey(RecipeIdSchema), cookKind: CookKindSchema })
 ])
 
-/**
- * PlanningService — how weeks come into being and change shape.
- *
- * The agent drafts a week (already validated by Schema at the edge); the week
- * is activated once agreed in conversation; mid-week reality gets absorbed by
- * swapping meals. Only one plan may exist per week-start.
- */
 export interface PlanningApi {
-  /** Ingest an agent-drafted week. Replaces an existing draft; refuses to clobber an active week. */
+
   readonly draftWeek: (plan: WeekPlan) => Effect.Effect<WeekPlan, WeekAlreadyPlanned>
 
   readonly activateWeek: (planId: PlanId) => Effect.Effect<WeekPlan, PlanNotFound>
 
-  /** Swap what a meal is: new recipe and/or cook kind. Cooked meals are history and cannot be swapped. */
   readonly swapMeal: (
     planId: PlanId,
     mealId: MealId,
     change: MealChange
   ) => Effect.Effect<WeekPlan, PlanNotFound | MealNotFound | MealAlreadyHappened>
 
-  /** The plan whose week contains `date` (active preferred), else the nearest upcoming plan. */
   readonly planFor: (date: DateISO) => Effect.Effect<WeekPlan, NoCurrentPlan>
 
   readonly allPlans: () => Effect.Effect<ReadonlyArray<WeekPlan>>
 
-  /** Mid-week reality: add a prep task to any plan, active included. */
   readonly addTask: (
     planId: PlanId,
     task: PrepTask
@@ -99,7 +88,7 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
               existingPlanId: existing.id
             })
           }
-          // a fresh draft replaces an old draft wholesale (same id or not)
+
           return yield* repo.upsert({ ...plan, id: existing?.id ?? plan.id, status: "draft" })
         }),
 

@@ -32,11 +32,11 @@ export const TwoColumn: Story = {
     forecast
   },
   play: async ({ canvas }) => {
-    // fridge is the default location, grouped by category
+
     await expect(canvas.getByText("Broccoli")).toBeInTheDocument()
     await expect(canvas.getAllByText("produce").length).toBeGreaterThan(0)
     await expect(canvas.getAllByText("dairy").length).toBeGreaterThan(0)
-    // the rail carries the forecast beside the table, not above it
+
     await expect(canvas.getByText(/need 200 g/)).toBeInTheDocument()
   }
 }
@@ -61,7 +61,7 @@ export const SortByPar: Story = {
     await userEvent.click(await within(document.body).findByRole("option", { name: "Lowest par" }))
     const rows = canvas.getAllByRole("row")
     const texts = rows.map((r) => r.textContent ?? "")
-    // Eggs (16% of par) leads its group ordering
+
     await expect(texts.some((t) => t.includes("Eggs"))).toBe(true)
   }
 }

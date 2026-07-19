@@ -16,11 +16,6 @@ const Kicker = ({ children }: { children: string }) => (
   </Text>
 )
 
-/**
- * Orders as a lifecycle board: the next actionable order is the hero,
- * upcoming orders stack beside it, arrived orders collapse into history.
- * Vendor filter chips narrow everything.
- */
 export function OrdersBoard({ orders }: OrdersBoardProps) {
   const [vendorFilter, setVendorFilter] = useState<string | "all">("all")
   const [historyOpen, setHistoryOpen] = useState(false)

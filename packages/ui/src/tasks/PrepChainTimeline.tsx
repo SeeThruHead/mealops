@@ -5,16 +5,16 @@ export type PrepStepStatus = "done" | "ready" | "blocked"
 export interface PrepChainStep {
   readonly id: string
   readonly title: string
-  /** Day label, e.g. "Sun", "Mon". */
+
   readonly day: string
   readonly status: PrepStepStatus
   readonly details?: string
-  /** What this step produces into the pantry, e.g. "carcass", "1.5L stock". */
+
   readonly produces?: string
 }
 
 export interface PrepChainTimelineProps {
-  /** Chain name, e.g. "Sunday roast → stock → braise". */
+
   readonly name: string
   readonly steps: ReadonlyArray<PrepChainStep>
 }

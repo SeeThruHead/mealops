@@ -5,7 +5,7 @@ export type NoteAuthor = "user" | "agent"
 
 export interface JournalNote {
   readonly id: string
-  readonly at: string // ISO datetime
+  readonly at: string
   readonly author: NoteAuthor
   readonly text: string
   readonly tags?: ReadonlyArray<string>

@@ -16,11 +16,6 @@ const compare: Record<PantrySort, (a: PantryItem, b: PantryItem) => number> = {
 
 const LOCATIONS: ReadonlyArray<StockLocation> = ["fridge", "freezer", "pantry"]
 
-/**
- * The pantry page: one compact control cluster, then a DENSE table grouped by
- * category — no full-width name-vs-value stretching. The forecast
- * live in the rail beside it (PantryPage below), not above the fold.
- */
 export function PantryBrowser({ items }: { items: ReadonlyArray<PantryItem> }) {
   const [location, setLocation] = useState<StockLocation>("fridge")
   const [search, setSearch] = useState("")
@@ -167,7 +162,6 @@ export interface PantryPageProps {
   readonly forecast: ReadonlyArray<DepletionItem>
 }
 
-/** Two-column pantry: dense browser left, forecast rail right. */
 export function PantryPage({ items, forecast }: PantryPageProps) {
   return (
     <Stack maw={1360}>

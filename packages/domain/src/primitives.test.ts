@@ -57,11 +57,11 @@ describe("LeadTimeDays", () => {
 describe("DateISO", () => {
   it("accepts real dates", () => {
     expect(makeDateISO("2026-07-16")).toBe("2026-07-16")
-    expect(makeDateISO("2028-02-29")).toBe("2028-02-29") // leap year
+    expect(makeDateISO("2028-02-29")).toBe("2028-02-29")
   })
   it("rejects impossible dates and bad formats", () => {
     expect(() => makeDateISO("2026-02-30")).toThrow()
-    expect(() => makeDateISO("2027-02-29")).toThrow() // not a leap year
+    expect(() => makeDateISO("2027-02-29")).toThrow()
     expect(() => makeDateISO("16/07/2026")).toThrow()
   })
 })
@@ -72,20 +72,20 @@ describe("DateTimeMinute", () => {
     expect(makeDateTimeMinute("2026-12-31 23:59")).toBe("2026-12-31 23:59")
   })
   it("rejects bad formats, impossible dates and impossible times", () => {
-    expect(() => makeDateTimeMinute("2026-07-16")).toThrow() // date only
-    expect(() => makeDateTimeMinute("2026-07-16T04:00")).toThrow() // ISO T separator
-    expect(() => makeDateTimeMinute("2026-07-16 4:00")).toThrow() // unpadded hour
+    expect(() => makeDateTimeMinute("2026-07-16")).toThrow()
+    expect(() => makeDateTimeMinute("2026-07-16T04:00")).toThrow()
+    expect(() => makeDateTimeMinute("2026-07-16 4:00")).toThrow()
     expect(() => makeDateTimeMinute("2026-07-16 24:00")).toThrow()
     expect(() => makeDateTimeMinute("2026-07-16 12:60")).toThrow()
-    expect(() => makeDateTimeMinute("2026-02-30 08:00")).toThrow() // impossible date
-    expect(() => makeDateTimeMinute("2026-07-16 08:00:00")).toThrow() // seconds
+    expect(() => makeDateTimeMinute("2026-02-30 08:00")).toThrow()
+    expect(() => makeDateTimeMinute("2026-07-16 08:00:00")).toThrow()
   })
 })
 
 describe("WeekStart", () => {
   it("accepts Sundays only", () => {
-    expect(makeWeekStart("2026-07-19")).toBe("2026-07-19") // a Sunday
-    expect(() => makeWeekStart("2026-07-16")).toThrow() // a Thursday
+    expect(makeWeekStart("2026-07-19")).toBe("2026-07-19")
+    expect(() => makeWeekStart("2026-07-16")).toThrow()
   })
 })
 

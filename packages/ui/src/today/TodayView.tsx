@@ -18,14 +18,14 @@ export interface TodayOrder extends Omit<VendorOrderCardProps, "onMarkPlaced" | 
 }
 
 export interface TodayViewProps {
-  /** e.g. "Wednesday, July 22" */
+
   readonly dateLabel: string
   readonly meals: ReadonlyArray<TodayMeal>
   readonly tasks: ReadonlyArray<KitchenTask>
   readonly thawTasks: ReadonlyArray<TodayThawTask>
-  /** Orders due to be placed today + deliveries expected today. */
+
   readonly orders: ReadonlyArray<TodayOrder>
-  /** Free-form nudges, e.g. "Buy 2 salmon fillets on your walk — fishmonger closes at 7." */
+
   readonly nudges: ReadonlyArray<string>
   readonly onMealCooked: (mealId: string) => void
   readonly onOpenRecipe: (mealId: string) => void

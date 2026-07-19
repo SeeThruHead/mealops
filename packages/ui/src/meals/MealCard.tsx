@@ -12,7 +12,7 @@ export interface MealCardProps {
   readonly proteinGPerPortion?: number
   readonly portions?: number
   readonly cooked?: boolean
-  /** Fires the MealCooked event: consumes ingredients (reheats consume nothing). */
+
   readonly onCooked?: () => void
   readonly onOpenRecipe?: () => void
 }

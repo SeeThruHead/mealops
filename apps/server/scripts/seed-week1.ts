@@ -1,11 +1,3 @@
-/**
- * Week-1 seed, performed through the RPC API exactly as the planning agent
- * would: guidance → household → ingredients → pantry bootstrap (freezer
- * burn-down stock) → recipes → week draft w/ prep chains → derive orders →
- * activate → journal the session.
- *
- * Run with the server up:  MEALOPS_URL=http://localhost:8484 bun run scripts/seed-week1.ts
- */
 import { Effect, Layer } from "effect"
 import { FetchHttpClient } from "effect/unstable/http"
 import { RpcClient, RpcSerialization } from "effect/unstable/rpc"
@@ -49,7 +41,7 @@ const ing = (
 ) => ({ id: makeIngredientId(id), name, defaultLocation, category, preferredVendor: makeVendorId(preferredVendor), ...(parLevel ? { parLevel } : {}) })
 
 const INGREDIENTS = [
-  // proteins
+
   ing("i-whole-chicken", "Whole chicken", "fridge", "protein", "butcher"),
   ing("i-chicken-breast", "Chicken breasts", "freezer", "protein", "butcher"),
   ing("i-chicken-thigh", "Chicken thighs", "fridge", "protein", "butcher"),
@@ -57,7 +49,7 @@ const INGREDIENTS = [
   ing("i-chuck-roast", "Chuck roast", "fridge", "protein", "butcher"),
   ing("i-ground-beef", "Ground beef (patties)", "freezer", "protein", "butcher"),
   ing("i-salmon", "Salmon fillets", "fridge", "protein", "fishmonger"),
-  // pantry staples
+
   ing("i-jasmine-rice", "Jasmine rice", "pantry", "grain", "voila", g(3000)),
   ing("i-oats", "Rolled oats", "pantry", "grain", "voila", g(1500)),
   ing("i-protein-powder", "Whey protein (vanilla/choc)", "pantry", "staple", "voila", g(900)),
@@ -69,7 +61,7 @@ const INGREDIENTS = [
   ing("i-sf-pudding", "Sugar-free pudding mix", "pantry", "staple", "voila", pcs(4)),
   ing("i-rigatoni", "Rigatoni", "pantry", "grain", "voila", g(1000)),
   ing("i-tortillas", "Tortillas", "pantry", "grain", "voila", pcs(10)),
-  // fresh
+
   ing("i-broccoli", "Broccoli", "fridge", "produce", "voila"),
   ing("i-basil", "Thai basil", "fridge", "produce", "voila"),
   ing("i-chili", "Bird's eye chilies", "fridge", "produce", "voila"),
@@ -83,7 +75,6 @@ const INGREDIENTS = [
   ing("i-berries", "Frozen berries", "freezer", "frozen", "voila", g(600))
 ] as const
 
-/** What's physically in the kitchen right now — the freezer burn-down state. */
 const BOOTSTRAP_STOCK: ReadonlyArray<StockHolding> = [
   { _tag: "IngredientStock", id: makeStockItemId("s-breasts"), ingredientId: makeIngredientId("i-chicken-breast"), location: "freezer", quantity: g(1800), eatMeDown: true, note: "6 breasts — eat these down" },
   { _tag: "IngredientStock", id: makeStockItemId("s-patties"), ingredientId: makeIngredientId("i-ground-beef"), location: "freezer", quantity: g(1360), eatMeDown: true, note: "8 patties — break up as ground beef" },
@@ -219,7 +210,6 @@ const RECIPES: ReadonlyArray<Recipe> = [
     ["dessert", "creami"])
 ]
 
-// ---- the week: Sunday 2026-07-19 .. Saturday 2026-07-25 ----
 const W = "2026-07-19"
 const day = (offset: number) => {
   const d = new Date(`${W}T00:00:00Z`)
@@ -239,26 +229,26 @@ const meal = (offset: number, slot: "breakfast" | "lunch" | "dinner" | "dessert"
 })
 
 const MEALS = [
-  // breakfasts: proats daily
+
   ...[0, 1, 2, 3, 4, 5, 6].map((d) => meal(d, "breakfast", "r-proats", "no-cook")),
-  // desserts: creami nightly, rotating
+
   ...[0, 1, 2, 3, 4, 5, 6].map((d) =>
     meal(d, "dessert", d % 2 === 0 ? "r-creami-choc-pb" : "r-creami-cheesecake", "no-cook")
   ),
-  // lunches: roast-chicken wraps early week, braise/leftovers late
+
   meal(1, "lunch", "r-chicken-wrap", "no-cook"),
   meal(2, "lunch", "r-chicken-wrap", "no-cook"),
   meal(3, "lunch", "r-chicken-wrap", "no-cook"),
   meal(4, "lunch", "r-braise-tacos", "reheat"),
   meal(5, "lunch", "r-chicken-wrap", "no-cook"),
   meal(6, "lunch", "r-braise-rigatoni", "reheat"),
-  // dinners
-  meal(0, "dinner", "r-roast-chicken", "cook", 2), // Sunday roast, 1 leftover for wraps
-  meal(1, "dinner", "r-chuck-braise", "cook", 4), // Monday braise → 3 banked portions
-  meal(2, "dinner", "r-salmon-rice", "cook"), // Tuesday: fish walk same day
-  meal(3, "dinner", "r-pad-krapow", "cook"), // Wednesday wok (thaw Tue)
+
+  meal(0, "dinner", "r-roast-chicken", "cook", 2),
+  meal(1, "dinner", "r-chuck-braise", "cook", 4),
+  meal(2, "dinner", "r-salmon-rice", "cook"),
+  meal(3, "dinner", "r-pad-krapow", "cook"),
   meal(4, "dinner", "r-braise-rigatoni", "reheat"),
-  meal(5, "dinner", "r-beef-broccoli", "cook"), // Friday wok (thaw Thu)
+  meal(5, "dinner", "r-beef-broccoli", "cook"),
   meal(6, "dinner", "r-braise-tacos", "reheat")
 ]
 
@@ -306,7 +296,6 @@ const program = Effect.gen(function* () {
     }
   })
 
-  // vendors are user data: this household's ways of getting food
   const VENDORS = [
     { id: makeVendorId("voila"), name: "Voilà", method: { _tag: "Delivery", leadTimeDays: makeLeadTimeDays(2) } as const },
     { id: makeVendorId("butcher"), name: "Butcher", method: { _tag: "WalkUp" } as const },

@@ -5,39 +5,22 @@ import type { IngredientId, StockItemId } from "@mealops/domain/primitives"
 import { isBelowPar, parFraction, quantityIsEmpty } from "@mealops/domain/rules"
 import { StockRepo, StockNotFound } from "./repos.ts"
 
-/**
- * PantryService — the app's single source of truth for what food exists.
- *
- * The language of the pantry:
- * - stock ARRIVES (delivery, off-plan purchase)
- * - stock TRANSFORMS (whole chicken → parts + carcass)
- * - stock is CONSUMED by cooking (KitchenService calls into stock updates)
- * - reality drifts, so stock can be CORRECTED
- * Cooked food is never stock: leftovers are reheat meals on the plan.
- */
 export interface PantryApi {
   readonly wholePantry: () => Effect.Effect<ReadonlyArray<StockHolding>>
   readonly inLocation: (location: StockLocation) => Effect.Effect<ReadonlyArray<StockHolding>>
 
-  /** Delivery arrived or something was bought off-plan. */
   readonly stockArrived: (item: StockHolding) => Effect.Effect<StockHolding>
 
-  /**
-   * One thing becomes others: butcher a whole chicken into breasts, thighs,
-   * and a carcass. The source disappears; the products appear.
-   */
   readonly transformStock: (
     sourceId: StockItemId,
     products: ReadonlyArray<StockHolding>
   ) => Effect.Effect<ReadonlyArray<StockHolding>, StockNotFound>
 
-  /** Audit correction: reality said otherwise. Zero quantity removes the line. */
   readonly correctStock: (
     id: StockItemId,
     quantity: Quantity
   ) => Effect.Effect<IngredientStock | null, StockNotFound>
 
-  /** Staples currently below their par level, with how-empty they are. */
   readonly belowPar: (
     parLevels: ReadonlyMap<IngredientId, Quantity>
   ) => Effect.Effect<ReadonlyArray<{ ingredientId: IngredientId; have: Quantity; fraction: number }>>

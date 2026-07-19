@@ -47,17 +47,6 @@ import {
   type StockRepoApi
 } from "@mealops/services/repos"
 
-/**
- * SQLite persistence.
- *
- * Storage model matches the repositories, which are aggregate-oriented:
- * every aggregate (WeekPlan, Recipe, StockHolding, Household, Guidance,
- * JournalNote) is a Schema-validated JSON document keyed by id.
- * Every document is decoded through its Schema on the way OUT, so a corrupt
- * row can never leak an invalid aggregate into the domain.
- */
-
-/** Rewrites every plan doc through `fix` — for doc-shape migrations SQL can't express. */
 const rewritePlanDocs = (fix: (doc: any) => void) => (sql: SqlClient.SqlClient) =>
   Effect.gen(function* () {
     const rows = (yield* sql`SELECT id, doc FROM plans`) as ReadonlyArray<{ id: string; doc: string }>
@@ -143,7 +132,7 @@ const MIGRATIONS: ReadonlyArray<
       }
       for (const order of doc.orders ?? []) {
         if (order.state === undefined) {
-          // arrival dates were never stored; the ETA (else order-by) is the best truth we have
+
           order.state =
             order.status === "arrived"
               ? { _tag: "Arrived", on: order.eta ?? order.orderBy }
@@ -172,7 +161,6 @@ const MIGRATIONS: ReadonlyArray<
   ]
 ]
 
-/** Tiny forward-only migration runner with a ledger table. */
 export const migrate = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient
   yield* sql`CREATE TABLE IF NOT EXISTS _migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT (datetime('now')))`
@@ -403,5 +391,4 @@ export const sqliteRepos = Layer.effectContext(
   })
 )
 
-/** SQLite client for a file path (":memory:" for tests). */
 export const sqliteClient = (path: string) => SqliteClient.layer({ filename: path })

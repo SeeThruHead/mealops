@@ -18,7 +18,12 @@ LOG="${LOG:-/tmp/claude-loop.log}"
 log() { printf '[%s] %s
 ' "$(date +%H:%M:%S)" "$*" | tee -a "$LOG"; }
 
-PROMPT='You are in ~/code/mealops with a FRESH context — your memory was cleared after the last iteration. Everything you need lives in the repo: read CLAUDE.md first, then docs/DOMAIN-AUDIT.md, then run `tk ready` and `tk show` the chosen ticket (its notes carry anything previous iterations left you). Pick ONE ticket, highest priority first (mea-45uc vendor UI, then mea-flh9 event-shaped states, then mea-7ev7, then anything else open); if a ticket is already in_progress, continue it. `tk start` it, implement fully per CLAUDE.md and the ticket — make illegal states unrepresentable; pure Mantine components with Storybook stories + play tests; branded types + tagged unions in domain; containers thin; verify visual claims with Playwright screenshots. Verify with typecheck + tests (unit, storybook, contract, e2e), commit clearly. BEFORE `tk close`: `tk add-note` anything a future iteration or ticket needs to know (decisions, gotchas, bridge code to remove, follow-ups — file new tk tickets for real follow-ups). Context does NOT survive to the next iteration: if it is not in a ticket note, a doc, or the code, it is lost. ONE ticket per message — when it is closed, stop and wait. If `tk ready` is empty or only stakeholder-gated tickets remain, reply "LOOP DONE" and summarize.'
+PROMPT='You are in ~/code/mealops with a FRESH context — your memory was cleared after the last iteration. Everything you need lives in the repo: read CLAUDE.md first, then docs/DOMAIN-AUDIT.md, then run `tk ready` and `tk show` the chosen ticket (its notes carry anything previous iterations left you). Pick ONE ticket, highest priority first (CLI code-review fixes: mea-si9z url slash, mea-vvst arg validation, mea-c391 json/file ambiguity, mea-fjqn tag split, mea-njz6 effect-smol provisioning doc — then anything else open); if a ticket is already in_progress, continue it. For the CLI tickets: the app is apps/cli (bun run src/main.ts), verify with `moon run cli:check` plus a live command against the dev server on :8484. `tk start` it, implement fully per CLAUDE.md and the ticket — make illegal states unrepresentable; pure Mantine components with Storybook stories + play tests; branded types + tagged unions in domain; containers thin; verify visual claims with Playwright screenshots. Verify with typecheck + tests (unit, storybook, contract, e2e), commit clearly. BEFORE `tk close`: `tk add-note` anything a future iteration or ticket needs to know (decisions, gotchas, bridge code to remove, follow-ups — file new tk tickets for real follow-ups). Context does NOT survive to the next iteration: if it is not in a ticket note, a doc, or the code, it is lost. ONE ticket per message — when it is closed, stop and wait. If `tk ready` is empty or only stakeholder-gated tickets remain, reply "LOOP DONE" and summarize.'
+
+loop_done() {
+  # Claude replies with a bare LOOP DONE; the prompt echo quotes it ("LOOP DONE")
+  tmux capture-pane -p -t "$TARGET" | grep -v '"LOOP DONE"' | grep -q "LOOP DONE"
+}
 
 busy() {
   # footer lines only — the transcript above may quote the marker text
@@ -51,6 +56,10 @@ while true; do
   tmux send-keys -t "$TARGET" Enter
   sleep "$SETTLE"
   wait_idle
+  if loop_done; then
+    log "LOOP DONE detected — exiting"
+    exit 0
+  fi
   log "iteration finished — clearing context"
   tmux send-keys -t "$TARGET" -l "/clear"
   sleep 1

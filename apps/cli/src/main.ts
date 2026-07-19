@@ -1,17 +1,5 @@
 #!/usr/bin/env bun
-/**
- * mealops — command-line client for the MealOps RPC server.
- *
- * Speaks the same wire contract as the web containers and the planning agent
- * (`MealOpsRpcs` from @mealops/services/rpc, ndjson over POST /rpc). Complex
- * payloads (recipes, plans, stock) arrive as JSON via --json or --file and
- * are decoded through the domain schemas before hitting the wire, so invalid
- * shapes fail locally with a schema error, not on the server.
- *
- *   mealops recipe list
- *   mealops plan draft --file week.json
- *   mealops cook p-2026-07-19 m-w2-3 2026-07-20
- */
+
 import { BunRuntime, BunServices } from "@effect/platform-bun"
 import { Console, Data, Effect, Layer, Option, Schema } from "effect"
 import { FetchHttpClient } from "effect/unstable/http"
@@ -46,7 +34,6 @@ import {
 
 type MealOpsClient = RpcClient.FromGroup<typeof MealOpsRpcs, RpcClientError.RpcClientError>
 
-// ---------- root ----------
 const root = Command.make("mealops").pipe(
   Command.withSharedFlags({
     url: Flag.string("url").pipe(
@@ -73,12 +60,9 @@ const withRpc = <A, E>(f: (client: MealOpsClient) => Effect.Effect<A, E>) =>
 
 const show = (value: unknown) => Console.log(JSON.stringify(value, null, 2))
 
-// Branded args/flags validate at parse time (CliError.InvalidValue with the
-// schema's message) instead of throwing make* constructors mid-handler.
 const dateArg = (name: string) => Argument.string(name).pipe(Argument.withSchema(DateISO))
 const planArg = () => Argument.string("planId").pipe(Argument.withSchema(PlanId))
 
-// ---------- JSON payload plumbing ----------
 const jsonFlag = Flag.string("json").pipe(
   Flag.withDescription("Inline JSON payload"),
   Flag.optional
@@ -88,7 +72,6 @@ const fileFlag = Flag.fileText("file").pipe(
   Flag.optional
 )
 
-/** Payload problems are user input errors: rendered as one line, no fiber trace. */
 export class PayloadError extends Data.TaggedError("PayloadError")<{ readonly reason: string }> {}
 
 export const decodePayload = <S extends Schema.ConstraintDecoder<unknown>>(
@@ -108,7 +91,6 @@ export const decodePayload = <S extends Schema.ConstraintDecoder<unknown>>(
     catch: (e) => new PayloadError({ reason: e instanceof Error ? e.message : String(e) })
   })
 
-/** list-style command with no inputs beyond the shared --url */
 const listCommand = <A, E>(
   name: string,
   description: string,
@@ -118,7 +100,6 @@ const listCommand = <A, E>(
     Command.withDescription(description)
   )
 
-/** save-style command taking a schema-checked JSON payload */
 const saveCommand = <S extends Schema.ConstraintDecoder<unknown>, A, E>(
   name: string,
   description: string,
@@ -132,7 +113,6 @@ const saveCommand = <S extends Schema.ConstraintDecoder<unknown>, A, E>(
     )
   ).pipe(Command.withDescription(description))
 
-// ---------- guidance ----------
 const guidanceShow = listCommand("show", "Read targets + free-text guidance", (c) => c.guidanceRead())
 const guidanceSet = Command.make(
   "set",
@@ -160,7 +140,6 @@ const guidance = Command.make("guidance").pipe(
   Command.withSubcommands([guidanceShow, guidanceSet])
 )
 
-// ---------- catalog ----------
 const recipe = Command.make("recipe").pipe(
   Command.withDescription("Recipe catalog"),
   Command.withSubcommands([
@@ -192,7 +171,6 @@ const vendor = Command.make("vendor").pipe(
   ])
 )
 
-// ---------- pantry ----------
 const pantry = Command.make("pantry").pipe(
   Command.withDescription("What's physically in the kitchen"),
   Command.withSubcommands([
@@ -240,7 +218,6 @@ const pantry = Command.make("pantry").pipe(
   ])
 )
 
-// ---------- planning ----------
 const plan = Command.make("plan").pipe(
   Command.withDescription("Week plans: meals, prep tasks, orders"),
   Command.withSubcommands([
@@ -299,7 +276,6 @@ const plan = Command.make("plan").pipe(
   ])
 )
 
-// ---------- kitchen ----------
 const cook = Command.make(
   "cook",
   { plan: planArg(), meal: Argument.string("mealId").pipe(Argument.withSchema(MealId)), date: dateArg("date") },
@@ -318,7 +294,6 @@ const taskDone = Command.make(
     )
 ).pipe(Command.withDescription("Complete a prep task"))
 
-// ---------- procurement ----------
 const order = Command.make("order").pipe(
   Command.withDescription("Vendor order lifecycle"),
   Command.withSubcommands([
@@ -349,7 +324,6 @@ const order = Command.make("order").pipe(
   ])
 )
 
-// ---------- journal ----------
 const journal = Command.make("journal").pipe(
   Command.withDescription("The shared notebook between Shane and the agent"),
   Command.withSubcommands([
@@ -382,7 +356,6 @@ const journal = Command.make("journal").pipe(
   ])
 )
 
-// ---------- household / appearance / guidance roots ----------
 const household = Command.make("household").pipe(
   Command.withDescription("Who eats here"),
   Command.withSubcommands([
@@ -395,7 +368,6 @@ const household = Command.make("household").pipe(
 
 const appearance = listCommand("appearance", "Current palette + color scheme", (c) => c.appearanceRead())
 
-// ---------- assemble & run ----------
 const cli = root.pipe(
   Command.withSubcommands([
     guidance,

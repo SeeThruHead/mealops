@@ -3,14 +3,6 @@ import { Context, Effect, Layer } from "effect"
 import type { PlanningGuidance } from "@mealops/domain/entities"
 import { makeKcal, makeProteinGrams } from "@mealops/domain/primitives"
 
-/**
- * PlanningGuidanceService — the agent's only memory.
- *
- * Calorie/protein targets and free-text food guidance live here and nowhere
- * else. The agent reads this at the start of every planning conversation and
- * writes agreed changes back. There is always a guidance row; a fresh install
- * starts from sensible blanks.
- */
 export interface GuidanceRepoApi {
   readonly get: () => Effect.Effect<PlanningGuidance>
   readonly save: (guidance: PlanningGuidance) => Effect.Effect<PlanningGuidance>
@@ -46,7 +38,7 @@ export const guidanceRepoInMemory = (
 export interface PlanningGuidanceApi {
   readonly read: () => Effect.Effect<PlanningGuidance>
   readonly update: (guidance: PlanningGuidance) => Effect.Effect<PlanningGuidance>
-  /** Append a line to the free-text guidance (agent convenience). */
+
   readonly appendGuidance: (line: string) => Effect.Effect<PlanningGuidance>
 }
 

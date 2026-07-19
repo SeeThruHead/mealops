@@ -74,13 +74,13 @@ type Story = StoryObj<typeof meta>
 
 export const BrainDeadWednesday: Story = {
   play: async ({ args, canvas }) => {
-    // nudge, delivery, thaw, meals all present
+
     await expect(canvas.getByText(/Buy 2 salmon fillets/)).toBeInTheDocument()
     await expect(canvas.getByText(/Move chicken thighs to the fridge/)).toBeInTheDocument()
-    // delivery arrives today
+
     await userEvent.click(canvas.getByRole("button", { name: "Mark arrived" }))
     await expect(args.onOrderArrived).toHaveBeenCalledWith("o1")
-    // cook dinner
+
     const cookButtons = canvas.getAllByRole("button", { name: /Mark cooked/ })
     await userEvent.click(cookButtons[1])
     await expect(args.onMealCooked).toHaveBeenCalledWith("m2")

@@ -11,7 +11,7 @@ export function TodayContainer({
   date: dateProp
 }: {
   onOpenRecipe: (recipeId: string) => void
-  /** Render the board for a specific date (Day view); defaults to today. */
+
   date?: DateISO
 }) {
   const planResult = useAtomValue(planAtom)
