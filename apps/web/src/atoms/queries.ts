@@ -1,11 +1,12 @@
-import { Effect, Schema } from "effect"
+import { Effect, Schedule, Schema } from "effect"
 import * as Atom from "effect/unstable/reactivity/Atom"
 import * as AsyncResult from "effect/unstable/reactivity/AsyncResult"
 import type { WeekPlan } from "@mealops/domain/entities"
 import { today } from "../lib.ts"
 import { appRuntime, withClient } from "./runtime.ts"
 
-const query = <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.retry(effect, { times: 2 })
+const query = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  Effect.retry(effect, { times: 4, schedule: Schedule.spaced("250 millis") })
 
 export const guidanceAtom = appRuntime.atom(query(withClient((c) => c.guidanceRead()))).pipe(Atom.withReactivity(["guidance"]))
 

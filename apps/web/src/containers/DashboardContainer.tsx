@@ -48,7 +48,14 @@ export function DashboardContainer() {
   const planResult = useAtomValue(planAtom)
   const refreshPlan = useAtomRefresh(planAtom)
   const recipesResult = useAtomValue(recipesAtom)
+  const refreshRecipes = useAtomRefresh(recipesAtom)
   const ingredientsResult = useAtomValue(ingredientsAtom)
+  const refreshIngredients = useAtomRefresh(ingredientsAtom)
+  const retryAll = () => {
+    refreshPlan()
+    refreshRecipes()
+    refreshIngredients()
+  }
   const stock = valueOr(useAtomValue(pantryAtom), [])
   const forecast = valueOr(useAtomValue(pantryForecastAtom), [])
   const guidance = valueOrNull(useAtomValue(guidanceAtom))
@@ -62,7 +69,7 @@ export function DashboardContainer() {
     AsyncResult.isFailure(recipesResult) ||
     AsyncResult.isFailure(ingredientsResult)
   ) {
-    return <ErrorState detail="Could not reach the MealOps server." onRetry={refreshPlan} />
+    return <ErrorState detail="Could not reach the MealOps server." onRetry={retryAll} />
   }
   if (
     !AsyncResult.isSuccess(planResult) ||
