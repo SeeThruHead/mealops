@@ -67,6 +67,11 @@ export const MealOpsRpcs = RpcGroup.make(
     success: WeekPlanSchema,
     error: RpcFailure
   }),
+  Rpc.make("planRemoveMeal", {
+    payload: { planId: PlanId, mealId: MealId },
+    success: WeekPlanSchema,
+    error: RpcFailure
+  }),
   Rpc.make("planSwapMeal", {
     payload: { planId: PlanId, mealId: MealId, change: MealChangeSchema },
     success: WeekPlanSchema,
@@ -158,6 +163,8 @@ export const rpcHandlers = MealOpsRpcs.toLayer(
         planning.addTask(planId, task).pipe(Effect.catch(failWith)),
       planRemoveTask: ({ planId, taskId }) =>
         planning.removeTask(planId, taskId).pipe(Effect.catch(failWith)),
+      planRemoveMeal: ({ planId, mealId }) =>
+        planning.removeMeal(planId, mealId).pipe(Effect.catch(failWith)),
       planSwapMeal: ({ planId, mealId, change }) =>
         planning.swapMeal(planId, mealId, change).pipe(Effect.catch(failWith)),
 

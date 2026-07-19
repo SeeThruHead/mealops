@@ -47,6 +47,11 @@ export interface PlanningApi {
     planId: PlanId,
     taskId: TaskId
   ) => Effect.Effect<WeekPlan, PlanNotFound | TaskNotFound | PlanAmendmentRejected>
+
+  readonly removeMeal: (
+    planId: PlanId,
+    mealId: MealId
+  ) => Effect.Effect<WeekPlan, PlanNotFound | MealNotFound | MealAlreadyHappened>
 }
 
 export class MealAlreadyHappened extends Data.TaggedError("MealAlreadyHappened")<{
@@ -141,6 +146,18 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
             tasks: plan.tasks.filter((t) => t.id !== taskId)
           })
           return yield* repo.upsert(updated)
+        }),
+
+      removeMeal: (planId, mealId) =>
+        Effect.gen(function* () {
+          const plan = yield* repo.get(planId)
+          const meal = plan.meals.find((m) => m.id === mealId)
+          if (!meal) return yield* new MealNotFound({ planId, mealId })
+          if (meal.state._tag === "Cooked") return yield* new MealAlreadyHappened({ mealId })
+          return yield* repo.upsert({
+            ...plan,
+            meals: plan.meals.filter((m) => m.id !== mealId)
+          })
         })
     } satisfies PlanningApi
     return {
@@ -150,7 +167,8 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
       planFor: Effect.fn("Planning.planFor")(api.planFor),
       allPlans: Effect.fn("Planning.allPlans")(api.allPlans),
       addTask: Effect.fn("Planning.addTask")(api.addTask),
-      removeTask: Effect.fn("Planning.removeTask")(api.removeTask)
+      removeTask: Effect.fn("Planning.removeTask")(api.removeTask),
+      removeMeal: Effect.fn("Planning.removeMeal")(api.removeMeal)
     } satisfies PlanningApi
   })
 )

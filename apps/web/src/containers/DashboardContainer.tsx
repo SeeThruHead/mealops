@@ -22,7 +22,7 @@ import {
   valueOrNull
 } from "../atoms/queries.ts"
 import { orderEta, quantityLabel, today } from "../lib.ts"
-import { completeTaskMut, cookMealMut } from "../atoms/mutations.ts"
+import { completeTaskMut, cookMealMut, removeMealMut } from "../atoms/mutations.ts"
 
 const longDay = (iso: string) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })
@@ -54,6 +54,7 @@ export function DashboardContainer() {
   const guidance = valueOrNull(useAtomValue(guidanceAtom))
   const vendors = valueOr(useAtomValue(vendorsAtom), [])
   const cook = useAtomSet(cookMealMut)
+  const removeMeal = useAtomSet(removeMealMut)
   const completeTask = useAtomSet(completeTaskMut)
 
   if (AsyncResult.isFailure(planResult)) {
@@ -261,6 +262,14 @@ export function DashboardContainer() {
           ? (mealId) => {
               const meal = plan.meals.find((m) => (m.id) === mealId)
               if (meal) cook({ planId: plan.id, mealId: meal.id, date: meal.date })
+            }
+          : undefined
+      }
+      onRemoveMeal={
+        plan
+          ? (mealId) => {
+              const meal = plan.meals.find((m) => (m.id) === mealId)
+              if (meal) removeMeal({ planId: plan.id, mealId: meal.id })
             }
           : undefined
       }

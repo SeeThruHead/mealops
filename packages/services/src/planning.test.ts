@@ -116,6 +116,44 @@ describe("Planning", () => {
     expect(err._tag).toBe("MealAlreadyHappened")
   })
 
+  it("removeMeal drops the meal but refuses cooked meals", async () => {
+    const meals = await run(
+      [basePlan("p-1", "active")],
+      Effect.gen(function* () {
+        const planning = yield* Planning
+        const updated = yield* planning.removeMeal(makePlanId("p-1"), makeMealId("m-1"))
+        return updated.meals
+      })
+    )
+    expect(meals).toHaveLength(0)
+
+    const err = await run(
+      [
+        {
+          ...basePlan("p-1", "active"),
+          meals: basePlan("p-1", "active").meals.map((m) => ({
+            ...m,
+            state: { _tag: "Cooked", on: makeDateISO("2026-07-21") }
+          }))
+        }
+      ],
+      Effect.gen(function* () {
+        const planning = yield* Planning
+        return yield* planning.removeMeal(makePlanId("p-1"), makeMealId("m-1")).pipe(Effect.flip)
+      })
+    )
+    expect(err._tag).toBe("MealAlreadyHappened")
+
+    const missing = await run(
+      [basePlan("p-1", "active")],
+      Effect.gen(function* () {
+        const planning = yield* Planning
+        return yield* planning.removeMeal(makePlanId("p-1"), makeMealId("m-ghost")).pipe(Effect.flip)
+      })
+    )
+    expect(missing._tag).toBe("MealNotFound")
+  })
+
   it("addTask amends an active plan; invalid amendments are rejected typed", async () => {
     const task = {
       id: makeTaskId("t-new"),

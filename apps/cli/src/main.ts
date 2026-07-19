@@ -29,6 +29,7 @@ import {
   TaskId,
   VendorId,
   makeCount,
+  makeDateISO,
   makeGrams,
   makeMillilitres
 } from "@mealops/domain/primitives"
@@ -220,6 +221,75 @@ const pantry = Command.make("pantry").pipe(
   ])
 )
 
+const nextDay = (date: DateISO): DateISO => {
+  const dt = new Date(`${date}T00:00:00Z`)
+  dt.setUTCDate(dt.getUTCDate() + 1)
+  return makeDateISO(dt.toISOString().slice(0, 10))
+}
+
+const dependentsFirst = (list: ReadonlyArray<PrepTask>): ReadonlyArray<PrepTask> => {
+  if (list.length === 0) return []
+  const free = list.filter((t) => !list.some((o) => o.dependsOn === t.id))
+  if (free.length === 0) return list
+  const rest = list.filter((t) => !free.some((f) => f.id === t.id))
+  return [...free, ...dependentsFirst(rest)]
+}
+
+const dayClear = Command.make(
+  "clear",
+  {
+    date: dateArg("date"),
+    note: Flag.string("note").pipe(
+      Flag.withDescription("Why the day is off-plan — journaled alongside the change"),
+      Flag.optional
+    )
+  },
+  ({ date, note }) =>
+    withRpc((c) =>
+      Effect.gen(function* () {
+        const plan = yield* c.planFor({ date })
+        const meals = plan.meals.filter((m) => m.date === date && m.state._tag === "Planned")
+        const tasks = plan.tasks.filter((t) => t.date === date && t.state._tag === "Open")
+        yield* Effect.forEach(
+          meals,
+          (m) => c.planRemoveMeal({ planId: plan.id, mealId: m.id }),
+          { discard: true }
+        )
+        const ordered = dependentsFirst(tasks)
+        yield* Effect.forEach(
+          ordered,
+          (t) => c.planRemoveTask({ planId: plan.id, taskId: t.id }),
+          { discard: true }
+        )
+        yield* Effect.forEach(
+          [...ordered].reverse(),
+          (t) => c.planAddTask({ planId: plan.id, task: { ...t, date: nextDay(date) } }),
+          { discard: true }
+        )
+        yield* c.journalLog({
+          draft: {
+            author: "user",
+            text: [
+              `Cleared ${date}: removed ${meals.length} planned meal${meals.length === 1 ? "" : "s"}, deferred ${tasks.length} open task${tasks.length === 1 ? "" : "s"} to ${nextDay(date)}.`,
+              ...(Option.isSome(note) ? [note.value] : [])
+            ].join(" "),
+            tags: ["off-plan"]
+          }
+        })
+        return yield* c.planFor({ date })
+      })
+    ).pipe(Effect.flatMap(show))
+).pipe(
+  Command.withDescription(
+    "Off-plan day: remove the day's uncooked meals, defer its open tasks to tomorrow, journal why"
+  )
+)
+
+const day = Command.make("day").pipe(
+  Command.withDescription("Intent workflows over a single day"),
+  Command.withSubcommands([dayClear])
+)
+
 const plan = Command.make("plan").pipe(
   Command.withDescription("Week plans: meals, prep tasks, orders"),
   Command.withSubcommands([
@@ -243,6 +313,12 @@ const plan = Command.make("plan").pipe(
       ({ plan: planId, task }) =>
         withRpc((c) => c.planRemoveTask({ planId, taskId: task })).pipe(Effect.flatMap(show))
     ).pipe(Command.withDescription("Remove a prep task")),
+    Command.make(
+      "remove-meal",
+      { plan: planArg(), meal: Argument.string("mealId").pipe(Argument.withSchema(MealId)) },
+      ({ plan: planId, meal }) =>
+        withRpc((c) => c.planRemoveMeal({ planId, mealId: meal })).pipe(Effect.flatMap(show))
+    ).pipe(Command.withDescription("Remove an uncooked meal from a plan")),
     Command.make(
       "swap-meal",
       {
@@ -374,6 +450,7 @@ const appearance = listCommand("appearance", "Current palette + color scheme", (
 const cli = root.pipe(
   Command.withSubcommands([
     guidance,
+    day,
     plan,
     pantry,
     cook,
@@ -392,6 +469,13 @@ cli.pipe(
   Command.run({ version: "0.1.0" }),
   Effect.catchTag("PayloadError", (e) =>
     Console.error(`payload rejected: ${e.reason}`).pipe(
+      Effect.andThen(Effect.sync(() => {
+        process.exitCode = 1
+      }))
+    )
+  ),
+  Effect.catchTag("RpcFailure", (e) =>
+    Console.error(`server refused: ${e.reason}${e.detail !== undefined ? ` ${e.detail}` : ""}`).pipe(
       Effect.andThen(Effect.sync(() => {
         process.exitCode = 1
       }))

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, fn, userEvent, waitFor } from "storybook/test"
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test"
 import { Dashboard, type DashDayVM, type DashboardProps } from "./Dashboard.tsx"
 
 const krapow: DashDayVM["meals"][number] = {
@@ -176,6 +176,19 @@ export const CalendarDrivesTheDay: Story = {
 
     await userEvent.click(canvas.getByRole("checkbox", { name: "Cook: Pad krapow" }))
     await expect(args.onCookMeal).toHaveBeenCalledWith("m-krapow")
+  }
+}
+
+export const RemoveMealFromDay: Story = {
+  args: { ...baseProps, onCookMeal: fn(), onRemoveMeal: fn() },
+  play: async ({ args, canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "View 2026-07-22" }))
+    await userEvent.click(canvas.getByRole("button", { name: "Remove: Pad krapow" }))
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Remove from plan" }))
+    await expect(args.onRemoveMeal).toHaveBeenCalledWith("m-krapow")
+    await waitFor(() =>
+      expect(screen.queryByRole("menuitem", { name: "Remove from plan" })).not.toBeInTheDocument()
+    )
   }
 }
 

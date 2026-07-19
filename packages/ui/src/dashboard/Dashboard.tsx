@@ -1,5 +1,5 @@
-import { ActionIcon, Badge, Box, Button, Card, Checkbox, Collapse, Divider, Grid, Group, Progress, Stack, Text, UnstyledButton } from "@mantine/core"
-import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react"
+import { ActionIcon, Badge, Box, Button, Card, Checkbox, Collapse, Divider, Grid, Group, Menu, Progress, Stack, Text, UnstyledButton } from "@mantine/core"
+import { IconChevronLeft, IconChevronRight, IconX } from "@tabler/icons-react"
 import { useState } from "react"
 import { depletionDetail, type DepletionItem } from "../pantry/PantryStatusPanel.tsx"
 
@@ -102,6 +102,7 @@ export interface DashboardProps {
   readonly orders: ReadonlyArray<DashOrderVM>
   readonly recipesIndex: ReadonlyArray<DashRecipeVM>
   readonly onCookMeal?: (mealId: string) => void
+  readonly onRemoveMeal?: (mealId: string) => void
   readonly onToggleTask?: (taskId: string) => void
 }
 
@@ -440,12 +441,13 @@ function MethodList({ steps }: { steps: ReadonlyArray<string> }) {
 const kindColor = (kind: DashMealVM["kind"]) =>
   kind === "cook" ? "terracotta" : kind === "reheat" ? "sage" : kind === "prep" ? "amber" : "stone"
 
-function MealCardRow({ meal, defaultOpen, wide = false, onCook }: {
+function MealCardRow({ meal, defaultOpen, wide = false, onCook, onRemove }: {
   meal: DashMealVM
   defaultOpen: boolean
 
   wide?: boolean
   onCook?: () => void
+  onRemove?: () => void
 }) {
   const [open, setOpen] = useState(defaultOpen)
   return (
@@ -472,14 +474,30 @@ function MealCardRow({ meal, defaultOpen, wide = false, onCook }: {
             {meal.recipe ? (open ? " · hide recipe" : " · show recipe") : ""}
           </Text>
         </UnstyledButton>
-        <Checkbox
-          checked={meal.cooked}
-          disabled={meal.cooked || onCook === undefined}
-          onChange={() => onCook?.()}
-          color="terracotta"
-          aria-label={`Cook: ${meal.title}`}
-          label={<Text size="xs" c="dimmed">{meal.cooked ? "cooked" : "cook"}</Text>}
-        />
+        <Group gap={4} wrap="nowrap" align="center">
+          <Checkbox
+            checked={meal.cooked}
+            disabled={meal.cooked || onCook === undefined}
+            onChange={() => onCook?.()}
+            color="terracotta"
+            aria-label={`Cook: ${meal.title}`}
+            label={<Text size="xs" c="dimmed">{meal.cooked ? "cooked" : "cook"}</Text>}
+          />
+          {onRemove && !meal.cooked && (
+            <Menu position="bottom-end" withinPortal>
+              <Menu.Target>
+                <ActionIcon variant="subtle" color="gray" size="sm" aria-label={`Remove: ${meal.title}`}>
+                  <IconX size={14} />
+                </ActionIcon>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Item color="red" onClick={onRemove}>
+                  Remove from plan
+                </Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
+          )}
+        </Group>
       </Group>
       {meal.summary && (
         <Text size="sm" mt={4} c="dimmed">{meal.summary}</Text>
@@ -520,13 +538,14 @@ function MealCardRow({ meal, defaultOpen, wide = false, onCook }: {
   )
 }
 
-function ActionPane({ day, cooking, nextPlanned, onJumpToPlanned, onToggleCooking, onCookMeal, onToggleTask }: {
+function ActionPane({ day, cooking, nextPlanned, onJumpToPlanned, onToggleCooking, onCookMeal, onRemoveMeal, onToggleTask }: {
   day: DashDayVM
   cooking: boolean
   nextPlanned?: DashDayVM
   onJumpToPlanned?: (date: string) => void
   onToggleCooking: () => void
   onCookMeal?: (mealId: string) => void
+  onRemoveMeal?: (mealId: string) => void
   onToggleTask?: (taskId: string) => void
 }) {
   return (
@@ -568,6 +587,7 @@ function ActionPane({ day, cooking, nextPlanned, onJumpToPlanned, onToggleCookin
             defaultOpen={cooking}
             wide={cooking}
             onCook={onCookMeal && !m.cooked ? () => onCookMeal(m.id) : undefined}
+            onRemove={onRemoveMeal && !m.cooked ? () => onRemoveMeal(m.id) : undefined}
           />
         ))}
       </Stack>
@@ -763,6 +783,7 @@ export function Dashboard(props: DashboardProps) {
       onJumpToPlanned={setSelected}
       onToggleCooking={() => setCooking(!cooking)}
       onCookMeal={props.onCookMeal}
+      onRemoveMeal={props.onRemoveMeal}
       onToggleTask={props.onToggleTask}
     />
   )
