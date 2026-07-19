@@ -177,8 +177,12 @@ export const migrate = Effect.gen(function* () {
   )
   for (const [name, up] of MIGRATIONS) {
     if (applied.has(name)) continue
-    yield* typeof up === "string" ? sql.unsafe(up) : up(sql)
-    yield* sql`INSERT INTO _migrations (name) VALUES (${name})`
+    yield* sql.withTransaction(
+      Effect.gen(function* () {
+        yield* typeof up === "string" ? sql.unsafe(up) : up(sql)
+        yield* sql`INSERT INTO _migrations (name) VALUES (${name})`
+      })
+    )
   }
 })
 
