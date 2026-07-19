@@ -14,7 +14,6 @@ import type { Quantity, Recipe, StockHolding } from "@mealops/domain/entities"
 import {
   makeCount,
   makeDateISO,
-  makeDateTimeMinute,
   makeGrams,
   makeHouseholdId,
   makeIngredientId,
@@ -22,7 +21,6 @@ import {
   makeLeadTimeDays,
   makeMealId,
   makeMillilitres,
-  makeNoteId,
   makePlanId,
   makePortionCount,
   makeProteinGrams,
@@ -340,9 +338,7 @@ const program = Effect.gen(function* () {
   const active = yield* client.planActivate({ planId: draft.id })
 
   yield* client.journalLog({
-    note: {
-      id: makeNoteId("n-seed-w1"),
-      at: makeDateTimeMinute("2026-07-16 04:00"),
+    draft: {
       author: "agent",
       text: "Seeded week 1 (Jul 19–25): Sunday bird + Monday braise backbone, two burn-down wok nights (freezer chicken Wed, patty beef Fri), salmon Tuesday off the corner walk, Creami nightly. Orders derived net of pantry. Targets 1800/140 per guidance.",
       tags: ["plan", "week-1"]

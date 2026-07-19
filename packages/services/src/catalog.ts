@@ -1,5 +1,6 @@
 import { Context, Effect, Layer } from "effect"
-import type { Household, Ingredient, JournalNote, Recipe } from "@mealops/domain/entities"
+import type { Household, Ingredient, JournalDraft, JournalNote, Recipe } from "@mealops/domain/entities"
+import { makeDateTimeMinute, makeNoteId } from "@mealops/domain/primitives"
 import type { IngredientId, RecipeId } from "@mealops/domain/primitives"
 import {
   HouseholdRepo,
@@ -56,17 +57,26 @@ export const recipeCatalogLive: Layer.Layer<RecipeCatalog, never, RecipeRepo | I
 
 /** JournalService — the shared memory between Shane and the agent. */
 export interface JournalApi {
-  readonly log: (note: JournalNote) => Effect.Effect<JournalNote>
+  readonly log: (draft: JournalDraft) => Effect.Effect<JournalNote>
   readonly timeline: () => Effect.Effect<ReadonlyArray<JournalNote>>
 }
 
 export class Journal extends Context.Service<Journal, JournalApi>()("mealops/Journal") {}
 
+const pad2 = (n: number) => String(n).padStart(2, "0")
+const localMinute = (d: Date) =>
+  `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
+
 export const journalLive: Layer.Layer<Journal, never, JournalRepo> = Layer.effect(Journal)(
   Effect.gen(function* () {
     const repo = yield* JournalRepo
     return withSpans("Journal", {
-      log: (note) => repo.append(note),
+      log: (draft) =>
+        Effect.sync(() => ({
+          ...draft,
+          id: makeNoteId(`n-${crypto.randomUUID().slice(0, 8)}`),
+          at: makeDateTimeMinute(localMinute(new Date()))
+        })).pipe(Effect.flatMap((note) => repo.append(note))),
       timeline: () => repo.newestFirst()
     } satisfies JournalApi)
   })

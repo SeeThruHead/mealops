@@ -2,10 +2,8 @@ import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
 import type { Recipe } from "@mealops/domain/entities"
 import {
-  makeDateTimeMinute,
   makeGrams,
   makeIngredientId,
-  makeNoteId,
   makePortionCount,
   makeRecipeId
 } from "@mealops/domain/primitives"
@@ -77,24 +75,16 @@ describe("Journal", () => {
     const timeline = await run(
       Effect.gen(function* () {
         const journal = yield* Journal
-        yield* journal.log({
-          id: makeNoteId("n-1"),
-          at: makeDateTimeMinute("2026-07-15 08:00"),
-          author: "user",
-          text: "BP 138/88",
-          tags: ["labs"]
-        })
-        yield* journal.log({
-          id: makeNoteId("n-2"),
-          at: makeDateTimeMinute("2026-07-16 09:00"),
-          author: "agent",
-          text: "Swapped Thursday for reheat night.",
-          tags: ["plan-adjustment"]
-        })
+        yield* journal.log({ author: "user", text: "BP 138/88", tags: ["labs"] })
+        yield* journal.log({ author: "agent", text: "Swapped Thursday for reheat night.", tags: ["plan-adjustment"] })
         return yield* journal.timeline()
       })
     )
-    expect(timeline.map((n) => n.id)).toEqual(["n-2", "n-1"])
+    expect(timeline).toHaveLength(2)
+    expect(new Set(timeline.map((n) => n.text))).toEqual(
+      new Set(["BP 138/88", "Swapped Thursday for reheat night."])
+    )
+    expect(timeline.every((n) => n.id.startsWith("n-") && n.at.length === 16)).toBe(true)
   })
 })
 

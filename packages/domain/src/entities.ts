@@ -332,6 +332,14 @@ export const JournalNote = Schema.Struct({
 })
 export type JournalNote = typeof JournalNote.Type
 
+/** What a client submits: the server mints the id and timestamp. */
+export const JournalDraft = Schema.Struct({
+  author: NoteAuthor,
+  text: Schema.String.check(Schema.isNonEmpty()),
+  tags: Schema.Array(Schema.String)
+})
+export type JournalDraft = typeof JournalDraft.Type
+
 // ---------- decoders ----------
 export const decodeWeekPlan = Schema.decodeUnknownSync(WeekPlan)
 export const decodeRecipe = Schema.decodeUnknownSync(Recipe)

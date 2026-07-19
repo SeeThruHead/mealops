@@ -40,10 +40,8 @@ import {
   TaskId,
   VendorId,
   makeCount,
-  makeDateTimeMinute,
   makeGrams,
-  makeMillilitres,
-  makeNoteId
+  makeMillilitres
 } from "@mealops/domain/primitives"
 
 type MealOpsClient = RpcClient.FromGroup<typeof MealOpsRpcs, RpcClientError.RpcClientError>
@@ -352,12 +350,6 @@ const order = Command.make("order").pipe(
 )
 
 // ---------- journal ----------
-const pad = (n: number) => String(n).padStart(2, "0")
-const nowMinute = () => {
-  const d = new Date()
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
-
 const journal = Command.make("journal").pipe(
   Command.withDescription("The shared notebook between Shane and the agent"),
   Command.withSubcommands([
@@ -372,9 +364,7 @@ const journal = Command.make("journal").pipe(
       ({ text, author, tags }) =>
         withRpc((c) =>
           c.journalLog({
-            note: {
-              id: makeNoteId(`n-${crypto.randomUUID().slice(0, 8)}`),
-              at: makeDateTimeMinute(nowMinute()),
+            draft: {
               author,
               text,
               tags: Option.match(tags, {
@@ -388,7 +378,7 @@ const journal = Command.make("journal").pipe(
             }
           })
         ).pipe(Effect.flatMap(show))
-    ).pipe(Command.withDescription("Append a note (id/timestamp generated; --tag a,b)"))
+    ).pipe(Command.withDescription("Append a note (server mints id + timestamp; --tag a,b)"))
   ])
 )
 

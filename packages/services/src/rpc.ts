@@ -6,6 +6,7 @@ import {
   Household as HouseholdSchema,
   Quantity as QuantitySchema,
   Ingredient as IngredientSchema,
+  JournalDraft as JournalDraftSchema,
   JournalNote as JournalNoteSchema,
   PlanningGuidance as GuidanceSchema,
   PrepTask as PrepTaskSchema,
@@ -132,7 +133,7 @@ export const MealOpsRpcs = RpcGroup.make(
   Rpc.make("vendorRemove", { payload: { id: VendorId }, error: RpcFailure }),
 
   // journal
-  Rpc.make("journalLog", { payload: { note: JournalNoteSchema }, success: JournalNoteSchema }),
+  Rpc.make("journalLog", { payload: { draft: JournalDraftSchema }, success: JournalNoteSchema }),
   Rpc.make("journalTimeline", { success: Schema.Array(JournalNoteSchema) }),
 
   // household
@@ -204,7 +205,7 @@ export const rpcHandlers = MealOpsRpcs.toLayer(
       vendorSave: ({ vendor }) => vendorsSvc.saveVendor(vendor),
       vendorRemove: ({ id }) => vendorsSvc.removeVendor(id).pipe(Effect.catch(failWith)),
 
-      journalLog: ({ note }) => journal.log(note),
+      journalLog: ({ draft }) => journal.log(draft),
       journalTimeline: () => journal.timeline(),
 
       householdRead: () => household.household().pipe(Effect.catch(failWith)),

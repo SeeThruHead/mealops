@@ -2,7 +2,7 @@ import type {
   AppearanceSettings,
   Vendor,
   Household,
-  JournalNote,
+  JournalDraft,
   PlanningGuidance,
   StockHolding
 } from "@mealops/domain/entities"
@@ -39,7 +39,7 @@ export const pantryArrivedMut = appRuntime.fn<{ item: StockHolding }>()(
   { reactivityKeys: ["pantry"] }
 )
 
-export const journalLogMut = appRuntime.fn<{ note: JournalNote }>()(
+export const journalLogMut = appRuntime.fn<{ draft: JournalDraft }>()(
   (arg) => withClient((c) => c.journalLog(arg)),
   { reactivityKeys: ["journal"] }
 )
