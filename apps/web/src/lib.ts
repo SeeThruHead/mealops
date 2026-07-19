@@ -1,12 +1,10 @@
 import type { Quantity, VendorOrder, WeekPlan } from "@mealops/domain/entities"
 import { makeDateISO, type DateISO } from "@mealops/domain/primitives"
 
-/** Real clock, unless a test injected `__MEALOPS_TODAY__` (deterministic e2e). */
+/** The user's computer clock, unless a test injected `__MEALOPS_TODAY__` (deterministic e2e). */
 export const today = (): DateISO => {
   const forced = (globalThis as { __MEALOPS_TODAY__?: string }).__MEALOPS_TODAY__
-  return makeDateISO(
-    forced ?? new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" })
-  )
+  return makeDateISO(forced ?? new Date().toLocaleDateString("en-CA"))
 }
 
 export const quantityLabel = (q: Quantity): string =>
