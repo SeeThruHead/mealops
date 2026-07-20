@@ -29,7 +29,11 @@ export const StockLocation = Schema.Literals(["fridge", "freezer", "pantry"])
 export type StockLocation = typeof StockLocation.Type
 
 export const AcquisitionMethod = Schema.Union([
-  Schema.TaggedStruct("Delivery", { leadTimeDays: LeadTimeDays }),
+  Schema.TaggedStruct("Delivery", {
+    leadTimeDays: LeadTimeDays,
+
+    foldBelow: Schema.optionalKey(Count)
+  }),
   Schema.TaggedStruct("WalkUp", {}),
   Schema.TaggedStruct("SelfSourced", { note: Schema.optionalKey(Schema.String) })
 ])
@@ -64,7 +68,9 @@ export type Member = typeof Member.Type
 
 export const Household = Schema.Struct({
   id: HouseholdId,
-  members: Schema.Array(Member)
+  members: Schema.Array(Member),
+
+  defaultStore: Schema.optionalKey(VendorId)
 })
 export type Household = typeof Household.Type
 

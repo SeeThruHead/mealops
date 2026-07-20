@@ -490,6 +490,41 @@ const ingredient = Command.make("ingredient").pipe(
   ])
 )
 
+const vendorSetFold = Command.make(
+  "set-fold",
+  {
+    id: Argument.string("vendorId").pipe(Argument.withSchema(VendorId)),
+    below: Flag.integer("below").pipe(
+      Flag.withDescription("Delivery orders with fewer items than this fold into the default store trip")
+    )
+  },
+  ({ id, below }) =>
+    withRpc((c) =>
+      Effect.gen(function* () {
+        const vendor = (yield* c.vendorsAll()).find((v) => v.id === id)
+        if (vendor === undefined) return yield* new PayloadError({ reason: `no vendor ${id}` })
+        if (vendor.method._tag !== "Delivery") {
+          return yield* new PayloadError({ reason: `${id} is not a delivery vendor` })
+        }
+        return yield* c.vendorSave({
+          vendor: { ...vendor, method: { ...vendor.method, foldBelow: makeCount(below) } }
+        })
+      })
+    ).pipe(Effect.flatMap(show))
+).pipe(Command.withDescription("Delivery economics: orders under N items aren't worth the fee"))
+
+const householdSetStore = Command.make(
+  "set-store",
+  { id: Argument.string("vendorId").pipe(Argument.withSchema(VendorId)) },
+  ({ id }) =>
+    withRpc((c) =>
+      Effect.gen(function* () {
+        const household = yield* c.householdRead()
+        return yield* c.householdSave({ household: { ...household, defaultStore: id } })
+      })
+    ).pipe(Effect.flatMap(show))
+).pipe(Command.withDescription("The walk-up store that absorbs folded micro-orders and par restocks"))
+
 const vendor = Command.make("vendor").pipe(
   Command.withDescription("How this household gets food"),
   Command.withSubcommands([
@@ -499,7 +534,8 @@ const vendor = Command.make("vendor").pipe(
       withRpc((c) => c.vendorRemove({ id })).pipe(
         Effect.flatMap(() => Console.log(`vendor ${id} removed`))
       )
-    ).pipe(Command.withDescription("Remove a vendor"))
+    ).pipe(Command.withDescription("Remove a vendor")),
+    vendorSetFold
   ])
 )
 
@@ -794,7 +830,8 @@ const household = Command.make("household").pipe(
     listCommand("show", "The household", (c) => c.householdRead()),
     saveCommand("save", "Create/update the household (Household JSON)", Household, (c, h) =>
       c.householdSave({ household: h })
-    )
+    ),
+    householdSetStore
   ])
 )
 

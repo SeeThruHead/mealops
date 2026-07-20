@@ -2,8 +2,11 @@ import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
 import type { Ingredient, Quantity, Recipe, StockHolding, Vendor, WeekPlan } from "@mealops/domain/entities"
 import {
+  makeCount,
   makeDateISO,
   makeGrams,
+  makeHouseholdId,
+  makeMillilitres,
   makeIngredientId,
   makeLeadTimeDays,
   makeVendorId,
@@ -18,6 +21,7 @@ import {
 import { Pantry, pantryLive } from "./pantry.ts"
 import { Procurement, procurementLive } from "./procurement.ts"
 import {
+  householdRepoInMemory,
   ingredientRepoInMemory,
   vendorRepoInMemory,
   planRepoInMemory,
@@ -92,6 +96,7 @@ const plan: WeekPlan = {
 const layer = Layer.mergeAll(procurementLive, pantryLive).pipe(
   Layer.provide(
     Layer.mergeAll(
+      householdRepoInMemory(),
       vendorRepoInMemory(vendors),
       stockRepoInMemory(stock),
       planRepoInMemory([plan]),
@@ -173,5 +178,73 @@ describe("Procurement", () => {
     )
     expect(slipped).toHaveLength(1)
     expect(slipped.at(0)?.vendor).toBe("voila")
+  })
+})
+
+describe("procurement economics", () => {
+  const economicVendors: ReadonlyArray<Vendor> = [
+    {
+      id: makeVendorId("voila"),
+      name: "Voilà",
+      method: { _tag: "Delivery", leadTimeDays: makeLeadTimeDays(2), foldBelow: makeCount(3) }
+    },
+    { id: makeVendorId("loblaws"), name: "Loblaws", method: { _tag: "WalkUp" } }
+  ]
+  const economicIngredients: ReadonlyArray<Ingredient> = [
+    {
+      id: makeIngredientId("i-rice"),
+      name: "Jasmine rice",
+      defaultLocation: "pantry",
+      preferredVendor: makeVendorId("voila")
+    },
+    {
+      id: makeIngredientId("i-soy"),
+      name: "Soy sauce",
+      defaultLocation: "pantry",
+      preferredVendor: makeVendorId("loblaws"),
+      parLevel: { _tag: "Volume", millilitres: makeMillilitres(500) }
+    }
+  ]
+  const soyStock: ReadonlyArray<StockHolding> = [
+    {
+      _tag: "IngredientStock",
+      id: makeStockItemId("s-soy"),
+      ingredientId: makeIngredientId("i-soy"),
+      location: "pantry",
+      quantity: { _tag: "Volume", millilitres: makeMillilitres(200) }
+    }
+  ]
+  const economicLayer = Layer.mergeAll(procurementLive, pantryLive).pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        householdRepoInMemory({
+          id: makeHouseholdId("h-1"),
+          members: [],
+          defaultStore: makeVendorId("loblaws")
+        }),
+        vendorRepoInMemory(economicVendors),
+        stockRepoInMemory(soyStock),
+        planRepoInMemory([plan]),
+        recipeRepoInMemory([salmonRice]),
+        ingredientRepoInMemory(economicIngredients)
+      )
+    )
+  )
+
+  it("folds sub-threshold delivery orders into the default store trip and restocks pars", async () => {
+    const result = await Effect.runPromise(
+      Effect.gen(function* () {
+        const procurement = yield* Procurement
+        return yield* procurement.proposeOrders(plan.id, makeDateISO("2026-07-19"))
+      }).pipe(Effect.provide(economicLayer), Effect.orDie)
+    )
+    const proposed = result.orders.filter((o) => o.state._tag === "Proposed")
+    expect(proposed.map((o) => o.vendor)).toEqual(["loblaws"])
+    const trip = proposed[0]
+    const riceLine = trip.items.find((i) => i.ingredientId === "i-rice")
+    expect(riceLine?.quantity).toEqual(grams(150))
+    const soyLine = trip.items.find((i) => i.ingredientId === "i-soy")
+    expect(soyLine?.note).toBe("restock to par")
+    expect(soyLine?.quantity).toEqual({ _tag: "Volume", millilitres: 300 })
   })
 })
