@@ -7,7 +7,7 @@ import { RpcClient, RpcClientError, RpcSerialization } from "effect/unstable/rpc
 import { Argument, Command, Flag } from "effect/unstable/cli"
 import { MealOpsRpcs } from "@mealops/services/rpc"
 import type { MealChange } from "@mealops/services/planning"
-import { netOfTare } from "@mealops/domain/rules"
+import { netOfTare, volumeOf } from "@mealops/domain/rules"
 import {
   Household,
   Ingredient,
@@ -34,7 +34,10 @@ import {
   makeDateISO,
   makeGrams,
   makeGramsPerMillilitre,
-  makeMillilitres
+  makeKcal,
+  makeMillilitres,
+  makePortionCount,
+  makeProteinGrams
 } from "@mealops/domain/primitives"
 
 type MealOpsClient = RpcClient.FromGroup<typeof MealOpsRpcs, RpcClientError.RpcClientError>
@@ -145,11 +148,197 @@ const guidance = Command.make("guidance").pipe(
   Command.withSubcommands([guidanceShow, guidanceSet])
 )
 
+const quantityFlags = {
+  grams: Flag.float("grams").pipe(Flag.optional),
+  ml: Flag.float("ml").pipe(Flag.optional),
+  pieces: Flag.integer("pieces").pipe(Flag.optional),
+  tsp: Flag.float("tsp").pipe(Flag.optional),
+  tbsp: Flag.float("tbsp").pipe(Flag.optional),
+  cup: Flag.float("cup").pipe(Flag.optional)
+}
+
+type QuantityFlagValues = {
+  grams: Option.Option<number>
+  ml: Option.Option<number>
+  pieces: Option.Option<number>
+  tsp: Option.Option<number>
+  tbsp: Option.Option<number>
+  cup: Option.Option<number>
+}
+
+const quantityFromFlags = (v: QuantityFlagValues): Effect.Effect<Quantity, PayloadError> => {
+  const given: Array<Quantity> = [
+    Option.map(v.grams, (n): Quantity => ({ _tag: "Mass", grams: makeGrams(n) })),
+    Option.map(v.ml, (n): Quantity => ({ _tag: "Volume", millilitres: makeMillilitres(n) })),
+    Option.map(v.pieces, (n): Quantity => ({ _tag: "Pieces", count: makeCount(n) })),
+    Option.map(v.tsp, (n) => volumeOf(n, "tsp")),
+    Option.map(v.tbsp, (n) => volumeOf(n, "tbsp")),
+    Option.map(v.cup, (n) => volumeOf(n, "cup"))
+  ].flatMap((o) => (Option.isSome(o) ? [o.value] : []))
+  const [quantity, ...extra] = given
+  return quantity === undefined || extra.length > 0
+    ? Effect.fail(
+        new PayloadError({ reason: "pass exactly one of --grams, --ml, --pieces, --tsp, --tbsp, --cup" })
+      )
+    : Effect.succeed(quantity)
+}
+
+const updateRecipe = (
+  id: RecipeId,
+  f: (r: Recipe) => Effect.Effect<Recipe, PayloadError>
+) =>
+  withRpc((c) =>
+    Effect.gen(function* () {
+      const existing = (yield* c.recipesAll()).find((r) => r.id === id)
+      if (existing === undefined) return yield* new PayloadError({ reason: `no recipe ${id}` })
+      const next = yield* f(existing)
+      return yield* c.recipeSave({ recipe: next })
+    })
+  ).pipe(Effect.flatMap(show))
+
+const recipeArg = () => Argument.string("recipeId").pipe(Argument.withSchema(RecipeId))
+const ingredientIdArg = () => Argument.string("ingredientId").pipe(Argument.withSchema(IngredientId))
+
+const stepIndexOf = (r: Recipe, n: number): Effect.Effect<number, PayloadError> =>
+  n < 1 || n > r.steps.length
+    ? Effect.fail(new PayloadError({ reason: `step ${n} is out of range 1..${r.steps.length}` }))
+    : Effect.succeed(n - 1)
+
 const recipe = Command.make("recipe").pipe(
   Command.withDescription("Recipe catalog"),
   Command.withSubcommands([
     listCommand("list", "All recipes", (c) => c.recipesAll()),
-    saveCommand("save", "Create/update a recipe (Recipe JSON)", Recipe, (c, r) => c.recipeSave({ recipe: r }))
+    Command.make("show", { id: recipeArg() }, ({ id }) =>
+      withRpc((c) => c.recipesAll()).pipe(
+        Effect.flatMap((all) => {
+          const r = all.find((x) => x.id === id)
+          return r === undefined
+            ? Effect.fail(new PayloadError({ reason: `no recipe ${id}` }))
+            : show(r)
+        })
+      )
+    ).pipe(Command.withDescription("One recipe in full")),
+    saveCommand("save", "Create/update a recipe (Recipe JSON)", Recipe, (c, r) => c.recipeSave({ recipe: r })),
+    Command.make(
+      "set",
+      {
+        id: recipeArg(),
+        name: Flag.string("name").pipe(Flag.optional),
+        summary: Flag.string("summary").pipe(Flag.optional),
+        servings: Flag.integer("servings").pipe(Flag.optional),
+        minutes: Flag.integer("minutes").pipe(Flag.optional),
+        kcal: Flag.integer("kcal").pipe(Flag.optional),
+        protein: Flag.float("protein").pipe(Flag.optional)
+      },
+      ({ id, name, summary, servings, minutes, kcal, protein }) =>
+        updateRecipe(id, (r) => {
+          const macros =
+            Option.isSome(kcal) || Option.isSome(protein)
+              ? {
+                  macrosPerServing: {
+                    kcal: makeKcal(Option.getOrElse(kcal, () => r.macrosPerServing?.kcal ?? 0)),
+                    protein: makeProteinGrams(
+                      Option.getOrElse(protein, () => r.macrosPerServing?.protein ?? 0)
+                    )
+                  }
+                }
+              : {}
+          return Effect.succeed({
+            ...r,
+            ...Option.match(name, { onNone: () => ({}), onSome: (v) => ({ name: v }) }),
+            ...Option.match(summary, { onNone: () => ({}), onSome: (v) => ({ summary: v }) }),
+            ...Option.match(servings, {
+              onNone: () => ({}),
+              onSome: (v) => ({ servings: makePortionCount(v) })
+            }),
+            ...Option.match(minutes, { onNone: () => ({}), onSome: (v) => ({ totalMinutes: v }) }),
+            ...macros
+          })
+        })
+    ).pipe(Command.withDescription("Update scalar fields: name, summary, servings, minutes, macros")),
+    Command.make(
+      "set-ingredient",
+      {
+        id: recipeArg(),
+        ingredient: ingredientIdArg(),
+        ...quantityFlags,
+        note: Flag.string("note").pipe(Flag.optional)
+      },
+      ({ id, ingredient, note, ...qf }) =>
+        updateRecipe(id, (r) =>
+          quantityFromFlags(qf).pipe(
+            Effect.map((quantity) => {
+              const line = {
+                ingredientId: ingredient,
+                quantity,
+                ...Option.match(note, { onNone: () => ({}), onSome: (n) => ({ note: n }) })
+              }
+              const exists = r.ingredients.some((i) => i.ingredientId === ingredient)
+              return {
+                ...r,
+                ingredients: exists
+                  ? r.ingredients.map((i) => (i.ingredientId === ingredient ? line : i))
+                  : [...r.ingredients, line]
+              }
+            })
+          )
+        )
+    ).pipe(
+      Command.withDescription("Add or update one ingredient line (kitchen units welcome: --tbsp 2)")
+    ),
+    Command.make(
+      "remove-ingredient",
+      { id: recipeArg(), ingredient: ingredientIdArg() },
+      ({ id, ingredient }) =>
+        updateRecipe(id, (r) =>
+          r.ingredients.some((i) => i.ingredientId === ingredient)
+            ? Effect.succeed({
+                ...r,
+                ingredients: r.ingredients.filter((i) => i.ingredientId !== ingredient)
+              })
+            : Effect.fail(new PayloadError({ reason: `${ingredient} is not in ${id}` }))
+        )
+    ).pipe(Command.withDescription("Remove one ingredient line")),
+    Command.make(
+      "set-step",
+      { id: recipeArg(), n: Argument.integer("n"), text: Argument.string("text") },
+      ({ id, n, text }) =>
+        updateRecipe(id, (r) =>
+          stepIndexOf(r, n).pipe(
+            Effect.map((i) => ({ ...r, steps: r.steps.map((s, j) => (j === i ? text : s)) }))
+          )
+        )
+    ).pipe(Command.withDescription("Replace step n (1-indexed)")),
+    Command.make(
+      "add-step",
+      {
+        id: recipeArg(),
+        text: Argument.string("text"),
+        at: Flag.integer("at").pipe(Flag.withDescription("1-indexed position; appends if omitted"), Flag.optional)
+      },
+      ({ id, text, at }) =>
+        updateRecipe(id, (r) =>
+          Effect.succeed(
+            Option.match(at, {
+              onNone: () => ({ ...r, steps: [...r.steps, text] }),
+              onSome: (n) => {
+                const i = Math.max(0, Math.min(r.steps.length, n - 1))
+                return { ...r, steps: [...r.steps.slice(0, i), text, ...r.steps.slice(i)] }
+              }
+            })
+          )
+        )
+    ).pipe(Command.withDescription("Insert a step (appends by default)")),
+    Command.make(
+      "remove-step",
+      { id: recipeArg(), n: Argument.integer("n") },
+      ({ id, n }) =>
+        updateRecipe(id, (r) =>
+          stepIndexOf(r, n).pipe(
+            Effect.map((i) => ({ ...r, steps: r.steps.filter((_, j) => j !== i) }))
+          )
+        )
+    ).pipe(Command.withDescription("Remove step n (1-indexed)"))
   ])
 )
 
@@ -216,12 +405,81 @@ const calibrate = Command.make(
   )
 )
 
+const updateIngredient = (
+  id: IngredientId,
+  f: (i: Ingredient) => Effect.Effect<Ingredient, PayloadError>
+) =>
+  withRpc((c) =>
+    Effect.gen(function* () {
+      const existing = (yield* c.ingredientsAll()).find((i) => i.id === id)
+      if (existing === undefined) return yield* new PayloadError({ reason: `no ingredient ${id}` })
+      const next = yield* f(existing)
+      return yield* c.ingredientSave({ ingredient: next })
+    })
+  ).pipe(Effect.flatMap(show))
+
 const ingredient = Command.make("ingredient").pipe(
   Command.withDescription("Ingredient catalog"),
   Command.withSubcommands([
     listCommand("list", "All ingredients", (c) => c.ingredientsAll()),
+    Command.make("show", { id: ingredientIdArg() }, ({ id }) =>
+      withRpc((c) => c.ingredientsAll()).pipe(
+        Effect.flatMap((all) => {
+          const i = all.find((x) => x.id === id)
+          return i === undefined
+            ? Effect.fail(new PayloadError({ reason: `no ingredient ${id}` }))
+            : show(i)
+        })
+      )
+    ).pipe(Command.withDescription("One ingredient in full")),
     saveCommand("save", "Create/update an ingredient (Ingredient JSON)", Ingredient, (c, i) =>
       c.ingredientSave({ ingredient: i })
+    ),
+    Command.make(
+      "set",
+      {
+        id: ingredientIdArg(),
+        name: Flag.string("name").pipe(Flag.optional),
+        location: Flag.choice("location", ["fridge", "freezer", "pantry"]).pipe(Flag.optional),
+        vendor: Flag.string("vendor").pipe(Flag.withSchema(VendorId), Flag.optional)
+      },
+      ({ id, name, location, vendor }) =>
+        updateIngredient(id, (i) =>
+          Effect.succeed({
+            ...i,
+            ...Option.match(name, { onNone: () => ({}), onSome: (v) => ({ name: v }) }),
+            ...Option.match(location, { onNone: () => ({}), onSome: (v) => ({ defaultLocation: v }) }),
+            ...Option.match(vendor, { onNone: () => ({}), onSome: (v) => ({ preferredVendor: v }) })
+          })
+        )
+    ).pipe(Command.withDescription("Update name, default location, or preferred vendor")),
+    Command.make(
+      "set-nutrition",
+      {
+        id: ingredientIdArg(),
+        ...quantityFlags,
+        kcal: Flag.integer("kcal"),
+        protein: Flag.float("protein"),
+        carbs: Flag.float("carbs").pipe(Flag.optional),
+        fat: Flag.float("fat").pipe(Flag.optional)
+      },
+      ({ id, kcal, protein, carbs, fat, ...qf }) =>
+        updateIngredient(id, (i) =>
+          quantityFromFlags(qf).pipe(
+            Effect.map((basis) => ({
+              ...i,
+              nutrition: {
+                basis,
+                kcal: makeKcal(kcal),
+                proteinG: makeProteinGrams(protein),
+                ...Option.match(carbs, { onNone: () => ({}), onSome: (v) => ({ carbsG: makeGrams(v) }) }),
+                ...Option.match(fat, { onNone: () => ({}), onSome: (v) => ({ fatG: makeGrams(v) }) })
+              }
+            }))
+          )
+        )
+    ).pipe(
+      Command.withDescription("Record label facts: basis quantity (--cup 1 / --grams 100) + macros")
     ),
     calibrate
   ])
