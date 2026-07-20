@@ -1,7 +1,8 @@
-import { Badge, Box, Chip, Divider, Group, SegmentedControl, Select, Stack, Table, Text, TextInput, Title } from "@mantine/core"
-import { IconSearch } from "@tabler/icons-react"
+import { ActionIcon, Badge, Box, Chip, Divider, Group, SegmentedControl, Select, Stack, Table, Text, TextInput, Title } from "@mantine/core"
+import { IconAdjustments, IconSearch } from "@tabler/icons-react"
 import { useState, type ReactNode } from "react"
 import { ParLevelIndicator, type PantryItem } from "./PantryTable.tsx"
+import { IngredientConfigDrawer, type IngredientConfigVM } from "./IngredientConfigDrawer.tsx"
 import { PantryStatusPanel, type DepletionItem } from "./PantryStatusPanel.tsx"
 import type { IngredientCategoryKey, StockLocation } from "../theme.ts"
 import { asIngredientCategory, asStockLocation, memberOf, tokens } from "../theme.ts"
@@ -18,7 +19,10 @@ const LOCATIONS: ReadonlyArray<StockLocation> = ["fridge", "freezer", "pantry"]
 
 const asPantrySort = memberOf(["name", "quantity", "par"] as const)
 
-export function PantryBrowser({ items }: { items: ReadonlyArray<PantryItem> }) {
+export function PantryBrowser({ items, onConfigure }: {
+  items: ReadonlyArray<PantryItem>
+  onConfigure?: (ingredientId: string) => void
+}) {
   const [location, setLocation] = useState<StockLocation>("fridge")
   const [search, setSearch] = useState("")
   const [category, setCategory] = useState<IngredientCategoryKey | null>(null)
@@ -94,7 +98,7 @@ export function PantryBrowser({ items }: { items: ReadonlyArray<PantryItem> }) {
         <Table verticalSpacing={4} withRowBorders={false} layout="fixed">
           <Table.Tbody>
             {[...groups].map(([cat, rows]) => (
-              <GroupRows key={cat} category={cat} rows={rows} />
+              <GroupRows key={cat} category={cat} rows={rows} onConfigure={onConfigure} />
             ))}
           </Table.Tbody>
         </Table>
@@ -108,11 +112,15 @@ const categoryTone = (category: string): string => {
   return key ? tokens.ingredientCategory[key] : "stone"
 }
 
-function GroupRows({ category, rows }: { category: string; rows: ReadonlyArray<PantryItem> }) {
+function GroupRows({ category, rows, onConfigure }: {
+  category: string
+  rows: ReadonlyArray<PantryItem>
+  onConfigure?: (ingredientId: string) => void
+}) {
   return (
     <>
       <Table.Tr>
-        <Table.Td colSpan={4} pt={10} pb={2}>
+        <Table.Td colSpan={5} pt={10} pb={2}>
           <Group gap={6}>
             <Box
               w={7}
@@ -131,7 +139,9 @@ function GroupRows({ category, rows }: { category: string; rows: ReadonlyArray<P
           </Group>
         </Table.Td>
       </Table.Tr>
-      {rows.map((item) => (
+      {rows.map((item) => {
+        const configureId = item.ingredientId
+        return (
         <Table.Tr key={item.id}>
           <Table.Td>
             <Text size="sm" fw={500} lineClamp={1}>
@@ -152,8 +162,22 @@ function GroupRows({ category, rows }: { category: string; rows: ReadonlyArray<P
           <Table.Td w={110}>
             {item.parFraction !== undefined && <ParLevelIndicator fraction={item.parFraction} />}
           </Table.Td>
+          <Table.Td w={40} ta="right">
+            {onConfigure && configureId !== undefined && (
+              <ActionIcon
+                variant="subtle"
+                color="gray"
+                size="sm"
+                aria-label={`Configure: ${item.name}`}
+                onClick={() => onConfigure(configureId)}
+              >
+                <IconAdjustments size={14} />
+              </ActionIcon>
+            )}
+          </Table.Td>
         </Table.Tr>
-      ))}
+        )
+      })}
     </>
   )
 }
@@ -161,14 +185,31 @@ function GroupRows({ category, rows }: { category: string; rows: ReadonlyArray<P
 export interface PantryPageProps {
   readonly items: ReadonlyArray<PantryItem>
   readonly forecast: ReadonlyArray<DepletionItem>
+  readonly configs?: ReadonlyMap<string, IngredientConfigVM>
+  readonly onSaveConfig?: (value: IngredientConfigVM) => void
 }
 
-export function PantryPage({ items, forecast }: PantryPageProps) {
+export function PantryPage({ items, forecast, configs, onSaveConfig }: PantryPageProps) {
+  const [configuring, setConfiguring] = useState<string | null>(null)
+  const active = configuring !== null ? (configs?.get(configuring) ?? null) : null
   return (
     <Stack maw={1360}>
       <Title order={2}>Pantry</Title>
+      {onSaveConfig && (
+        <IngredientConfigDrawer
+          ingredient={active}
+          onClose={() => setConfiguring(null)}
+          onSave={(v) => {
+            onSaveConfig(v)
+            setConfiguring(null)
+          }}
+        />
+      )}
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 340px", gap: 24, alignItems: "start" }}>
-        <PantryBrowser items={items} />
+        <PantryBrowser
+          items={items}
+          onConfigure={onSaveConfig && configs ? setConfiguring : undefined}
+        />
         <Stack gap="md">
           <div>
             <Group gap={6} mb={4}>

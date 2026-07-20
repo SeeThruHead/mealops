@@ -13,6 +13,13 @@ export const today = (): DateISO => {
   return makeDateISO(forcedToday() ?? new Date().toLocaleDateString("en-CA"))
 }
 
+const kitchenVolume = (ml: number): string | null =>
+  ml >= 5 && ml < 15 && ml % 5 === 0
+    ? `${ml / 5} tsp`
+    : ml >= 15 && ml <= 90 && ml % 15 === 0
+      ? `${ml / 15} tbsp`
+      : null
+
 export const quantityLabel = (q: Quantity): string =>
   q._tag === "Mass"
     ? q.grams >= 1000
@@ -21,7 +28,7 @@ export const quantityLabel = (q: Quantity): string =>
     : q._tag === "Volume"
       ? q.millilitres >= 1000
         ? `${(q.millilitres / 1000).toFixed(1)} L`
-        : `${Math.round(q.millilitres)} ml`
+        : (kitchenVolume(q.millilitres) ?? `${Math.round(q.millilitres)} ml`)
       : `${q.count}×`
 
 export const ageDays = (from: string, to: string): number =>

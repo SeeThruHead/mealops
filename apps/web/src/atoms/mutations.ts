@@ -1,5 +1,6 @@
 import type {
   AppearanceSettings,
+  Ingredient,
   Vendor,
   Household,
   JournalDraft,
@@ -57,6 +58,11 @@ export const householdSaveMut = appRuntime.fn<{ household: Household }>()(
 export const appearanceSaveMut = appRuntime.fn<{ settings: AppearanceSettings }>()(
   (arg) => withClient((c) => c.appearanceSave(arg)),
   { reactivityKeys: ["appearance"] }
+)
+
+export const ingredientSaveMut = appRuntime.fn<{ ingredient: Ingredient }>()(
+  (arg) => withClient((c) => c.ingredientSave(arg)),
+  { reactivityKeys: ["ingredients"] }
 )
 
 export const vendorSaveMut = appRuntime.fn<{ vendor: Vendor }>()(

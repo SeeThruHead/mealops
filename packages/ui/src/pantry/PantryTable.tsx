@@ -3,6 +3,7 @@ import { asStockLocation, tokens, type IngredientCategoryKey, type StockLocation
 
 export interface PantryItem {
   readonly id: string
+  readonly ingredientId?: string
   readonly name: string
 
   readonly quantity: string

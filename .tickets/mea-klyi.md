@@ -1,6 +1,6 @@
 ---
 id: mea-klyi
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-07-20T00:12:01Z

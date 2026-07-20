@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, userEvent, within } from "storybook/test"
+import { expect, fn, userEvent, waitFor, within } from "storybook/test"
 import { PantryPage } from "./PantryPage.tsx"
+import type { IngredientConfigVM } from "./IngredientConfigDrawer.tsx"
 import type { PantryItem } from "./PantryTable.tsx"
 
 const items: ReadonlyArray<PantryItem> = [
   { id: "s1", name: "Chicken breasts", quantity: "1.8 kg", quantityValue: 1800, location: "freezer", category: "protein" },
-  { id: "s2", name: "Soy sauce", quantity: "350 ml", quantityValue: 350, location: "pantry", category: "sauce", parFraction: 0.7 },
+  { id: "s2", ingredientId: "i-soy", name: "Soy sauce", quantity: "350 ml", quantityValue: 350, location: "pantry", category: "sauce", parFraction: 0.7 },
   { id: "s3", name: "Broccoli", quantity: "2 heads", quantityValue: 2, location: "fridge", category: "produce" },
   { id: "s4", name: "Greek yogurt 0%", quantity: "500 g", quantityValue: 500, location: "fridge", category: "dairy", parFraction: 0.65 },
   { id: "s5", name: "Eggs", quantity: "2×", quantityValue: 2, location: "fridge", category: "protein", parFraction: 0.16 },
@@ -50,6 +51,29 @@ export const LocationsAndFilters: Story = {
     await userEvent.type(canvas.getByRole("textbox", { name: "Search the pantry" }), "egg")
     await expect(canvas.getByText("Eggs")).toBeInTheDocument()
     await expect(canvas.queryByText("Broccoli")).not.toBeInTheDocument()
+  }
+}
+
+const configs: ReadonlyMap<string, IngredientConfigVM> = new Map([
+  ["i-soy", { id: "i-soy", name: "Soy sauce", tareGrams: 500 }]
+])
+
+export const ConfigureIngredient: Story = {
+  args: { items, forecast: [], configs, onSaveConfig: fn() },
+  play: async ({ args, canvas }) => {
+    await userEvent.click(canvas.getByText(/Pantry · 2/))
+    await userEvent.click(canvas.getByRole("button", { name: "Configure: Soy sauce" }))
+    const body = within(document.body)
+    const density = await body.findByLabelText("Density (g per ml)")
+    await userEvent.type(density, "1.2")
+    await expect(body.getByLabelText("Container tare (g)")).toHaveValue("500")
+    await userEvent.click(body.getByRole("button", { name: "Save configuration: Soy sauce" }))
+    await expect(args.onSaveConfig).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "i-soy", density: 1.2, tareGrams: 500 })
+    )
+    await waitFor(() =>
+      expect(body.queryByRole("button", { name: "Save configuration: Soy sauce" })).not.toBeInTheDocument()
+    )
   }
 }
 
