@@ -4,11 +4,15 @@ import type { IngredientStock } from "./entities.ts"
 import {
   addQuantities,
   consumeForCook,
+  convertQuantity,
   isBelowPar,
+  netOfTare,
   orderByDateFor,
   thawDateFor,
+  volumeOf,
   weekDates
 } from "./rules.ts"
+import { makeGramsPerMillilitre, makeMillilitres } from "./primitives.ts"
 import {
   makeCount,
   makeDateISO,
@@ -103,3 +107,38 @@ describe("procurement timing", () => {
   })
 })
 
+
+describe("measurement conversions", () => {
+  const soy = {
+    density: makeGramsPerMillilitre(1.2),
+    tareGrams: makeGrams(500)
+  }
+  const thighs = { pieceMassGrams: makeGrams(250) }
+
+  it("kitchen volume units canonicalize to millilitres", () => {
+    expect(volumeOf(2, "tbsp")).toEqual({ _tag: "Volume", millilitres: 30 })
+    expect(volumeOf(1, "tsp")).toEqual({ _tag: "Volume", millilitres: 5 })
+    expect(volumeOf(0.5, "cup")).toEqual({ _tag: "Volume", millilitres: 125 })
+  })
+
+  it("density unlocks Mass↔Volume both ways", () => {
+    expect(convertQuantity({ _tag: "Volume", millilitres: makeMillilitres(15) }, "Mass", soy))
+      .toEqual({ _tag: "Mass", grams: 18 })
+    expect(convertQuantity({ _tag: "Mass", grams: makeGrams(600) }, "Volume", soy))
+      .toEqual({ _tag: "Volume", millilitres: 500 })
+  })
+
+  it("piece mass unlocks Pieces→Mass; conversions are never assumed", () => {
+    expect(convertQuantity({ _tag: "Pieces", count: makeCount(4) }, "Mass", thighs))
+      .toEqual({ _tag: "Mass", grams: 1000 })
+    expect(convertQuantity({ _tag: "Pieces", count: makeCount(4) }, "Volume", thighs)).toBeNull()
+    expect(convertQuantity({ _tag: "Mass", grams: makeGrams(100) }, "Volume", undefined)).toBeNull()
+    expect(convertQuantity({ _tag: "Mass", grams: makeGrams(100) }, "Pieces", thighs)).toBeNull()
+  })
+
+  it("tare turns a gross bottle weight into net contents", () => {
+    expect(netOfTare(2500, soy)).toEqual({ _tag: "Mass", grams: 2000 })
+    expect(netOfTare(400, soy)).toBeNull()
+    expect(netOfTare(2500, undefined)).toBeNull()
+  })
+})

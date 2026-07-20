@@ -5,6 +5,7 @@ import {
   DateTimeMinute,
   Email,
   Grams,
+  GramsPerMillilitre,
   HouseholdId,
   IngredientId,
   Kcal,
@@ -112,6 +113,22 @@ export const IngredientCategory = Schema.Literals([
 ])
 export type IngredientCategory = typeof IngredientCategory.Type
 
+export const MeasurementProfile = Schema.Struct({
+  density: Schema.optionalKey(GramsPerMillilitre),
+  pieceMassGrams: Schema.optionalKey(Grams),
+  tareGrams: Schema.optionalKey(Grams)
+})
+export type MeasurementProfile = typeof MeasurementProfile.Type
+
+export const NutritionFacts = Schema.Struct({
+  basis: Quantity,
+  kcal: Kcal,
+  proteinG: ProteinGrams,
+  carbsG: Schema.optionalKey(Grams),
+  fatG: Schema.optionalKey(Grams)
+})
+export type NutritionFacts = typeof NutritionFacts.Type
+
 export const Ingredient = Schema.Struct({
   id: IngredientId,
   name: Schema.String.check(Schema.isNonEmpty()),
@@ -121,7 +138,11 @@ export const Ingredient = Schema.Struct({
 
   preferredVendor: Schema.optionalKey(VendorId),
 
-  parLevel: Schema.optionalKey(Quantity)
+  parLevel: Schema.optionalKey(Quantity),
+
+  measurement: Schema.optionalKey(MeasurementProfile),
+
+  nutrition: Schema.optionalKey(NutritionFacts)
 })
 export type Ingredient = typeof Ingredient.Type
 

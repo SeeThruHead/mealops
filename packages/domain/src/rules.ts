@@ -1,5 +1,5 @@
 import { Data, Result } from "effect"
-import type { DepletionTier, Ingredient, IngredientStock, PlannedMeal, PrepTask, Quantity, Recipe, RecipeIngredient, VendorOrder } from "./entities.ts"
+import type { DepletionTier, Ingredient, IngredientStock, MeasurementProfile, PlannedMeal, PrepTask, Quantity, Recipe, RecipeIngredient, VendorOrder } from "./entities.ts"
 import { makeCount, makeDateISO, makeGrams, makeLeadTimeDays, makeMillilitres, type DateISO, type IngredientId, type LeadTimeDays, type PortionCount, type WeekStart } from "./primitives.ts"
 
 export class UnitMismatch extends Data.TaggedError("UnitMismatch")<{
@@ -22,6 +22,53 @@ export const withAmount = (q: Quantity, amount: number): Quantity =>
     : q._tag === "Volume"
       ? { _tag: "Volume", millilitres: makeMillilitres(amount) }
       : { _tag: "Pieces", count: makeCount(amount) }
+
+export const KitchenVolumeUnit = {
+  tsp: 5,
+  tbsp: 15,
+  cup: 250
+} as const
+export type KitchenVolumeUnitName = keyof typeof KitchenVolumeUnit
+
+export const volumeOf = (amount: number, unit: KitchenVolumeUnitName): Quantity => ({
+  _tag: "Volume",
+  millilitres: makeMillilitres(amount * KitchenVolumeUnit[unit])
+})
+
+export const convertQuantity = (
+  q: Quantity,
+  target: Quantity["_tag"],
+  profile: MeasurementProfile | undefined
+): Quantity | null => {
+  if (q._tag === target) return q
+  if (profile === undefined) return null
+  const grams = (): number | null =>
+    q._tag === "Mass"
+      ? q.grams
+      : q._tag === "Volume" && profile.density !== undefined
+        ? q.millilitres * profile.density
+        : q._tag === "Pieces" && profile.pieceMassGrams !== undefined
+          ? q.count * profile.pieceMassGrams
+          : null
+  if (target === "Mass") {
+    const g = grams()
+    return g === null ? null : { _tag: "Mass", grams: makeGrams(g) }
+  }
+  if (target === "Volume") {
+    const g = grams()
+    if (g === null || profile.density === undefined) return null
+    return { _tag: "Volume", millilitres: makeMillilitres(g / profile.density) }
+  }
+  return null
+}
+
+export const netOfTare = (
+  grossGrams: number,
+  profile: MeasurementProfile | undefined
+): Quantity | null =>
+  profile?.tareGrams === undefined || grossGrams < profile.tareGrams
+    ? null
+    : { _tag: "Mass", grams: makeGrams(grossGrams - profile.tareGrams) }
 
 export const addQuantities = (
   left: Quantity,

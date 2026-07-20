@@ -62,6 +62,12 @@ export const PortionCount = Schema.Number.check(
 ).pipe(Schema.brand("PortionCount"))
 export type PortionCount = typeof PortionCount.Type
 
+export const GramsPerMillilitre = Schema.Number.check(
+  Schema.isFinite(),
+  Schema.isGreaterThan(0)
+).pipe(Schema.brand("GramsPerMillilitre"))
+export type GramsPerMillilitre = typeof GramsPerMillilitre.Type
+
 export const LeadTimeDays = Schema.Number.check(
   Schema.isInt(),
   Schema.isBetween({ minimum: 0, maximum: 14 })
@@ -127,6 +133,7 @@ export const makeMillilitres = Schema.decodeUnknownSync(Millilitres)
 export const makeCount = Schema.decodeUnknownSync(Count)
 export const makePortionCount = Schema.decodeUnknownSync(PortionCount)
 export const makeLeadTimeDays = Schema.decodeUnknownSync(LeadTimeDays)
+export const makeGramsPerMillilitre = Schema.decodeUnknownSync(GramsPerMillilitre)
 export const makeKcal = Schema.decodeUnknownSync(Kcal)
 export const makeProteinGrams = Schema.decodeUnknownSync(ProteinGrams)
 export const makeDateISO = Schema.decodeUnknownSync(DateISO)

@@ -7,6 +7,7 @@ import { RpcClient, RpcClientError, RpcSerialization } from "effect/unstable/rpc
 import { Argument, Command, Flag } from "effect/unstable/cli"
 import { MealOpsRpcs } from "@mealops/services/rpc"
 import type { MealChange } from "@mealops/services/planning"
+import { netOfTare } from "@mealops/domain/rules"
 import {
   Household,
   Ingredient,
@@ -19,6 +20,7 @@ import {
 } from "@mealops/domain/entities"
 import {
   DateISO,
+  IngredientId,
   Kcal,
   MealId,
   OrderId,
@@ -31,6 +33,7 @@ import {
   makeCount,
   makeDateISO,
   makeGrams,
+  makeGramsPerMillilitre,
   makeMillilitres
 } from "@mealops/domain/primitives"
 
@@ -150,13 +153,77 @@ const recipe = Command.make("recipe").pipe(
   ])
 )
 
+const calibrate = Command.make(
+  "calibrate",
+  {
+    id: Argument.string("ingredientId").pipe(Argument.withSchema(IngredientId)),
+    tbspWeighs: Flag.float("tbsp-weighs").pipe(
+      Flag.withDescription("Measured grams of one tablespoon — sets density"),
+      Flag.optional
+    ),
+    density: Flag.float("density").pipe(
+      Flag.withDescription("Grams per millilitre, if measured directly"),
+      Flag.optional
+    ),
+    pieceMass: Flag.float("piece-mass").pipe(
+      Flag.withDescription("Measured grams of one piece"),
+      Flag.optional
+    ),
+    tare: Flag.float("tare").pipe(
+      Flag.withDescription("Empty-container grams for weigh-the-bottle"),
+      Flag.optional
+    )
+  },
+  ({ id, tbspWeighs, density, pieceMass, tare }) =>
+    Effect.gen(function* () {
+      const fromTbsp = Option.map(tbspWeighs, (g) => makeGramsPerMillilitre(g / 15))
+      const densityGiven = Option.orElse(
+        Option.map(density, makeGramsPerMillilitre),
+        () => fromTbsp
+      )
+      if (Option.isNone(densityGiven) && Option.isNone(pieceMass) && Option.isNone(tare)) {
+        return yield* new PayloadError({
+          reason: "pass at least one of --tbsp-weighs, --density, --piece-mass, --tare"
+        })
+      }
+      const result = yield* withRpc((c) =>
+        Effect.gen(function* () {
+          const all = yield* c.ingredientsAll()
+          const existing = all.find((i) => i.id === id)
+          if (existing === undefined) {
+            return yield* new PayloadError({ reason: `no ingredient ${id}` })
+          }
+          const measurement = {
+            ...existing.measurement,
+            ...Option.match(densityGiven, { onNone: () => ({}), onSome: (d) => ({ density: d }) }),
+            ...Option.match(pieceMass, {
+              onNone: () => ({}),
+              onSome: (g) => ({ pieceMassGrams: makeGrams(g) })
+            }),
+            ...Option.match(tare, {
+              onNone: () => ({}),
+              onSome: (g) => ({ tareGrams: makeGrams(g) })
+            })
+          }
+          return yield* c.ingredientSave({ ingredient: { ...existing, measurement } })
+        })
+      )
+      yield* show(result)
+    })
+).pipe(
+  Command.withDescription(
+    "Record a measured calibration: density (weigh a tablespoon), piece mass, or container tare"
+  )
+)
+
 const ingredient = Command.make("ingredient").pipe(
   Command.withDescription("Ingredient catalog"),
   Command.withSubcommands([
     listCommand("list", "All ingredients", (c) => c.ingredientsAll()),
     saveCommand("save", "Create/update an ingredient (Ingredient JSON)", Ingredient, (c, i) =>
       c.ingredientSave({ ingredient: i })
-    )
+    ),
+    calibrate
   ])
 )
 
@@ -182,6 +249,39 @@ const pantry = Command.make("pantry").pipe(
     ).pipe(Command.withDescription("Depletion forecast as of a date (YYYY-MM-DD)")),
     saveCommand("arrived", "Record stock arriving (StockHolding JSON)", StockHolding, (c, item) =>
       c.pantryArrived({ item })
+    ),
+    Command.make(
+      "weigh",
+      {
+        id: Argument.string("stockId").pipe(Argument.withSchema(StockItemId)),
+        gross: Flag.float("gross").pipe(
+          Flag.withDescription("Whole-container weight in grams, contents included")
+        )
+      },
+      ({ id, gross }) =>
+        withRpc((c) =>
+          Effect.gen(function* () {
+            const stock = (yield* c.pantryAll()).find((s) => s.id === id)
+            if (stock === undefined) {
+              return yield* new PayloadError({ reason: `no stock item ${id}` })
+            }
+            const profile = (yield* c.ingredientsAll()).find(
+              (i) => i.id === stock.ingredientId
+            )?.measurement
+            const net = netOfTare(gross, profile)
+            if (net === null) {
+              return yield* new PayloadError({
+                reason:
+                  profile?.tareGrams === undefined
+                    ? `no tare recorded for ${stock.ingredientId} — run: ingredient calibrate ${stock.ingredientId} --tare <grams>`
+                    : `gross ${gross} g is lighter than the ${profile.tareGrams} g tare`
+              })
+            }
+            return yield* c.pantryCorrect({ id, quantity: net })
+          })
+        ).pipe(Effect.flatMap(show))
+    ).pipe(
+      Command.withDescription("Weigh the whole container; tare + density turn it into what's left")
     ),
     Command.make(
       "transform",
