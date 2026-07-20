@@ -268,7 +268,8 @@ export const sqliteRepos = Layer.effectContext(
         ),
       upsert: (recipe) =>
         sql`INSERT INTO recipes (id, doc) VALUES (${recipe.id}, ${JSON.stringify(recipe)})
-            ON CONFLICT(id) DO UPDATE SET doc = excluded.doc`.pipe(Effect.orDie, Effect.as(recipe))
+            ON CONFLICT(id) DO UPDATE SET doc = excluded.doc`.pipe(Effect.orDie, Effect.as(recipe)),
+      remove: (id) => sql`DELETE FROM recipes WHERE id = ${id}`.pipe(Effect.orDie, Effect.asVoid)
     }
 
     const planRepo: PlanRepoApi = {

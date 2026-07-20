@@ -20,6 +20,7 @@ import {
   MealId,
   OrderId,
   PlanId,
+  RecipeId,
   StockItemId,
   TaskId,
   VendorId
@@ -121,6 +122,7 @@ export const MealOpsRpcs = RpcGroup.make(
 
   Rpc.make("recipesAll", { success: Schema.Array(RecipeSchema) }),
   Rpc.make("recipeSave", { payload: { recipe: RecipeSchema }, success: RecipeSchema }),
+  Rpc.make("recipeRemove", { payload: { id: RecipeId }, error: RpcFailure }),
   Rpc.make("ingredientsAll", { success: Schema.Array(IngredientSchema) }),
   Rpc.make("ingredientSave", { payload: { ingredient: IngredientSchema }, success: IngredientSchema }),
   Rpc.make("vendorsAll", { success: Schema.Array(VendorSchema) }),
@@ -193,6 +195,7 @@ export const rpcHandlers = MealOpsRpcs.toLayer(
 
       recipesAll: () => catalog.recipes(),
       recipeSave: ({ recipe }) => catalog.saveRecipe(recipe),
+      recipeRemove: ({ id }) => catalog.removeRecipe(id).pipe(Effect.catch(failWith)),
       ingredientsAll: () => catalog.ingredients(),
       ingredientSave: ({ ingredient }) => catalog.saveIngredient(ingredient),
       vendorsAll: () => vendorsSvc.vendors(),

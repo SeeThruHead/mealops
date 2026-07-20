@@ -60,6 +60,7 @@ export interface RecipeRepoApi {
   readonly all: () => Effect.Effect<ReadonlyArray<Recipe>>
   readonly get: (id: RecipeId) => Effect.Effect<Recipe, RecipeNotFound>
   readonly upsert: (recipe: Recipe) => Effect.Effect<Recipe>
+  readonly remove: (id: RecipeId) => Effect.Effect<void>
 }
 
 export class RecipeRepo extends Context.Service<RecipeRepo, RecipeRepoApi>()("mealops/RecipeRepo") {}
@@ -81,6 +82,10 @@ export const recipeRepoInMemory = (
           Effect.sync(() => {
             recipes.set(recipe.id, recipe)
             return recipe
+          }),
+        remove: (id) =>
+          Effect.sync(() => {
+            recipes.delete(id)
           })
       } satisfies RecipeRepoApi
     })

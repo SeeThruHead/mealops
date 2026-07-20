@@ -1,21 +1,28 @@
-import { Context, Effect, Layer } from "effect"
+import { Context, Data, Effect, Layer } from "effect"
 import type { Household, Ingredient, JournalDraft, JournalNote, Recipe } from "@mealops/domain/entities"
 import { makeDateTimeMinute, makeNoteId } from "@mealops/domain/primitives"
-import type { IngredientId, RecipeId } from "@mealops/domain/primitives"
+import type { IngredientId, PlanId, RecipeId } from "@mealops/domain/primitives"
 import {
   HouseholdRepo,
   IngredientNotFound,
   IngredientRepo,
   JournalRepo,
   NoHousehold,
+  PlanRepo,
   RecipeNotFound,
   RecipeRepo
 } from "./repos.ts"
+
+export class RecipeInUse extends Data.TaggedError("RecipeInUse")<{
+  readonly id: RecipeId
+  readonly planIds: ReadonlyArray<PlanId>
+}> {}
 
 export interface RecipeCatalogApi {
   readonly recipes: () => Effect.Effect<ReadonlyArray<Recipe>>
   readonly recipe: (id: RecipeId) => Effect.Effect<Recipe, RecipeNotFound>
   readonly saveRecipe: (recipe: Recipe) => Effect.Effect<Recipe>
+  readonly removeRecipe: (id: RecipeId) => Effect.Effect<void, RecipeNotFound | RecipeInUse>
   readonly searchRecipes: (query: string) => Effect.Effect<ReadonlyArray<Recipe>>
   readonly ingredients: () => Effect.Effect<ReadonlyArray<Ingredient>>
   readonly ingredient: (id: IngredientId) => Effect.Effect<Ingredient, IngredientNotFound>
@@ -26,15 +33,25 @@ export class RecipeCatalog extends Context.Service<RecipeCatalog, RecipeCatalogA
   "mealops/RecipeCatalog"
 ) {}
 
-export const recipeCatalogLive: Layer.Layer<RecipeCatalog, never, RecipeRepo | IngredientRepo> =
+export const recipeCatalogLive: Layer.Layer<RecipeCatalog, never, RecipeRepo | IngredientRepo | PlanRepo> =
   Layer.effect(RecipeCatalog)(
     Effect.gen(function* () {
       const recipes = yield* RecipeRepo
       const ingredients = yield* IngredientRepo
+      const plans = yield* PlanRepo
       const api = {
         recipes: () => recipes.all(),
         recipe: (id) => recipes.get(id),
         saveRecipe: (r) => recipes.upsert(r),
+        removeRecipe: (id) =>
+          Effect.gen(function* () {
+            yield* recipes.get(id)
+            const using = (yield* plans.all())
+              .filter((p) => p.meals.some((m) => m.recipeId === id))
+              .map((p) => p.id)
+            if (using.length > 0) return yield* new RecipeInUse({ id, planIds: using })
+            return yield* recipes.remove(id)
+          }),
         searchRecipes: (query) =>
           recipes.all().pipe(
             Effect.map((all) => {
@@ -54,6 +71,7 @@ export const recipeCatalogLive: Layer.Layer<RecipeCatalog, never, RecipeRepo | I
       recipes: Effect.fn("RecipeCatalog.recipes")(api.recipes),
       recipe: Effect.fn("RecipeCatalog.recipe")(api.recipe),
       saveRecipe: Effect.fn("RecipeCatalog.saveRecipe")(api.saveRecipe),
+      removeRecipe: Effect.fn("RecipeCatalog.removeRecipe")(api.removeRecipe),
       searchRecipes: Effect.fn("RecipeCatalog.searchRecipes")(api.searchRecipes),
       ingredients: Effect.fn("RecipeCatalog.ingredients")(api.ingredients),
       ingredient: Effect.fn("RecipeCatalog.ingredient")(api.ingredient),
@@ -121,7 +139,6 @@ import { VendorRepo, type VendorRepoApi } from "./repos.ts"
 import type { Vendor } from "@mealops/domain/entities"
 import type { VendorId } from "@mealops/domain/primitives"
 import { VendorNotFound } from "./repos.ts"
-import { Data } from "effect"
 
 export class VendorInUse extends Data.TaggedError("VendorInUse")<{
   readonly id: VendorId

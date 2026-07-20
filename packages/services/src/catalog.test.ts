@@ -11,10 +11,11 @@ import { Journal, journalLive, RecipeCatalog, recipeCatalogLive, Vendors, vendor
 import {
   ingredientRepoInMemory,
   journalRepoInMemory,
+  planRepoInMemory,
   recipeRepoInMemory,
   vendorRepoInMemory
 } from "./repos.ts"
-import { makeLeadTimeDays, makeVendorId } from "@mealops/domain/primitives"
+import { makeDateISO, makeLeadTimeDays, makeMealId, makePlanId, makeVendorId, makeWeekStart } from "@mealops/domain/primitives"
 
 const recipe = (id: string, name: string, tags: string[]): Recipe => ({
   id: makeRecipeId(id),
@@ -43,6 +44,27 @@ const layer = Layer.mergeAll(recipeCatalogLive, journalLive, vendorsLive).pipe(
         }
       ]),
       journalRepoInMemory([]),
+      planRepoInMemory([
+        {
+          id: makePlanId("p-uses-r1"),
+          weekStart: makeWeekStart("2026-07-19"),
+          status: "active",
+          theme: "t",
+          meals: [
+            {
+              id: makeMealId("m-1"),
+              date: makeDateISO("2026-07-20"),
+              slot: "dinner",
+              recipeId: makeRecipeId("r-1"),
+              cookKind: "cook",
+              portions: makePortionCount(1),
+              state: { _tag: "Planned" }
+            }
+          ],
+          tasks: [],
+          orders: []
+        }
+      ]),
       vendorRepoInMemory([
         { id: makeVendorId("voila"), name: "Voilà", method: { _tag: "Delivery", leadTimeDays: makeLeadTimeDays(2) } },
         { id: makeVendorId("butcher"), name: "Butcher", method: { _tag: "WalkUp" } }
@@ -67,6 +89,22 @@ describe("RecipeCatalog", () => {
     )
     expect(byName.map((r) => r.name)).toEqual(["Pad krapow gai"])
     expect(byTag.map((r) => r.name)).toEqual(["Chuck braise rigatoni"])
+  })
+
+  it("removeRecipe deletes unused recipes and refuses ones a plan references", async () => {
+    const result = await run(
+      Effect.gen(function* () {
+        const catalog = yield* RecipeCatalog
+        const inUse = yield* catalog.removeRecipe(makeRecipeId("r-1")).pipe(Effect.flip)
+        yield* catalog.removeRecipe(makeRecipeId("r-2"))
+        const missing = yield* catalog.removeRecipe(makeRecipeId("r-2")).pipe(Effect.flip)
+        const left = yield* catalog.recipes()
+        return { inUse, missing, left }
+      })
+    )
+    expect(result.inUse._tag).toBe("RecipeInUse")
+    expect(result.missing._tag).toBe("RecipeNotFound")
+    expect(result.left.map((r) => r.id)).toEqual(["r-1"])
   })
 })
 

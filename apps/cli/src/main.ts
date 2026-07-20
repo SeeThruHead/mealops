@@ -299,6 +299,11 @@ const recipe = Command.make("recipe").pipe(
             : Effect.fail(new PayloadError({ reason: `${ingredient} is not in ${id}` }))
         )
     ).pipe(Command.withDescription("Remove one ingredient line")),
+    Command.make("remove", { id: recipeArg() }, ({ id }) =>
+      withRpc((c) => c.recipeRemove({ id })).pipe(
+        Effect.andThen(Console.log(`removed ${id}`))
+      )
+    ).pipe(Command.withDescription("Delete a recipe (refused while any plan references it)")),
     Command.make(
       "set-step",
       { id: recipeArg(), n: Argument.integer("n"), text: Argument.string("text") },
