@@ -48,6 +48,12 @@ Typed service errors surface as `RpcFailure { reason: "<ErrorTag>" }`.
 6. **Activate** once agreed: `planActivate`.
 7. **Log the session**: `journalLog` (author: "agent") with what was decided and why.
 8. **Update guidance** if targets/preferences changed: `guidanceUpdate`.
+9. **Nutrition fill-in**: whenever Shane names a brand ("Fairlife", "Liberté 0%"),
+   capture its label as `ingredient set-nutrition <id> --cup 1 --kcal … --protein …
+   [--carbs … --fat …]`. Facts come from the label Shane reads out or a verified
+   web lookup of that exact product — NEVER from memory or a similar product;
+   wrong macros are worse than none. Same session, also grab calibrations when
+   they surface ("a tbsp weighed 18 g" → `ingredient calibrate --tbsp-weighs 18`).
 
 ## Mid-week adjustments (Shane reports conversationally)
 
