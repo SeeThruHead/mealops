@@ -1,6 +1,7 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
 import type { WeekPlan } from "@mealops/domain/entities"
+import { cooksOf, isCookItem, prepsOf } from "@mealops/domain/entities"
 import {
   makeDateISO,
   makeMealId,
@@ -18,8 +19,9 @@ const basePlan = (id: string, status: WeekPlan["status"]): WeekPlan => ({
   weekStart: makeWeekStart("2026-07-19"),
   status,
   theme: "test",
-  meals: [
+  items: [
     {
+      _tag: "Cook" as const,
       id: makeMealId("m-1"),
       date: makeDateISO("2026-07-21"),
       slot: "dinner",
@@ -29,7 +31,6 @@ const basePlan = (id: string, status: WeekPlan["status"]): WeekPlan => ({
       state: { _tag: "Planned" }
     }
   ],
-  tasks: [],
   orders: []
 })
 
@@ -90,7 +91,7 @@ describe("Planning", () => {
           recipeId: makeRecipeId("r-reheat-braise"),
           cookKind: "reheat"
         })
-        return swapped.meals.at(0)
+        return cooksOf(swapped.items).at(0)
       })
     )
     expect(result?.recipeId).toBe("r-reheat-braise")
@@ -100,10 +101,9 @@ describe("Planning", () => {
       [
         {
           ...basePlan("p-1", "active"),
-          meals: basePlan("p-1", "active").meals.map((m) => ({
-            ...m,
-            state: { _tag: "Cooked", on: makeDateISO("2026-07-21") }
-          }))
+          items: basePlan("p-1", "active").items.map((m) =>
+            isCookItem(m) ? { ...m, state: { _tag: "Cooked" as const, on: makeDateISO("2026-07-21") } } : m
+          )
         }
       ],
       Effect.gen(function* () {
@@ -122,7 +122,7 @@ describe("Planning", () => {
       Effect.gen(function* () {
         const planning = yield* Planning
         const updated = yield* planning.removeMeal(makePlanId("p-1"), makeMealId("m-1"))
-        return updated.meals
+        return cooksOf(updated.items)
       })
     )
     expect(meals).toHaveLength(0)
@@ -131,10 +131,9 @@ describe("Planning", () => {
       [
         {
           ...basePlan("p-1", "active"),
-          meals: basePlan("p-1", "active").meals.map((m) => ({
-            ...m,
-            state: { _tag: "Cooked", on: makeDateISO("2026-07-21") }
-          }))
+          items: basePlan("p-1", "active").items.map((m) =>
+            isCookItem(m) ? { ...m, state: { _tag: "Cooked" as const, on: makeDateISO("2026-07-21") } } : m
+          )
         }
       ],
       Effect.gen(function* () {
@@ -156,6 +155,7 @@ describe("Planning", () => {
 
   it("addTask amends an active plan; invalid amendments are rejected typed", async () => {
     const task = {
+      _tag: "Prep" as const,
       id: makeTaskId("t-new"),
       date: makeDateISO("2026-07-18"),
       title: "Whisk & freeze a pint",
@@ -172,9 +172,9 @@ describe("Planning", () => {
         return { withTask, dupe, removed, missing }
       })
     )
-    expect(result.withTask.tasks.map((t) => t.id)).toEqual(["t-new"])
+    expect(prepsOf(result.withTask.items).map((t) => t.id)).toEqual(["t-new"])
     expect(result.dupe._tag).toBe("PlanAmendmentRejected")
-    expect(result.removed.tasks).toHaveLength(0)
+    expect(prepsOf(result.removed.items)).toHaveLength(0)
     expect(result.missing._tag).toBe("TaskNotFound")
   })
 

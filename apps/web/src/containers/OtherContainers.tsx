@@ -2,6 +2,7 @@ import { Grid, Modal, Stack, Title } from "@mantine/core"
 import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react"
 import { useState } from "react"
 import type { Recipe } from "@mealops/domain/entities"
+import { cooksOf, prepsOf } from "@mealops/domain/entities"
 import { makeKcal, makeLeadTimeDays, makeProteinGrams, makeVendorId } from "@mealops/domain/primitives"
 import {
   Calendar,
@@ -58,11 +59,13 @@ function CalendarView({ plan, onSelectDay }: { plan: NonNullable<ReturnType<type
   const date = today()
 
   const nameOf = new Map(recipes.map((r) => [r.id, r.name]))
-  const dates = [...new Set(plan.meals.map((m) => m.date))]
+  const planMeals = cooksOf(plan.items)
+  const planTasks = prepsOf(plan.items)
+  const dates = [...new Set(planMeals.map((m) => m.date))]
   const days = dates.map((d) => ({
     date: d,
     isDraft: plan.status === "draft",
-    meals: plan.meals
+    meals: planMeals
       .filter((m) => (m.date) === d)
       .map((m) => ({
         id: m.id,
@@ -71,7 +74,7 @@ function CalendarView({ plan, onSelectDay }: { plan: NonNullable<ReturnType<type
         cooked: m.state._tag === "Cooked"
       })),
     markers: [
-      ...plan.tasks
+      ...planTasks
         .filter((t) => (t.date) === d)
         .map((t) => ({ kind: "prep" as const, label: t.title })),
       ...plan.orders

@@ -1,6 +1,7 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
 import type { Quantity, Recipe, StockHolding, WeekPlan } from "@mealops/domain/entities"
+import { cooksOf, prepsOf } from "@mealops/domain/entities"
 import {
   makeDateISO,
   makeGrams,
@@ -53,8 +54,9 @@ const plan: WeekPlan = {
   weekStart: makeWeekStart("2026-07-19"),
   status: "active",
   theme: "test",
-  meals: [
+  items: [
     {
+      _tag: "Cook" as const,
       id: makeMealId("m-braise"),
       date: makeDateISO("2026-07-21"),
       slot: "dinner",
@@ -62,16 +64,16 @@ const plan: WeekPlan = {
       cookKind: "cook",
       portions: makePortionCount(4),
       state: { _tag: "Planned" }
-    }
-  ],
-  tasks: [
+    },
     {
+      _tag: "Prep" as const,
       id: makeTaskId("t-butcher"),
       date: makeDateISO("2026-07-19"),
       title: "Butcher chicken",
       state: { _tag: "Open" }
     },
     {
+      _tag: "Prep" as const,
       id: makeTaskId("t-stock"),
       date: makeDateISO("2026-07-19"),
       title: "Carcass → stock",
@@ -102,7 +104,7 @@ describe("Kitchen", () => {
       })
     )
     expect(result.report.shortfalls).toHaveLength(0)
-    expect(result.report.plan.meals.at(0)?.state).toEqual({ _tag: "Cooked", on: "2026-07-21" })
+    expect(cooksOf(result.report.plan.items).at(0)?.state).toEqual({ _tag: "Cooked", on: "2026-07-21" })
     const chuck = result.fridge.find((s) => s.ingredientId === "i-chuck")
     expect(chuck?.quantity).toEqual(grams(100))
     expect(result.fridge).toHaveLength(2)
@@ -125,8 +127,9 @@ describe("Kitchen", () => {
     const reheatPlan: WeekPlan = {
       ...plan,
       id: makePlanId("p-2"),
-      meals: [
+      items: [
         {
+          _tag: "Cook" as const,
           id: makeMealId("m-reheat"),
           date: makeDateISO("2026-07-22"),
           slot: "lunch",
@@ -155,7 +158,7 @@ describe("Kitchen", () => {
         return { rep, pantry: yield* pantry.wholePantry() }
       }).pipe(Effect.provide(layer), Effect.orDie)
     )
-    expect(result.rep.plan.meals.at(0)?.state).toEqual({ _tag: "Cooked", on: "2026-07-22" })
+    expect(cooksOf(result.rep.plan.items).at(0)?.state).toEqual({ _tag: "Cooked", on: "2026-07-22" })
     expect(result.rep.shortfalls).toHaveLength(0)
     expect(result.pantry).toEqual(stock)
   })
@@ -167,6 +170,6 @@ describe("Kitchen", () => {
         return yield* kitchen.completeTask(plan.id, makeTaskId("t-butcher"))
       })
     )
-    expect(updated.tasks.find((t) => t.id === "t-butcher")?.state).toEqual({ _tag: "Done" })
+    expect(prepsOf(updated.items).find((t) => t.id === "t-butcher")?.state).toEqual({ _tag: "Done" })
   })
 })

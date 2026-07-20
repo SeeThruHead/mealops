@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import type { Ingredient, PlannedMeal, Quantity, Recipe, IngredientStock } from "./entities.ts"
+import type { Ingredient, CookItem, Quantity, Recipe, IngredientStock } from "./entities.ts"
 import { projectDepletion } from "./rules.ts"
 import {
   makeCount,
@@ -47,7 +47,8 @@ const recipe = (id: string, lines: ReadonlyArray<[string, Quantity]>): Recipe =>
   tags: []
 })
 
-const meal = (id: string, date: string, recipeId: string, cooked = false): PlannedMeal => ({
+const meal = (id: string, date: string, recipeId: string, cooked = false): CookItem => ({
+  _tag: "Cook",
   id: makeMealId(id),
   date: makeDateISO(date),
   slot: "dinner",

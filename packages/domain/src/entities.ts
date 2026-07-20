@@ -210,7 +210,7 @@ export const CookState = Schema.Union([
 ])
 export type CookState = typeof CookState.Type
 
-export const PlannedMeal = Schema.Struct({
+export const CookItem = Schema.TaggedStruct("Cook", {
   id: MealId,
   date: DateISO,
   slot: MealSlot,
@@ -219,7 +219,7 @@ export const PlannedMeal = Schema.Struct({
   portions: PortionCount,
   state: CookState
 })
-export type PlannedMeal = typeof PlannedMeal.Type
+export type CookItem = typeof CookItem.Type
 
 export const TaskState = Schema.Union([
   Schema.TaggedStruct("Open", {}),
@@ -227,7 +227,7 @@ export const TaskState = Schema.Union([
 ])
 export type TaskState = typeof TaskState.Type
 
-export const PrepTask = Schema.Struct({
+export const PrepItem = Schema.TaggedStruct("Prep", {
   id: TaskId,
   date: DateISO,
   title: Schema.String.check(Schema.isNonEmpty()),
@@ -235,7 +235,7 @@ export const PrepTask = Schema.Struct({
 
   state: TaskState
 })
-export type PrepTask = typeof PrepTask.Type
+export type PrepItem = typeof PrepItem.Type
 
 export const OrderItem = Schema.Struct({
   ingredientId: IngredientId,
@@ -270,39 +270,41 @@ const dayOffset = (weekStart: string, date: string): number =>
 
 const allUnique = (ids: ReadonlyArray<string>): boolean => new Set(ids).size === ids.length
 
+export const DayItem = Schema.Union([CookItem, PrepItem])
+export type DayItem = typeof DayItem.Type
+
+export const isCookItem = Schema.is(CookItem)
+export const isPrepItem = Schema.is(PrepItem)
+
+export const cooksOf = (items: ReadonlyArray<DayItem>): ReadonlyArray<CookItem> =>
+  items.filter(isCookItem)
+
+export const prepsOf = (items: ReadonlyArray<DayItem>): ReadonlyArray<PrepItem> =>
+  items.filter(isPrepItem)
+
 export const WeekPlan = Schema.Struct({
   id: PlanId,
   weekStart: WeekStart,
   status: PlanStatus,
   theme: Schema.String,
-  meals: Schema.Array(PlannedMeal),
-  tasks: Schema.Array(PrepTask),
+  items: Schema.Array(DayItem),
   orders: Schema.Array(VendorOrder)
 }).check(
   Schema.makeFilter(
-    (p: { weekStart: string; meals: ReadonlyArray<{ date: string }> }) =>
-      p.meals.every((m) => {
-        const d = dayOffset(p.weekStart, m.date)
-        return d >= 0 && d <= 6
-      }) || "every meal date must fall within the plan week"
-  ),
-  Schema.makeFilter(
-    (p: { weekStart: string; tasks: ReadonlyArray<{ date: string }> }) =>
-      p.tasks.every((t) => {
-        const d = dayOffset(p.weekStart, t.date)
-        return d >= -7 && d <= 6
-      }) || "every task date must fall within the plan week or the seven days before it"
+    (p: { weekStart: string; items: ReadonlyArray<{ _tag: string; date: string }> }) =>
+      p.items.every((i) => {
+        const d = dayOffset(p.weekStart, i.date)
+        return i._tag === "Cook" ? d >= 0 && d <= 6 : d >= -7 && d <= 6
+      }) ||
+      "cook items must fall within the plan week; prep items may run up to seven days early"
   ),
   Schema.makeFilter(
     (p: {
-      meals: ReadonlyArray<{ id: string }>
-      tasks: ReadonlyArray<{ id: string }>
+      items: ReadonlyArray<{ id: string }>
       orders: ReadonlyArray<{ id: string }>
     }) =>
-      (allUnique(p.meals.map((m) => m.id)) &&
-        allUnique(p.tasks.map((t) => t.id)) &&
-        allUnique(p.orders.map((o) => o.id))) ||
-      "meal, task, and order ids must be unique within the plan"
+      (allUnique(p.items.map((i) => i.id)) && allUnique(p.orders.map((o) => o.id))) ||
+      "item and order ids must be unique within the plan"
   )
 )
 export type WeekPlan = typeof WeekPlan.Type

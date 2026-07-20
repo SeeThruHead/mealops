@@ -1,6 +1,7 @@
 import { Context, Data, Effect, Layer } from "effect"
 import type { WeekPlan } from "@mealops/domain/entities"
 import type { DateISO, MealId, PlanId, TaskId } from "@mealops/domain/primitives"
+import { isCookItem, isPrepItem } from "@mealops/domain/entities"
 import { consumeForCook, type InsufficientStock } from "@mealops/domain/rules"
 import {
   IngredientRepo,
@@ -58,7 +59,7 @@ export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | Rec
         cookMeal: (planId, mealId, cookedOn) =>
           Effect.gen(function* () {
             const plan = yield* planRepo.get(planId)
-            const meal = plan.meals.find((m) => m.id === mealId)
+            const meal = plan.items.filter(isCookItem).find((m) => m.id === mealId)
             if (!meal) return yield* new MealNotFound({ planId, mealId })
             if (meal.state._tag === "Cooked") return yield* new MealAlreadyCooked({ mealId })
             const recipe = yield* recipeRepo.get(meal.recipeId)
@@ -84,8 +85,8 @@ export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | Rec
 
             const updated: WeekPlan = {
               ...plan,
-              meals: plan.meals.map((m) =>
-                m.id === mealId ? { ...m, state: { _tag: "Cooked", on: cookedOn } } : m
+              items: plan.items.map((m) =>
+                isCookItem(m) && m.id === mealId ? { ...m, state: { _tag: "Cooked", on: cookedOn } } : m
               )
             }
             const saved = yield* planRepo.upsert(updated)
@@ -95,12 +96,14 @@ export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | Rec
         completeTask: (planId, taskId) =>
           Effect.gen(function* () {
             const plan = yield* planRepo.get(planId)
-            if (!plan.tasks.some((t) => t.id === taskId)) {
+            if (!plan.items.filter(isPrepItem).some((t) => t.id === taskId)) {
               return yield* new TaskNotFound({ taskId })
             }
             const updated: WeekPlan = {
               ...plan,
-              tasks: plan.tasks.map((t) => (t.id === taskId ? { ...t, state: { _tag: "Done" } } : t))
+              items: plan.items.map((t) =>
+                isPrepItem(t) && t.id === taskId ? { ...t, state: { _tag: "Done" } } : t
+              )
             }
             return yield* planRepo.upsert(updated)
           })

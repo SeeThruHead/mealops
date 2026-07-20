@@ -8,10 +8,11 @@ import { Argument, Command, Flag } from "effect/unstable/cli"
 import { MealOpsRpcs } from "@mealops/services/rpc"
 import type { MealChange } from "@mealops/services/planning"
 import { netOfTare, volumeOf } from "@mealops/domain/rules"
+import { cooksOf, prepsOf } from "@mealops/domain/entities"
 import {
   Household,
   Ingredient,
-  PrepTask,
+  PrepItem,
   Recipe,
   StockHolding,
   Vendor,
@@ -640,8 +641,8 @@ const dayClear = Command.make(
     withRpc((c) =>
       Effect.gen(function* () {
         const plan = yield* c.planFor({ date })
-        const meals = plan.meals.filter((m) => m.date === date && m.state._tag === "Planned")
-        const tasks = plan.tasks.filter((t) => t.date === date && t.state._tag === "Open")
+        const meals = cooksOf(plan.items).filter((m) => m.date === date && m.state._tag === "Planned")
+        const tasks = prepsOf(plan.items).filter((t) => t.date === date && t.state._tag === "Open")
         yield* Effect.forEach(
           meals,
           (m) => c.planRemoveMeal({ planId: plan.id, mealId: m.id }),
@@ -691,11 +692,11 @@ const plan = Command.make("plan").pipe(
       withRpc((c) => c.planActivate({ planId: id })).pipe(Effect.flatMap(show))
     ).pipe(Command.withDescription("Activate a drafted plan")),
     Command.make("add-task", { id: planArg(), json: jsonFlag, file: fileFlag }, ({ id, json, file }) =>
-      decodePayload(PrepTask, json, file).pipe(
+      decodePayload(PrepItem, json, file).pipe(
         Effect.flatMap((task) => withRpc((c) => c.planAddTask({ planId: id, task }))),
         Effect.flatMap(show)
       )
-    ).pipe(Command.withDescription("Add a prep task to any plan, active included (PrepTask JSON)")),
+    ).pipe(Command.withDescription("Add a prep task to any plan, active included (PrepItem JSON)")),
     Command.make(
       "remove-task",
       { plan: planArg(), task: Argument.string("taskId").pipe(Argument.withSchema(TaskId)) },

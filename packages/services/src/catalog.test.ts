@@ -50,8 +50,9 @@ const layer = Layer.mergeAll(recipeCatalogLive, journalLive, vendorsLive).pipe(
           weekStart: makeWeekStart("2026-07-19"),
           status: "active",
           theme: "t",
-          meals: [
+          items: [
             {
+              _tag: "Cook" as const,
               id: makeMealId("m-1"),
               date: makeDateISO("2026-07-20"),
               slot: "dinner",
@@ -61,7 +62,6 @@ const layer = Layer.mergeAll(recipeCatalogLive, journalLive, vendorsLive).pipe(
               state: { _tag: "Planned" }
             }
           ],
-          tasks: [],
           orders: []
         }
       ]),

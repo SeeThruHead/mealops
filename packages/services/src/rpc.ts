@@ -9,7 +9,7 @@ import {
   JournalDraft as JournalDraftSchema,
   JournalNote as JournalNoteSchema,
   PlanningGuidance as GuidanceSchema,
-  PrepTask as PrepTaskSchema,
+  PrepItem as PrepItemSchema,
   Recipe as RecipeSchema,
   StockHolding as StockHoldingSchema,
   WeekPlan as WeekPlanSchema,
@@ -59,7 +59,7 @@ export const MealOpsRpcs = RpcGroup.make(
   Rpc.make("planFor", { payload: { date: DateISO }, success: WeekPlanSchema, error: RpcFailure }),
   Rpc.make("planAll", { success: Schema.Array(WeekPlanSchema) }),
   Rpc.make("planAddTask", {
-    payload: { planId: PlanId, task: PrepTaskSchema },
+    payload: { planId: PlanId, task: PrepItemSchema },
     success: WeekPlanSchema,
     error: RpcFailure
   }),

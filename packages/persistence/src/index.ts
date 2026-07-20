@@ -193,7 +193,22 @@ export const migrate = Effect.gen(function* () {
 
 const decodeStock = Schema.decodeUnknownSync(StockHoldingSchema)
 const decodeRecipe = Schema.decodeUnknownSync(RecipeSchema)
-const decodePlan = Schema.decodeUnknownSync(WeekPlanSchema)
+const decodePlanStrict = Schema.decodeUnknownSync(WeekPlanSchema)
+
+const migratePlanDoc = (doc: unknown): unknown => {
+  if (typeof doc !== "object" || doc === null || "items" in doc) return doc
+  const record: Record<string, unknown> = { ...doc }
+  const { meals, tasks, ...rest } = record
+  if (!Array.isArray(meals) || !Array.isArray(tasks)) return doc
+  const tagged = (tag: string) => (entry: unknown) =>
+    typeof entry === "object" && entry !== null ? { _tag: tag, ...entry } : entry
+  return {
+    ...rest,
+    items: [...meals.map(tagged("Cook")), ...tasks.map(tagged("Prep"))]
+  }
+}
+
+const decodePlan = (doc: unknown) => decodePlanStrict(migratePlanDoc(doc))
 const decodeIngredient = Schema.decodeUnknownSync(IngredientSchema)
 const decodeNote = Schema.decodeUnknownSync(JournalNoteSchema)
 const decodeHousehold = Schema.decodeUnknownSync(HouseholdSchema)

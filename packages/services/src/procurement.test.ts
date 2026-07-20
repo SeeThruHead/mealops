@@ -78,8 +78,9 @@ const plan: WeekPlan = {
   weekStart: makeWeekStart("2026-07-19"),
   status: "active",
   theme: "test",
-  meals: [
+  items: [
     {
+      _tag: "Cook" as const,
       id: makeMealId("m-salmon"),
       date: makeDateISO("2026-07-22"),
       slot: "dinner",
@@ -89,7 +90,6 @@ const plan: WeekPlan = {
       state: { _tag: "Planned" }
     }
   ],
-  tasks: [],
   orders: []
 }
 
@@ -241,6 +241,7 @@ describe("procurement economics", () => {
     const proposed = result.orders.filter((o) => o.state._tag === "Proposed")
     expect(proposed.map((o) => o.vendor)).toEqual(["loblaws"])
     const trip = proposed[0]
+    if (trip === undefined) throw new Error("expected a trip order")
     const riceLine = trip.items.find((i) => i.ingredientId === "i-rice")
     expect(riceLine?.quantity).toEqual(grams(150))
     const soyLine = trip.items.find((i) => i.ingredientId === "i-soy")

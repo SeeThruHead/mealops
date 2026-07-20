@@ -65,8 +65,9 @@ const plan: WeekPlan = {
   weekStart: makeWeekStart("2026-07-19"),
   status: "draft",
   theme: "contract test",
-  meals: [
+  items: [
     {
+      _tag: "Cook" as const,
       id: makeMealId("m-1"),
       date: makeDateISO("2026-07-20"),
       slot: "dinner",
@@ -76,7 +77,6 @@ const plan: WeekPlan = {
       state: { _tag: "Planned" }
     }
   ],
-  tasks: [],
   orders: []
 }
 
@@ -154,7 +154,7 @@ const contract = (name: string, layer: () => Layer.Layer<Repos, unknown>) => {
       )
       expect(result.recipe).toEqual(recipe)
       expect(result.plan.status).toBe("active")
-      expect(result.plan.meals).toEqual(plan.meals)
+      expect(result.plan.items).toEqual(plan.items)
       expect(result.all).toHaveLength(1)
     })
 

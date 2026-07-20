@@ -1,6 +1,7 @@
 import { Context, Effect, Layer } from "effect"
 import type { DepletionLine, WeekPlan } from "@mealops/domain/entities"
 import type { DateISO } from "@mealops/domain/primitives"
+import { cooksOf } from "@mealops/domain/entities"
 import { projectDepletion, relevantPlan } from "@mealops/domain/rules"
 import { IngredientRepo, PlanRepo, RecipeRepo, StockRepo } from "./repos.ts"
 
@@ -30,7 +31,7 @@ export const forecastLive: Layer.Layer<
           const plans = yield* planRepo.all()
           const recipes = yield* recipeRepo.all()
           const ingredients = yield* ingredientRepo.all()
-          const meals = relevantPlan(plans, today)?.meals ?? []
+          const meals = cooksOf(relevantPlan(plans, today)?.items ?? [])
           const nameOf = new Map(ingredients.map((i) => [i.id, i.name]))
           return projectDepletion(stock, meals, recipes, ingredients, today).map((p) => ({
             ...p,

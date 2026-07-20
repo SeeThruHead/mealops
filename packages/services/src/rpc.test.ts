@@ -37,8 +37,7 @@ const emptyWeek: WeekPlan = {
   weekStart: makeWeekStart("2026-07-19"),
   status: "draft",
   theme: "rpc test",
-  meals: [],
-  tasks: [],
+  items: [],
   orders: []
 }
 

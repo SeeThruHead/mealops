@@ -1,8 +1,9 @@
 import { Context, Data, Effect, Layer, Schema } from "effect"
 import { CookKind as CookKindSchema, WeekPlan as WeekPlanSchema } from "@mealops/domain/entities"
-import type { CookKind, PrepTask, WeekPlan } from "@mealops/domain/entities"
+import type { CookKind, PrepItem, WeekPlan } from "@mealops/domain/entities"
 import { RecipeId as RecipeIdSchema } from "@mealops/domain/primitives"
 import type { DateISO, MealId, PlanId, RecipeId, TaskId, WeekStart } from "@mealops/domain/primitives"
+import { isCookItem, isPrepItem } from "@mealops/domain/entities"
 import { relevantPlan } from "@mealops/domain/rules"
 import { PlanNotFound, PlanRepo } from "./repos.ts"
 import { MealNotFound, TaskNotFound } from "./kitchen.ts"
@@ -40,7 +41,7 @@ export interface PlanningApi {
 
   readonly addTask: (
     planId: PlanId,
-    task: PrepTask
+    task: PrepItem
   ) => Effect.Effect<WeekPlan, PlanNotFound | PlanAmendmentRejected>
 
   readonly removeTask: (
@@ -102,19 +103,19 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
       swapMeal: (planId, mealId, change) =>
         Effect.gen(function* () {
           const plan = yield* repo.get(planId)
-          const meal = plan.meals.find((m) => m.id === mealId)
+          const meal = plan.items.filter(isCookItem).find((m) => m.id === mealId)
           if (!meal) return yield* new MealNotFound({ planId, mealId })
           if (meal.state._tag === "Cooked") return yield* new MealAlreadyHappened({ mealId })
           return yield* repo.upsert({
             ...plan,
-            meals: plan.meals.map((m) =>
-              m.id === mealId
+            items: plan.items.map((i) =>
+              isCookItem(i) && i.id === mealId
                 ? {
-                    ...m,
-                    recipeId: change.recipeId ?? m.recipeId,
-                    cookKind: change.cookKind ?? m.cookKind
+                    ...i,
+                    recipeId: change.recipeId ?? i.recipeId,
+                    cookKind: change.cookKind ?? i.cookKind
                   }
-                : m
+                : i
             )
           })
         }),
@@ -131,19 +132,19 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
       addTask: (planId, task) =>
         Effect.gen(function* () {
           const plan = yield* repo.get(planId)
-          const updated = yield* validated(planId, { ...plan, tasks: [...plan.tasks, task] })
+          const updated = yield* validated(planId, { ...plan, items: [...plan.items, task] })
           return yield* repo.upsert(updated)
         }),
 
       removeTask: (planId, taskId) =>
         Effect.gen(function* () {
           const plan = yield* repo.get(planId)
-          if (!plan.tasks.some((t) => t.id === taskId)) {
+          if (!plan.items.filter(isPrepItem).some((t) => t.id === taskId)) {
             return yield* new TaskNotFound({ taskId })
           }
           const updated = yield* validated(planId, {
             ...plan,
-            tasks: plan.tasks.filter((t) => t.id !== taskId)
+            items: plan.items.filter((i) => !(isPrepItem(i) && i.id === taskId))
           })
           return yield* repo.upsert(updated)
         }),
@@ -151,12 +152,12 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
       removeMeal: (planId, mealId) =>
         Effect.gen(function* () {
           const plan = yield* repo.get(planId)
-          const meal = plan.meals.find((m) => m.id === mealId)
+          const meal = plan.items.filter(isCookItem).find((m) => m.id === mealId)
           if (!meal) return yield* new MealNotFound({ planId, mealId })
           if (meal.state._tag === "Cooked") return yield* new MealAlreadyHappened({ mealId })
           return yield* repo.upsert({
             ...plan,
-            meals: plan.meals.filter((m) => m.id !== mealId)
+            items: plan.items.filter((i) => !(isCookItem(i) && i.id === mealId))
           })
         })
     } satisfies PlanningApi

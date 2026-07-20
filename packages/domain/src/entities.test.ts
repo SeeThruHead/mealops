@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { decodeRecipe, decodeStockHolding, decodeWeekPlan } from "./entities.ts"
+import { decodeRecipe, decodeStockHolding, decodeWeekPlan, prepsOf } from "./entities.ts"
 
 const padKrapow = {
   id: "r-padkrapow",
@@ -67,8 +67,9 @@ describe("WeekPlan aggregate", () => {
     weekStart: "2026-07-19",
     status: "active",
     theme: "Freezer burn-down, Thai lean",
-    meals: [
+    items: [
       {
+        _tag: "Cook",
         id: "m-1",
         date: "2026-07-19",
         slot: "dinner",
@@ -76,11 +77,9 @@ describe("WeekPlan aggregate", () => {
         cookKind: "cook",
         portions: 1,
         state: { _tag: "Planned" }
-      }
-    ],
-    tasks: [
-      { id: "t-1", date: "2026-07-19", title: "Butcher whole chicken", state: { _tag: "Open" } },
-      { id: "t-2", date: "2026-07-20", title: "Carcass → stock", state: { _tag: "Open" } }
+      },
+      { _tag: "Prep", id: "t-1", date: "2026-07-19", title: "Butcher whole chicken", state: { _tag: "Open" } },
+      { _tag: "Prep", id: "t-2", date: "2026-07-20", title: "Carcass → stock", state: { _tag: "Open" } }
     ],
     orders: [
       {
@@ -98,7 +97,7 @@ describe("WeekPlan aggregate", () => {
   it("decodes a full week", () => {
     const p = decodeWeekPlan(plan)
     expect(p.weekStart).toBe("2026-07-19")
-    expect(p.tasks.at(1)?.title).toBe("Carcass → stock")
+    expect(prepsOf(p.items).at(1)?.title).toBe("Carcass → stock")
   })
   it("rejects a week that starts on a Thursday", () => {
     expect(() => decodeWeekPlan({ ...plan, weekStart: "2026-07-16" })).toThrow()
@@ -108,33 +107,30 @@ describe("WeekPlan aggregate", () => {
       decodeWeekPlan({ ...plan, orders: [{ ...plan.orders[0], items: [] }] })
     ).toThrow()
   })
-  it("rejects a meal dated outside the plan week", () => {
+  it("rejects a cook item dated outside the plan week", () => {
     expect(() =>
-      decodeWeekPlan({ ...plan, meals: [{ ...plan.meals[0], date: "2026-07-26" }] })
+      decodeWeekPlan({ ...plan, items: [{ ...plan.items[0], date: "2026-07-26" }] })
     ).toThrow()
     expect(() =>
-      decodeWeekPlan({ ...plan, meals: [{ ...plan.meals[0], date: "2026-07-18" }] })
+      decodeWeekPlan({ ...plan, items: [{ ...plan.items[0], date: "2026-07-18" }] })
     ).toThrow()
   })
-  it("accepts a prep task up to a week early, rejects earlier or post-week", () => {
-    const early = { id: "t-0", date: "2026-07-18", title: "Freeze pints", state: { _tag: "Open" } }
-    expect(decodeWeekPlan({ ...plan, tasks: [...plan.tasks, early] }).tasks).toHaveLength(3)
+  it("accepts a prep item up to a week early, rejects earlier or post-week", () => {
+    const early = { _tag: "Prep", id: "t-0", date: "2026-07-18", title: "Freeze pints", state: { _tag: "Open" } }
+    expect(prepsOf(decodeWeekPlan({ ...plan, items: [...plan.items, early] }).items)).toHaveLength(3)
     expect(() =>
-      decodeWeekPlan({ ...plan, tasks: [{ ...early, date: "2026-07-12" }] })
+      decodeWeekPlan({ ...plan, items: [{ ...early, date: "2026-07-12" }] })
     ).not.toThrow()
     expect(() =>
-      decodeWeekPlan({ ...plan, tasks: [{ ...early, date: "2026-07-11" }] })
+      decodeWeekPlan({ ...plan, items: [{ ...early, date: "2026-07-11" }] })
     ).toThrow()
     expect(() =>
-      decodeWeekPlan({ ...plan, tasks: [{ ...early, date: "2026-07-26" }] })
+      decodeWeekPlan({ ...plan, items: [{ ...early, date: "2026-07-26" }] })
     ).toThrow()
   })
   it("rejects duplicate ids within the plan", () => {
     expect(() =>
-      decodeWeekPlan({ ...plan, meals: [plan.meals[0], { ...plan.meals[0], slot: "lunch" }] })
-    ).toThrow()
-    expect(() =>
-      decodeWeekPlan({ ...plan, tasks: [plan.tasks[0], { ...plan.tasks[0], title: "again" }] })
+      decodeWeekPlan({ ...plan, items: [plan.items[0], { ...plan.items[0] }] })
     ).toThrow()
   })
 })

@@ -1,4 +1,5 @@
 import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react"
+import { cooksOf, prepsOf } from "@mealops/domain/entities"
 import * as AsyncResult from "effect/unstable/reactivity/AsyncResult"
 import type { DateISO } from "@mealops/domain/primitives"
 import { ErrorState, LoadingState, TodayView, type KitchenTask } from "@mealops/ui"
@@ -31,9 +32,11 @@ export function TodayContainer({
   }
   if (!AsyncResult.isSuccess(planResult)) return <LoadingState rows={4} />
   const plan = planResult.value
+  const planMeals = plan === null ? [] : cooksOf(plan.items)
+  const planTasks = plan === null ? [] : prepsOf(plan.items)
 
   const recipeById = new Map(recipes.map((r) => [r.id, r]))
-  const meals = (plan?.meals ?? [])
+  const meals = planMeals
     .filter((m) => m.date === date)
     .map((m) => {
       const recipe = recipeById.get(m.recipeId)
@@ -50,7 +53,7 @@ export function TodayContainer({
       }
     })
 
-  const tasks: ReadonlyArray<KitchenTask> = (plan?.tasks ?? [])
+  const tasks: ReadonlyArray<KitchenTask> = planTasks
     .filter((t) => t.date === date)
     .map((t) => ({
       id: t.id,
@@ -91,15 +94,15 @@ export function TodayContainer({
       orders={orderCards}
       nudges={[]}
       onMealCooked={(mealId) => {
-        const meal = plan?.meals.find((m) => m.id === mealId)
+        const meal = planMeals.find((m) => m.id === mealId)
         if (plan && meal) cook({ planId: plan.id, mealId: meal.id, date })
       }}
       onOpenRecipe={(mealId) => {
-        const meal = plan?.meals.find((m) => (m.id) === mealId)
+        const meal = planMeals.find((m) => (m.id) === mealId)
         if (meal) onOpenRecipe(meal.recipeId)
       }}
       onTaskToggle={(taskId) => {
-        const task = plan?.tasks.find((t) => t.id === taskId)
+        const task = planTasks.find((t) => t.id === taskId)
         if (plan && task) completeTask({ planId: plan.id, taskId: task.id })
       }}
       onThawToggle={() => {}}

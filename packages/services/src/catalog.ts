@@ -1,5 +1,6 @@
 import { Context, Data, Effect, Layer } from "effect"
 import type { Household, Ingredient, JournalDraft, JournalNote, Recipe } from "@mealops/domain/entities"
+import { cooksOf } from "@mealops/domain/entities"
 import { makeDateTimeMinute, makeNoteId } from "@mealops/domain/primitives"
 import type { IngredientId, PlanId, RecipeId } from "@mealops/domain/primitives"
 import {
@@ -47,7 +48,7 @@ export const recipeCatalogLive: Layer.Layer<RecipeCatalog, never, RecipeRepo | I
           Effect.gen(function* () {
             yield* recipes.get(id)
             const using = (yield* plans.all())
-              .filter((p) => p.meals.some((m) => m.recipeId === id))
+              .filter((p) => cooksOf(p.items).some((m) => m.recipeId === id))
               .map((p) => p.id)
             if (using.length > 0) return yield* new RecipeInUse({ id, planIds: using })
             return yield* recipes.remove(id)

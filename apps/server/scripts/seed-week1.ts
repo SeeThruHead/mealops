@@ -219,6 +219,7 @@ const day = (offset: number) => {
 
 let mealSeq = 0
 const meal = (offset: number, slot: "breakfast" | "lunch" | "dinner" | "dessert", recipeId: string, cookKind: "cook" | "reheat" | "no-cook" | "prep", portions = 1) => ({
+  _tag: "Cook" as const,
   id: makeMealId(`m-w1-${++mealSeq}`),
   date: day(offset),
   slot,
@@ -253,6 +254,7 @@ const MEALS = [
 ]
 
 const task = (id: string, offset: number, title: string, details?: string) => ({
+  _tag: "Prep" as const,
   id: makeTaskId(id),
   date: day(offset),
   title,
@@ -312,8 +314,7 @@ const program = Effect.gen(function* () {
       weekStart: makeWeekStart(W),
       status: "draft",
       theme: "Week 1: freezer burn-down, braise backbone, Thai/Chinese woks",
-      meals: MEALS,
-      tasks: TASKS,
+      items: [...MEALS, ...TASKS],
       orders: []
     }
   })
@@ -333,7 +334,7 @@ const program = Effect.gen(function* () {
     }
   })
 
-  console.log(`plan ${active.id} ACTIVE — ${active.meals.length} meals, ${active.tasks.length} tasks`)
+  console.log(`plan ${active.id} ACTIVE — ${active.items.length} items`)
   for (const o of withOrders.orders) {
     console.log(`  order [${o.vendor}] by ${o.orderBy}: ${o.items.length} items`)
   }

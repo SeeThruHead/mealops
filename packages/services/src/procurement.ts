@@ -8,6 +8,7 @@ import type {
 } from "@mealops/domain/entities"
 import type { DateISO, IngredientId, OrderId, PlanId, VendorId } from "@mealops/domain/primitives"
 import { makeOrderId, makeStockItemId } from "@mealops/domain/primitives"
+import { cooksOf } from "@mealops/domain/entities"
 import { convertQuantity, leadDaysFor, orderByDateFor, withAmount } from "@mealops/domain/rules"
 import {
   HouseholdRepo,
@@ -96,7 +97,7 @@ export const procurementLive: Layer.Layer<
           const catalog = new Map((yield* ingredientRepo.all()).map((i) => [i.id, i]))
 
           const needs = new Map<IngredientId, { qty: Quantity; earliest: DateISO }>()
-          for (const meal of plan.meals) {
+          for (const meal of cooksOf(plan.items)) {
             if (meal.state._tag === "Cooked" || meal.date < today || meal.cookKind === "reheat") continue
             const recipe = yield* recipeRepo
               .get(meal.recipeId)

@@ -1,5 +1,5 @@
 import { Data, Result } from "effect"
-import type { DepletionTier, Ingredient, IngredientStock, MeasurementProfile, PlannedMeal, PrepTask, Quantity, Recipe, RecipeIngredient, VendorOrder } from "./entities.ts"
+import type { DepletionTier, Ingredient, IngredientStock, MeasurementProfile, CookItem, PrepItem, Quantity, Recipe, RecipeIngredient, VendorOrder } from "./entities.ts"
 import { makeCount, makeDateISO, makeGrams, makeLeadTimeDays, makeMillilitres, type DateISO, type IngredientId, type LeadTimeDays, type PortionCount, type WeekStart } from "./primitives.ts"
 
 export class UnitMismatch extends Data.TaggedError("UnitMismatch")<{
@@ -176,7 +176,7 @@ const TIER_ORDER: Record<DepletionTier, number> = {
 
 export const projectDepletion = (
   stock: ReadonlyArray<IngredientStock>,
-  meals: ReadonlyArray<PlannedMeal>,
+  meals: ReadonlyArray<CookItem>,
   recipes: ReadonlyArray<Recipe>,
   ingredients: ReadonlyArray<Ingredient>,
   today: DateISO

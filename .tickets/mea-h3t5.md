@@ -1,6 +1,6 @@
 ---
 id: mea-h3t5
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-07-19T21:59:43Z
