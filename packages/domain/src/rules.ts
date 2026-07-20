@@ -112,21 +112,31 @@ export const consumeForCook = (
   stock: ReadonlyArray<IngredientStock>,
   ingredients: ReadonlyArray<RecipeIngredient>,
   recipeServings: PortionCount,
-  portionsCooked: PortionCount
+  portionsCooked: PortionCount,
+  profiles?: ReadonlyMap<IngredientId, MeasurementProfile | undefined>
 ): CookOutcome => {
   const scale = portionsCooked / recipeServings
   const working = stock.map((s) => ({ ...s }))
   const shortfalls: Array<InsufficientStock> = []
 
   for (const line of ingredients) {
+    const profile = profiles?.get(line.ingredientId)
     let remaining = withAmount(line.quantity, amountOf(line.quantity) * scale)
     for (const item of working) {
       if (item.ingredientId !== line.ingredientId) continue
-      if (item.quantity._tag !== remaining._tag) continue
       if (quantityIsEmpty(remaining)) break
-      const take = Math.min(amountOf(item.quantity), amountOf(remaining))
+      if (item.quantity._tag === remaining._tag) {
+        const take = Math.min(amountOf(item.quantity), amountOf(remaining))
+        item.quantity = withAmount(item.quantity, amountOf(item.quantity) - take)
+        remaining = withAmount(remaining, amountOf(remaining) - take)
+        continue
+      }
+      const inItemUnit = convertQuantity(remaining, item.quantity._tag, profile)
+      if (inItemUnit === null) continue
+      const take = Math.min(amountOf(item.quantity), amountOf(inItemUnit))
       item.quantity = withAmount(item.quantity, amountOf(item.quantity) - take)
-      remaining = withAmount(remaining, amountOf(remaining) - take)
+      const leftover = withAmount(inItemUnit, amountOf(inItemUnit) - take)
+      remaining = convertQuantity(leftover, remaining._tag, profile) ?? leftover
     }
     if (!quantityIsEmpty(remaining)) {
       const available = stock
@@ -176,6 +186,7 @@ export const projectDepletion = (
     (m) => m.state._tag === "Planned" && m.date >= today && m.cookKind !== "reheat"
   )
 
+  const profileById = new Map(ingredients.map((i) => [i.id, i.measurement]))
   const need = new Map<IngredientId, Quantity>()
   for (const meal of remaining) {
     const recipe = recipeById.get(meal.recipeId)
@@ -184,11 +195,16 @@ export const projectDepletion = (
     for (const line of recipe.ingredients) {
       const scaled = withAmount(line.quantity, amountOf(line.quantity) * scale)
       const prior = need.get(line.ingredientId)
-      if (prior === undefined || prior._tag !== scaled._tag) {
-        if (prior === undefined) need.set(line.ingredientId, scaled)
+      if (prior === undefined) {
+        need.set(line.ingredientId, scaled)
         continue
       }
-      need.set(line.ingredientId, withAmount(prior, amountOf(prior) + amountOf(scaled)))
+      const addable =
+        prior._tag === scaled._tag
+          ? scaled
+          : convertQuantity(scaled, prior._tag, profileById.get(line.ingredientId))
+      if (addable === null) continue
+      need.set(line.ingredientId, withAmount(prior, amountOf(prior) + amountOf(addable)))
     }
   }
 
@@ -201,9 +217,21 @@ export const projectDepletion = (
     if (unit === undefined) continue
 
     const available = stock
-      .filter((s) => s.ingredientId === ingredient.id && s.quantity._tag === unit._tag)
-      .reduce((sum, s) => sum + amountOf(s.quantity), 0)
-    const needed = firstNeed !== undefined && firstNeed._tag === unit._tag ? amountOf(firstNeed) : 0
+      .filter((s) => s.ingredientId === ingredient.id)
+      .reduce((sum, s) => {
+        const inUnit =
+          s.quantity._tag === unit._tag
+            ? s.quantity
+            : convertQuantity(s.quantity, unit._tag, ingredient.measurement)
+        return inUnit === null ? sum : sum + amountOf(inUnit)
+      }, 0)
+    const neededQ =
+      firstNeed === undefined
+        ? null
+        : firstNeed._tag === unit._tag
+          ? firstNeed
+          : convertQuantity(firstNeed, unit._tag, ingredient.measurement)
+    const needed = neededQ === null ? 0 : amountOf(neededQ)
     const endOfWeek = available - needed
     const parAmount = par !== undefined && par._tag === unit._tag ? amountOf(par) : 0
 

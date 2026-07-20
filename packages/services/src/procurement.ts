@@ -8,7 +8,7 @@ import type {
 } from "@mealops/domain/entities"
 import type { DateISO, IngredientId, OrderId, PlanId, VendorId } from "@mealops/domain/primitives"
 import { makeOrderId, makeStockItemId } from "@mealops/domain/primitives"
-import { leadDaysFor, orderByDateFor, withAmount } from "@mealops/domain/rules"
+import { convertQuantity, leadDaysFor, orderByDateFor, withAmount } from "@mealops/domain/rules"
 import {
   IngredientRepo,
   PlanNotFound,
@@ -106,25 +106,36 @@ export const procurementLive: Layer.Layer<
               const existing = needs.get(line.ingredientId)
               if (!existing) {
                 needs.set(line.ingredientId, { qty: need, earliest: meal.date })
-              } else if (existing.qty._tag === need._tag) {
-                needs.set(line.ingredientId, {
-                  qty: plus(existing.qty, amountOf(need)),
-                  earliest: existing.earliest < meal.date ? existing.earliest : meal.date
-                })
+              } else {
+                const addable =
+                  existing.qty._tag === need._tag
+                    ? need
+                    : convertQuantity(need, existing.qty._tag, catalog.get(line.ingredientId)?.measurement)
+                if (addable !== null) {
+                  needs.set(line.ingredientId, {
+                    qty: plus(existing.qty, amountOf(addable)),
+                    earliest: existing.earliest < meal.date ? existing.earliest : meal.date
+                  })
+                }
               }
             }
           }
 
           const shortfalls = new Map<IngredientId, { qty: Quantity; earliest: DateISO }>()
           for (const [ingredientId, need] of needs) {
+            const profile = catalog.get(ingredientId)?.measurement
             const onHand = stock
               .filter(
                 (s): s is IngredientStock =>
-                  s._tag === "IngredientStock" &&
-                  s.ingredientId === ingredientId &&
-                  s.quantity._tag === need.qty._tag
+                  s._tag === "IngredientStock" && s.ingredientId === ingredientId
               )
-              .reduce((sum, s) => sum + amountOf(s.quantity), 0)
+              .reduce((sum, s) => {
+                const inUnit =
+                  s.quantity._tag === need.qty._tag
+                    ? s.quantity
+                    : convertQuantity(s.quantity, need.qty._tag, profile)
+                return inUnit === null ? sum : sum + amountOf(inUnit)
+              }, 0)
             const net = minus(need.qty, onHand)
             if (amountOf(net) > 0) shortfalls.set(ingredientId, { qty: net, earliest: need.earliest })
           }

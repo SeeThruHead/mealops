@@ -3,6 +3,7 @@ import type { WeekPlan } from "@mealops/domain/entities"
 import type { DateISO, MealId, PlanId, TaskId } from "@mealops/domain/primitives"
 import { consumeForCook, type InsufficientStock } from "@mealops/domain/rules"
 import {
+  IngredientRepo,
   PlanNotFound,
   PlanRepo,
   RecipeNotFound,
@@ -45,12 +46,13 @@ export interface KitchenApi {
 
 export class Kitchen extends Context.Service<Kitchen, KitchenApi>()("mealops/Kitchen") {}
 
-export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | RecipeRepo> =
+export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | RecipeRepo | IngredientRepo> =
   Layer.effect(Kitchen)(
     Effect.gen(function* () {
       const stockRepo = yield* StockRepo
       const planRepo = yield* PlanRepo
       const recipeRepo = yield* RecipeRepo
+      const ingredientRepo = yield* IngredientRepo
 
       const api = {
         cookMeal: (planId, mealId, cookedOn) =>
@@ -64,13 +66,17 @@ export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | Rec
             let shortfalls: ReadonlyArray<InsufficientStock> = []
             if (meal.cookKind !== "reheat") {
               const stock = yield* stockRepo.all()
+              const profiles = new Map(
+                (yield* ingredientRepo.all()).map((i) => [i.id, i.measurement])
+              )
               const order = { fridge: 0, pantry: 1, freezer: 2 } as const
               const sorted = [...stock].sort((a, b) => order[a.location] - order[b.location])
               const outcome = consumeForCook(
                 sorted,
                 recipe.ingredients,
                 recipe.servings,
-                meal.portions
+                meal.portions,
+                profiles
               )
               shortfalls = outcome.shortfalls
               yield* stockRepo.replaceAll(outcome.stockAfter)

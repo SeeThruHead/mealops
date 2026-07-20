@@ -1,6 +1,6 @@
 ---
 id: cli-qf5b
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-07-20T00:01:13Z

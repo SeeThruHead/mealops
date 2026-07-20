@@ -142,3 +142,49 @@ describe("measurement conversions", () => {
     expect(netOfTare(2500, undefined)).toBeNull()
   })
 })
+
+describe("consumeForCook with earned conversions", () => {
+  it("drains mass stock against a pieces recipe line via piece mass", () => {
+    const stock: ReadonlyArray<IngredientStock> = [
+      {
+        _tag: "IngredientStock",
+        id: makeStockItemId("s-thighs"),
+        ingredientId: makeIngredientId("i-thigh"),
+        location: "fridge",
+        quantity: { _tag: "Mass", grams: makeGrams(1000) }
+      }
+    ]
+    const profiles = new Map([
+      [makeIngredientId("i-thigh"), { pieceMassGrams: makeGrams(250) }]
+    ])
+    const { stockAfter, shortfalls } = consumeForCook(
+      stock,
+      [{ ingredientId: makeIngredientId("i-thigh"), quantity: { _tag: "Pieces", count: makeCount(2) } }],
+      makePortionCount(1),
+      makePortionCount(1),
+      profiles
+    )
+    expect(shortfalls).toHaveLength(0)
+    expect(stockAfter.at(0)?.quantity).toEqual({ _tag: "Mass", grams: 500 })
+  })
+
+  it("without a profile the mismatch still reports, never coerces", () => {
+    const stock: ReadonlyArray<IngredientStock> = [
+      {
+        _tag: "IngredientStock",
+        id: makeStockItemId("s-soy"),
+        ingredientId: makeIngredientId("i-soy"),
+        location: "pantry",
+        quantity: { _tag: "Mass", grams: makeGrams(500) }
+      }
+    ]
+    const { stockAfter, shortfalls } = consumeForCook(
+      stock,
+      [{ ingredientId: makeIngredientId("i-soy"), quantity: volumeOf(1, "tbsp") }],
+      makePortionCount(1),
+      makePortionCount(1)
+    )
+    expect(shortfalls).toHaveLength(1)
+    expect(stockAfter.at(0)?.quantity).toEqual({ _tag: "Mass", grams: 500 })
+  })
+})

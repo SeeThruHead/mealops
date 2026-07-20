@@ -15,7 +15,7 @@ import {
 } from "@mealops/domain/primitives"
 import { Kitchen, kitchenLive } from "./kitchen.ts"
 import { Pantry, pantryLive } from "./pantry.ts"
-import { planRepoInMemory, recipeRepoInMemory, stockRepoInMemory } from "./repos.ts"
+import { ingredientRepoInMemory, planRepoInMemory, recipeRepoInMemory, stockRepoInMemory } from "./repos.ts"
 
 const grams = (n: number): Quantity => ({ _tag: "Mass", grams: makeGrams(n) })
 
@@ -83,7 +83,7 @@ const plan: WeekPlan = {
 
 const testLayer = Layer.mergeAll(kitchenLive, pantryLive).pipe(
   Layer.provide(
-    Layer.mergeAll(stockRepoInMemory(stock), planRepoInMemory([plan]), recipeRepoInMemory([braiseRecipe]))
+    Layer.mergeAll(stockRepoInMemory(stock), planRepoInMemory([plan]), recipeRepoInMemory([braiseRecipe]), ingredientRepoInMemory([]))
   )
 )
 
@@ -142,7 +142,8 @@ describe("Kitchen", () => {
         Layer.mergeAll(
           stockRepoInMemory(stock),
           planRepoInMemory([reheatPlan]),
-          recipeRepoInMemory([braiseRecipe])
+          recipeRepoInMemory([braiseRecipe]),
+          ingredientRepoInMemory([])
         )
       )
     )
