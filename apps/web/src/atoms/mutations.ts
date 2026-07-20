@@ -15,6 +15,11 @@ export const cookMealMut = appRuntime.fn<{ planId: PlanId; mealId: MealId; date:
   { reactivityKeys: ["plan", "pantry"] }
 )
 
+export const makeItemMut = appRuntime.fn<{ planId: PlanId; makeId: TaskId; date: DateISO }>()(
+  (arg) => withClient((c) => c.kitchenMake(arg)),
+  { reactivityKeys: ["plan", "pantry"] }
+)
+
 export const removeMealMut = appRuntime.fn<{ planId: PlanId; mealId: MealId }>()(
   (arg) => withClient((c) => c.planRemoveMeal(arg)),
   { reactivityKeys: ["plan"] }

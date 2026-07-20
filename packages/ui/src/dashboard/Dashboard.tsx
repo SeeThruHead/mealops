@@ -24,6 +24,14 @@ export interface DashMealVM {
   }
 }
 
+export interface DashMakeVM {
+  readonly id: string
+  readonly title: string
+  readonly batches: number
+  readonly done: boolean
+  readonly recipe?: DashMealVM["recipe"]
+}
+
 export interface DashTaskVM {
   readonly id: string
   readonly title: string
@@ -36,6 +44,7 @@ export interface DashDayVM {
   readonly heading: string
   readonly theme?: string
   readonly meals: ReadonlyArray<DashMealVM>
+  readonly makes: ReadonlyArray<DashMakeVM>
   readonly tasks: ReadonlyArray<DashTaskVM>
 }
 
@@ -102,6 +111,7 @@ export interface DashboardProps {
   readonly recipesIndex: ReadonlyArray<DashRecipeVM>
   readonly onCookMeal?: (mealId: string) => void
   readonly onRemoveMeal?: (mealId: string) => void
+  readonly onMakeItem?: (makeId: string) => void
   readonly onToggleTask?: (taskId: string) => void
 }
 
@@ -552,6 +562,7 @@ function MealCardRow({ meal, defaultOpen, wide = false, onCook, onRemove }: {
 
 type DayTimelineItem =
   | { readonly _tag: "meal"; readonly meal: DashMealVM }
+  | { readonly _tag: "make"; readonly make: DashMakeVM }
   | { readonly _tag: "task"; readonly task: DashTaskVM }
 
 const isAction = (meal: DashMealVM): boolean => meal.kind !== "no-cook"
@@ -560,8 +571,59 @@ const dayTimeline = (day: DashDayVM): ReadonlyArray<DayTimelineItem> => {
   const actions = day.meals.filter(isAction)
   return [
     ...actions.map((meal): DayTimelineItem => ({ _tag: "meal", meal })),
+    ...day.makes.map((make): DayTimelineItem => ({ _tag: "make", make })),
     ...day.tasks.map((task): DayTimelineItem => ({ _tag: "task", task }))
   ]
+}
+
+function MakeRow({ make, onMake }: { make: DashMakeVM; onMake?: () => void }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <Card padding="md" radius="lg">
+      <Group justify="space-between" wrap="nowrap" align="flex-start">
+        <UnstyledButton
+          onClick={() => make.recipe && setOpen(!open)}
+          aria-label={`Toggle recipe: ${make.title}`}
+          style={{ flex: 1 }}
+        >
+          <Group gap={8} align="baseline">
+            <Kicker>MAKE</Kicker>
+            <Badge size="xs" variant="light" color="sage">
+              {make.batches > 1 ? `${make.batches} batches` : "1 batch"}
+            </Badge>
+          </Group>
+          <Serif size={20}>{make.title}</Serif>
+          {make.recipe && (
+            <Text size="xs" c="dimmed">{open ? "hide recipe" : "show recipe"}</Text>
+          )}
+        </UnstyledButton>
+        <Checkbox
+          checked={make.done}
+          disabled={make.done || onMake === undefined}
+          onChange={() => onMake?.()}
+          color="terracotta"
+          aria-label={`Make: ${make.title}`}
+          label={<Text size="xs" c="dimmed">{make.done ? "made" : "make"}</Text>}
+        />
+      </Group>
+      {make.recipe && (
+        <Collapse in={open}>
+          <Divider my="sm" />
+          <Stack gap="sm">
+            <div>
+              <Kicker>INGREDIENTS</Kicker>
+              <Stack gap={3} mt={6}>
+                {make.recipe.ingredients.map((i) => (
+                  <IngredientLine key={`${i.quantity}${i.name}`} line={i} />
+                ))}
+              </Stack>
+            </div>
+            <MethodList steps={make.recipe.steps} />
+          </Stack>
+        </Collapse>
+      )}
+    </Card>
+  )
 }
 
 function TaskRow({ task, onToggle }: { task: DashTaskVM; onToggle?: () => void }) {
@@ -631,7 +693,7 @@ function MenuRow({ meal, onRemove }: { meal: DashMealVM; onRemove?: () => void }
   )
 }
 
-function ActionPane({ day, cooking, nextPlanned, onJumpToPlanned, onToggleCooking, onCookMeal, onRemoveMeal, onToggleTask }: {
+function ActionPane({ day, cooking, nextPlanned, onJumpToPlanned, onToggleCooking, onCookMeal, onRemoveMeal, onMakeItem, onToggleTask }: {
   day: DashDayVM
   cooking: boolean
   nextPlanned?: DashDayVM
@@ -639,6 +701,7 @@ function ActionPane({ day, cooking, nextPlanned, onJumpToPlanned, onToggleCookin
   onToggleCooking: () => void
   onCookMeal?: (mealId: string) => void
   onRemoveMeal?: (mealId: string) => void
+  onMakeItem?: (makeId: string) => void
   onToggleTask?: (taskId: string) => void
 }) {
   return (
@@ -662,7 +725,7 @@ function ActionPane({ day, cooking, nextPlanned, onJumpToPlanned, onToggleCookin
           {cooking ? "Exit cooking mode" : "Cooking mode"}
         </Button>
       </Group>
-      {day.meals.length === 0 && day.tasks.length === 0 && (
+      {day.meals.length === 0 && day.tasks.length === 0 && day.makes.length === 0 && (
         <Stack gap="sm" align="flex-start">
           <Text size="sm" c="dimmed">Nothing planned for this day.</Text>
           {nextPlanned && onJumpToPlanned && (
@@ -682,6 +745,12 @@ function ActionPane({ day, cooking, nextPlanned, onJumpToPlanned, onToggleCookin
               wide={cooking}
               onCook={onCookMeal && !item.meal.cooked ? () => onCookMeal(item.meal.id) : undefined}
               onRemove={onRemoveMeal && !item.meal.cooked ? () => onRemoveMeal(item.meal.id) : undefined}
+            />
+          ) : item._tag === "make" ? (
+            <MakeRow
+              key={item.make.id}
+              make={item.make}
+              onMake={onMakeItem && !item.make.done ? () => onMakeItem(item.make.id) : undefined}
             />
           ) : (
             <TaskRow
@@ -845,6 +914,7 @@ const emptyDay = (date: string, hasPlan: boolean): DashDayVM => ({
     ? new Date(`${date}T00:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })
     : "No active plan",
   meals: [],
+  makes: [],
   tasks: []
 })
 
@@ -866,6 +936,7 @@ export function Dashboard(props: DashboardProps) {
       onToggleCooking={() => setCooking(!cooking)}
       onCookMeal={props.onCookMeal}
       onRemoveMeal={props.onRemoveMeal}
+      onMakeItem={props.onMakeItem}
       onToggleTask={props.onToggleTask}
     />
   )

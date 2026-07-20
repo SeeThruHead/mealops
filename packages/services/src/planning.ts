@@ -1,6 +1,6 @@
 import { Context, Data, Effect, Layer, Schema } from "effect"
 import { CookKind as CookKindSchema, WeekPlan as WeekPlanSchema } from "@mealops/domain/entities"
-import type { CookKind, PrepItem, WeekPlan } from "@mealops/domain/entities"
+import type { CookKind, DayItem, PrepItem, WeekPlan } from "@mealops/domain/entities"
 import { RecipeId as RecipeIdSchema } from "@mealops/domain/primitives"
 import type { DateISO, MealId, PlanId, RecipeId, TaskId, WeekStart } from "@mealops/domain/primitives"
 import { isCookItem, isPrepItem } from "@mealops/domain/entities"
@@ -42,6 +42,11 @@ export interface PlanningApi {
   readonly addTask: (
     planId: PlanId,
     task: PrepItem
+  ) => Effect.Effect<WeekPlan, PlanNotFound | PlanAmendmentRejected>
+
+  readonly addItem: (
+    planId: PlanId,
+    item: DayItem
   ) => Effect.Effect<WeekPlan, PlanNotFound | PlanAmendmentRejected>
 
   readonly removeTask: (
@@ -136,15 +141,22 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
           return yield* repo.upsert(updated)
         }),
 
+      addItem: (planId, item) =>
+        Effect.gen(function* () {
+          const plan = yield* repo.get(planId)
+          const updated = yield* validated(planId, { ...plan, items: [...plan.items, item] })
+          return yield* repo.upsert(updated)
+        }),
+
       removeTask: (planId, taskId) =>
         Effect.gen(function* () {
           const plan = yield* repo.get(planId)
-          if (!plan.items.filter(isPrepItem).some((t) => t.id === taskId)) {
+          if (!plan.items.some((i) => !isCookItem(i) && i.id === taskId)) {
             return yield* new TaskNotFound({ taskId })
           }
           const updated = yield* validated(planId, {
             ...plan,
-            items: plan.items.filter((i) => !(isPrepItem(i) && i.id === taskId))
+            items: plan.items.filter((i) => isCookItem(i) || i.id !== taskId)
           })
           return yield* repo.upsert(updated)
         }),
@@ -168,6 +180,7 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
       planFor: Effect.fn("Planning.planFor")(api.planFor),
       allPlans: Effect.fn("Planning.allPlans")(api.allPlans),
       addTask: Effect.fn("Planning.addTask")(api.addTask),
+      addItem: Effect.fn("Planning.addItem")(api.addItem),
       removeTask: Effect.fn("Planning.removeTask")(api.removeTask),
       removeMeal: Effect.fn("Planning.removeMeal")(api.removeMeal)
     } satisfies PlanningApi

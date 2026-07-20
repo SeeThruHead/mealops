@@ -8,7 +8,7 @@ import { Argument, Command, Flag } from "effect/unstable/cli"
 import { MealOpsRpcs } from "@mealops/services/rpc"
 import type { MealChange } from "@mealops/services/planning"
 import { netOfTare, volumeOf } from "@mealops/domain/rules"
-import { cooksOf, prepsOf } from "@mealops/domain/entities"
+import { cooksOf, makesOf, prepsOf } from "@mealops/domain/entities"
 import {
   Household,
   Ingredient,
@@ -38,6 +38,7 @@ import {
   makeKcal,
   makeMillilitres,
   makePortionCount,
+  makeTaskId,
   makeProteinGrams
 } from "@mealops/domain/primitives"
 
@@ -704,6 +705,39 @@ const plan = Command.make("plan").pipe(
         withRpc((c) => c.planRemoveTask({ planId, taskId: task })).pipe(Effect.flatMap(show))
     ).pipe(Command.withDescription("Remove a prep task")),
     Command.make(
+      "add-make",
+      {
+        id: planArg(),
+        recipe: Flag.string("recipe").pipe(Flag.withSchema(RecipeId)),
+        date: Flag.string("date").pipe(Flag.withSchema(DateISO)),
+        batches: Flag.integer("batches").pipe(Flag.withDefault(1)),
+        makeId: Flag.string("make-id").pipe(
+          Flag.withDescription("Item id; derived from the recipe if omitted"),
+          Flag.optional
+        )
+      },
+      ({ id, recipe, date, batches, makeId }) =>
+        withRpc((c) =>
+          c.planAddItem({
+            planId: id,
+            item: {
+              _tag: "Make",
+              id: makeTaskId(
+                Option.getOrElse(makeId, () => `mk-${recipe.replace(/^r-/, "")}-${date}`)
+              ),
+              date,
+              recipeId: recipe,
+              batches: makePortionCount(batches),
+              state: { _tag: "Open" }
+            }
+          })
+        ).pipe(Effect.flatMap(show))
+    ).pipe(
+      Command.withDescription(
+        "Schedule making a produce recipe (sauce, pickle, butchering) — completing it yields pantry stock"
+      )
+    ),
+    Command.make(
       "remove-meal",
       { plan: planArg(), meal: Argument.string("mealId").pipe(Argument.withSchema(MealId)) },
       ({ plan: planId, meal }) =>
@@ -743,6 +777,21 @@ const plan = Command.make("plan").pipe(
         )
     ).pipe(Command.withDescription("Derive vendor orders: plan needs net of pantry"))
   ])
+)
+
+const makeCmd = Command.make(
+  "make",
+  {
+    plan: planArg(),
+    make: Argument.string("makeId").pipe(Argument.withSchema(TaskId)),
+    date: dateArg("date")
+  },
+  ({ plan: planId, make, date }) =>
+    withRpc((c) => c.kitchenMake({ planId, makeId: make, date })).pipe(Effect.flatMap(show))
+).pipe(
+  Command.withDescription(
+    "Complete a make item: consumes the recipe's ingredients, yields the pantry item"
+  )
 )
 
 const cook = Command.make(
@@ -845,6 +894,7 @@ const cli = root.pipe(
     plan,
     pantry,
     cook,
+    makeCmd,
     taskDone,
     order,
     recipe,

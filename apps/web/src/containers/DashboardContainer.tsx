@@ -1,7 +1,7 @@
 import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react"
 import * as AsyncResult from "effect/unstable/reactivity/AsyncResult"
 import type { CookItem, Recipe, WeekPlan } from "@mealops/domain/entities"
-import { cooksOf, prepsOf } from "@mealops/domain/entities"
+import { cooksOf, makesOf, prepsOf } from "@mealops/domain/entities"
 import {
   Dashboard,
   ErrorState,
@@ -23,7 +23,7 @@ import {
   valueOrNull
 } from "../atoms/queries.ts"
 import { orderEta, quantityLabel, today } from "../lib.ts"
-import { completeTaskMut, cookMealMut, removeMealMut } from "../atoms/mutations.ts"
+import { completeTaskMut, cookMealMut, makeItemMut, removeMealMut } from "../atoms/mutations.ts"
 
 const longDay = (iso: string) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })
@@ -63,6 +63,7 @@ export function DashboardContainer() {
   const vendors = valueOr(useAtomValue(vendorsAtom), [])
   const cook = useAtomSet(cookMealMut)
   const removeMeal = useAtomSet(removeMealMut)
+  const makeItem = useAtomSet(makeItemMut)
   const completeTask = useAtomSet(completeTaskMut)
 
   if (
@@ -81,6 +82,7 @@ export function DashboardContainer() {
   }
   const plan: WeekPlan | null = planResult.value
   const planMeals = plan === null ? [] : cooksOf(plan.items)
+  const planMakes = plan === null ? [] : makesOf(plan.items)
   const planTasks = plan === null ? [] : prepsOf(plan.items)
   const recipes = recipesResult.value
   const ingredients = ingredientsResult.value
@@ -124,6 +126,27 @@ export function DashboardContainer() {
       .filter((m) => (m.date) === d)
       .sort((a, b) => (SLOT_ORDER[a.slot] ?? 9) - (SLOT_ORDER[b.slot] ?? 9))
       .map(mealVM),
+    makes: planMakes
+      .filter((m) => (m.date) === d)
+      .map((m) => {
+        const recipe = recipeById.get(m.recipeId)
+        return {
+          id: m.id,
+          title: recipe?.name ?? (m.recipeId),
+          batches: m.batches,
+          done: m.state._tag === "Done",
+          recipe: recipe
+            ? {
+                ingredients: recipe.ingredients.map((i) => ({
+                  quantity: quantityLabel(i.quantity),
+                  name: ingredientName(i.ingredientId),
+                  note: i.note
+                })),
+                steps: [...recipe.steps]
+              }
+            : undefined
+        }
+      }),
     tasks: planTasks
       .filter((t) => (t.date) === d)
       .map((t) => ({
@@ -279,6 +302,14 @@ export function DashboardContainer() {
           ? (mealId) => {
               const meal = planMeals.find((m) => (m.id) === mealId)
               if (meal) cook({ planId: plan.id, mealId: meal.id, date: meal.date })
+            }
+          : undefined
+      }
+      onMakeItem={
+        plan
+          ? (makeId) => {
+              const make = planMakes.find((m) => (m.id) === makeId)
+              if (make) makeItem({ planId: plan.id, makeId: make.id, date: make.date })
             }
           : undefined
       }

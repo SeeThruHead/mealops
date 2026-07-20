@@ -30,6 +30,7 @@ const days: ReadonlyArray<DashDayVM> = [
       { id: "m-proats", slot: "Breakfast", kind: "no-cook", title: "Proats", kcal: 420, proteinG: 42, cooked: true },
       { ...krapow, id: "m-improv", title: "Freezer burn-down improv", recipe: undefined }
     ],
+    makes: [],
     tasks: [{ id: "t-order", title: "Place Voila order", done: false }]
   },
   {
@@ -37,6 +38,21 @@ const days: ReadonlyArray<DashDayVM> = [
     heading: "Wednesday, July 22",
     theme: "Freezer chicken night",
     meals: [krapow],
+    makes: [
+      {
+        id: "mk-pickles",
+        title: "Pickled red onions",
+        batches: 1,
+        done: false,
+        recipe: {
+          ingredients: [
+            { quantity: "2×", name: "red onions" },
+            { quantity: "250 ml", name: "rice vinegar" }
+          ],
+          steps: ["Slice thin.", "Hot brine over, jar, fridge."]
+        }
+      }
+    ],
     tasks: [
       { id: "t-thaw", title: "Thaw patties", details: "From the freezer bag — 30 min on the counter.", done: false },
       { id: "t-stock", title: "Carcass stock", done: false }
@@ -177,6 +193,20 @@ export const OrderListExpands: Story = {
     await expect(canvas.getByText("Natrel Plus vanilla")).toBeInTheDocument()
     await userEvent.click(canvas.getByRole("button", { name: "Show fewer items: Voilà" }))
     await expect(canvas.queryByText("Natrel Plus vanilla")).not.toBeInTheDocument()
+  }
+}
+
+export const MakeItemInTimeline: Story = {
+  args: { ...baseProps, onMakeItem: fn() },
+  play: async ({ args, canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "View 2026-07-22" }))
+    await expect(canvas.getByText("MAKE")).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole("button", { name: "Toggle recipe: Pickled red onions" }))
+    await waitFor(() => expect(canvas.getByText(/Hot brine over, jar, fridge./)).toBeVisible())
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Make: Pickled red onions" }))
+    await expect(args.onMakeItem).toHaveBeenCalledWith("mk-pickles")
+    await userEvent.click(canvas.getByRole("button", { name: "Toggle recipe: Pickled red onions" }))
+    await waitFor(() => expect(canvas.getByText(/Hot brine over, jar, fridge./)).not.toBeVisible())
   }
 }
 

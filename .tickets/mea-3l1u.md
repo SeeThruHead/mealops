@@ -1,6 +1,6 @@
 ---
 id: mea-3l1u
-status: in_progress
+status: closed
 deps: []
 links: []
 created: 2026-07-19T19:38:27Z

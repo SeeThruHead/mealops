@@ -2,6 +2,11 @@ import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
 import type { Quantity, Recipe, StockHolding, WeekPlan } from "@mealops/domain/entities"
 import { cooksOf, prepsOf } from "@mealops/domain/entities"
+
+const rtkFind = (
+  pantry: ReadonlyArray<StockHolding>,
+  ingredientId: string
+): StockHolding | undefined => pantry.find((s) => s.ingredientId === ingredientId)
 import {
   makeDateISO,
   makeGrams,
@@ -171,5 +176,100 @@ describe("Kitchen", () => {
       })
     )
     expect(prepsOf(updated.items).find((t) => t.id === "t-butcher")?.state).toEqual({ _tag: "Done" })
+  })
+})
+
+describe("Kitchen.makeItem (produce recipes)", () => {
+  const sauceRecipe: Recipe = {
+    id: makeRecipeId("r-pickled-onions"),
+    name: "Pickled red onions",
+    servings: makePortionCount(1),
+    yields: {
+      ingredientId: makeIngredientId("i-pickled-onions"),
+      quantity: { _tag: "Mass", grams: makeGrams(300) }
+    },
+    ingredients: [{ ingredientId: makeIngredientId("i-chuck"), quantity: grams(100) }],
+    steps: ["Slice.", "Brine."],
+    tags: ["make"]
+  }
+  const makePlan: WeekPlan = {
+    id: makePlanId("p-make"),
+    weekStart: makeWeekStart("2026-07-19"),
+    status: "active",
+    theme: "test",
+    items: [
+      {
+        _tag: "Make" as const,
+        id: makeTaskId("mk-1"),
+        date: makeDateISO("2026-07-20"),
+        recipeId: sauceRecipe.id,
+        batches: makePortionCount(2),
+        state: { _tag: "Open" }
+      }
+    ],
+    orders: []
+  }
+  const layer = Layer.mergeAll(kitchenLive, pantryLive).pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        stockRepoInMemory(stock),
+        planRepoInMemory([makePlan]),
+        recipeRepoInMemory([sauceRecipe]),
+        ingredientRepoInMemory([])
+      )
+    )
+  )
+
+  it("consumes ingredients per batch and yields scaled stock", async () => {
+    const result = await Effect.runPromise(
+      Effect.gen(function* () {
+        const kitchen = yield* Kitchen
+        const pantry = yield* Pantry
+        const rep = yield* kitchen.makeItem(makePlan.id, makeTaskId("mk-1"), makeDateISO("2026-07-20"))
+        return { rep, pantry: yield* pantry.wholePantry() }
+      }).pipe(Effect.provide(layer), Effect.orDie)
+    )
+    expect(rtkFind(result.pantry, "i-pickled-onions")?.quantity).toEqual({ _tag: "Mass", grams: 600 })
+    expect(rtkFind(result.pantry, "i-chuck")?.quantity).toEqual(grams(1100))
+    expect(result.rep.shortfalls).toHaveLength(0)
+    const item = result.rep.plan.items.at(0)
+    expect(item?._tag === "Make" && item.state).toEqual({ _tag: "Done", on: "2026-07-20" })
+  })
+
+  it("a make against a recipe without yields is a typed error", async () => {
+    const noYield: Recipe = { ...sauceRecipe, id: makeRecipeId("r-plain"), yields: undefined }
+    const badPlan: WeekPlan = {
+      ...makePlan,
+      id: makePlanId("p-bad"),
+      items: [
+        {
+          _tag: "Make" as const,
+          id: makeTaskId("mk-2"),
+          date: makeDateISO("2026-07-20"),
+          recipeId: noYield.id,
+          batches: makePortionCount(1),
+          state: { _tag: "Open" }
+        }
+      ]
+    }
+    const badLayer = Layer.mergeAll(kitchenLive, pantryLive).pipe(
+      Layer.provide(
+        Layer.mergeAll(
+          stockRepoInMemory([]),
+          planRepoInMemory([badPlan]),
+          recipeRepoInMemory([noYield]),
+          ingredientRepoInMemory([])
+        )
+      )
+    )
+    const err = await Effect.runPromise(
+      Effect.gen(function* () {
+        const kitchen = yield* Kitchen
+        return yield* kitchen
+          .makeItem(badPlan.id, makeTaskId("mk-2"), makeDateISO("2026-07-20"))
+          .pipe(Effect.flip)
+      }).pipe(Effect.provide(badLayer), Effect.orDie)
+    )
+    expect(err._tag).toBe("RecipeYieldsNothing")
   })
 })

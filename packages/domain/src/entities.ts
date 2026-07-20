@@ -165,11 +165,19 @@ export const MacrosPerServing = Schema.Struct({
 })
 export type MacrosPerServing = typeof MacrosPerServing.Type
 
+export const RecipeYield = Schema.Struct({
+  ingredientId: IngredientId,
+  quantity: Quantity
+})
+export type RecipeYield = typeof RecipeYield.Type
+
 export const Recipe = Schema.Struct({
   id: RecipeId,
   name: Schema.String.check(Schema.isNonEmpty()),
   summary: Schema.optionalKey(Schema.String),
   servings: PortionCount,
+
+  yields: Schema.optionalKey(RecipeYield),
   totalMinutes: Schema.optionalKey(Schema.Number.check(Schema.isInt(), Schema.isGreaterThan(0))),
   ingredients: Schema.Array(RecipeIngredient).check(Schema.isMinLength(1)),
   steps: Schema.Array(Schema.String.check(Schema.isNonEmpty())).check(Schema.isMinLength(1)),
@@ -227,6 +235,21 @@ export const TaskState = Schema.Union([
 ])
 export type TaskState = typeof TaskState.Type
 
+export const MakeState = Schema.Union([
+  Schema.TaggedStruct("Open", {}),
+  Schema.TaggedStruct("Done", { on: DateISO })
+])
+export type MakeState = typeof MakeState.Type
+
+export const MakeItem = Schema.TaggedStruct("Make", {
+  id: TaskId,
+  date: DateISO,
+  recipeId: RecipeId,
+  batches: PortionCount,
+  state: MakeState
+})
+export type MakeItem = typeof MakeItem.Type
+
 export const PrepItem = Schema.TaggedStruct("Prep", {
   id: TaskId,
   date: DateISO,
@@ -270,17 +293,21 @@ const dayOffset = (weekStart: string, date: string): number =>
 
 const allUnique = (ids: ReadonlyArray<string>): boolean => new Set(ids).size === ids.length
 
-export const DayItem = Schema.Union([CookItem, PrepItem])
+export const DayItem = Schema.Union([CookItem, PrepItem, MakeItem])
 export type DayItem = typeof DayItem.Type
 
 export const isCookItem = Schema.is(CookItem)
 export const isPrepItem = Schema.is(PrepItem)
+export const isMakeItem = Schema.is(MakeItem)
 
 export const cooksOf = (items: ReadonlyArray<DayItem>): ReadonlyArray<CookItem> =>
   items.filter(isCookItem)
 
 export const prepsOf = (items: ReadonlyArray<DayItem>): ReadonlyArray<PrepItem> =>
   items.filter(isPrepItem)
+
+export const makesOf = (items: ReadonlyArray<DayItem>): ReadonlyArray<MakeItem> =>
+  items.filter(isMakeItem)
 
 export const WeekPlan = Schema.Struct({
   id: PlanId,
