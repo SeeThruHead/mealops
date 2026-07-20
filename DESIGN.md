@@ -117,3 +117,50 @@ Pocket ID / TinyAuth in front; app trusts identity header, keeps a users table f
 - `apps/web` — thin containers wiring `packages/ui` to the RPC client.
 - e2e: Playwright, RTL selector philosophy.
 - Deploy: Docker/compose → homelab (Tailscale-only).
+
+## Day-timeline unification (stakeholder direction, 2026-07-19 — design pass for mea-3l1u)
+
+"Cooking a recipe is just a kind of task." The plan day stops being parallel
+`meals[]` + `tasks[]` arrays and becomes ONE ordered timeline of day items:
+
+```ts
+DayItem = Schema.Union([
+  Schema.TaggedStruct("Cook", {
+    id: ItemId, date: DateISO, slot: MealSlot,
+    recipeId: RecipeId, cookKind: CookKind, portions: PortionCount,
+    state: Schema.Union([Planned, Done { on: DateISO }])
+  }),
+  Schema.TaggedStruct("Prep", {
+    id: ItemId, date: DateISO,
+    title: NonEmpty, details: optionalKey(String),
+    anchor: /* OPEN QUESTION — see below */,
+    state: Schema.Union([Open, Done])
+  })
+])
+WeekPlan = { id, weekStart, status, theme, items: Array<DayItem>, orders }
+```
+
+- Cooking = completing a Cook item (pantry drain unchanged; reheats drain
+  nothing; no-cook Cook items render on the menu footer, never as actions).
+- Everything meal-shaped derives by filtering `items` for Cook — strip kcal,
+  calendar flags, orders derivation, macros.
+- Operations collapse: swap/remove/add/complete become item ops; `day clear`
+  loses its meal/task split.
+
+**OPEN QUESTION for Shane (blocks implementation):** what places a Prep item
+within the day's order? Options: (a) an optional `anchor: MealSlot` ("before
+dinner"), (b) a plain rank/order index the UI sorts by, (c) nothing — date
+only, UI appends prep after cooks (status quo behaviour). This is the one
+taste call the union bakes in; picking wrong means re-migrating.
+
+**Migration:** stored WeekPlan docs map mechanically — each meal → Cook (state
+Planned/Cooked→Planned/Done), each task → Prep (Open/Done). Decode-time
+migration in persistence (accept old shape, emit new), one-way, behind a
+contract test against a copied dev DB.
+
+**Staged implementation (each stage green before the next):**
+1. domain: DayItem union + WeekPlan.items + validators + migration decoder
+2. services: planning/kitchen/procurement/forecast over items
+3. rpc + cli verbs (item ops replace meal/task ops)
+4. web containers + ui VMs (dashboard timeline maps 1:1 already)
+5. seeds + e2e + stories sweep
