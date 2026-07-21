@@ -31,6 +31,8 @@
     "no-underscore-dangle": "off",
     "import/no-unassigned-import": "off",
     "mealops/no-comments": "error",
+    "mealops/no-loops": "error",
+    "mealops/no-nested-if": "error",
     "@typescript-eslint/ban-ts-comment": "error",
     "@typescript-eslint/no-explicit-any": "error",
     "@typescript-eslint/no-non-null-assertion": "error",

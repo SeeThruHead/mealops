@@ -50,16 +50,15 @@ export const convertQuantity = (
         : q._tag === "Pieces" && profile.pieceMassGrams !== undefined
           ? q.count * profile.pieceMassGrams
           : null
-  if (target === "Mass") {
-    const g = grams()
-    return g === null ? null : { _tag: "Mass", grams: makeGrams(g) }
+  const g = grams()
+  const density = profile.density
+  if (g === null) return null
+  const asTarget: Partial<Record<Quantity["_tag"], () => Quantity | null>> = {
+    Mass: () => ({ _tag: "Mass", grams: makeGrams(g) }),
+    Volume: () =>
+      density === undefined ? null : { _tag: "Volume", millilitres: makeMillilitres(g / density) }
   }
-  if (target === "Volume") {
-    const g = grams()
-    if (g === null || profile.density === undefined) return null
-    return { _tag: "Volume", millilitres: makeMillilitres(g / profile.density) }
-  }
-  return null
+  return asTarget[target]?.() ?? null
 }
 
 export const netOfTare = (

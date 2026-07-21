@@ -1,161 +1,186 @@
 import { Schema } from "effect"
-import { CookState, MakeState, MealSlot, CookKind, TaskState } from "./entities.ts"
 import {
-  DateISO,
-  DayId,
-  MealId,
-  PlanId,
-  PortionCount,
-  RecipeId,
-  TaskId
-} from "./primitives.ts"
-import { PlanStatus, VendorOrder } from "./entities.ts"
+  CookKind,
+  CookState,
+  MakeState,
+  MealSlot,
+  PlanStatus,
+  TaskState,
+  VendorOrder
+} from "./entities.ts"
+import { DateISO, MealId, PlanId, PortionCount, RecipeId, TaskId } from "./primitives.ts"
 
-export const SequencedCook = Schema.TaggedStruct("Cook", {
+export const LeadDays = Schema.Number.check(
+  Schema.isInt(),
+  Schema.isBetween({ minimum: 0, maximum: 7 })
+).pipe(Schema.brand("LeadDays"))
+export type LeadDays = typeof LeadDays.Type
+
+export const OwnedPrep = Schema.Struct({
+  id: TaskId,
+  title: Schema.String.check(Schema.isNonEmpty()),
+  details: Schema.optionalKey(Schema.String),
+  leadDays: LeadDays,
+  state: TaskState
+})
+export type OwnedPrep = typeof OwnedPrep.Type
+
+export const QueuedMeal = Schema.TaggedStruct("Meal", {
   id: MealId,
   slot: MealSlot,
   recipeId: RecipeId,
   cookKind: CookKind,
   portions: PortionCount,
+  prep: Schema.Array(OwnedPrep),
   state: CookState
 })
-export type SequencedCook = typeof SequencedCook.Type
+export type QueuedMeal = typeof QueuedMeal.Type
 
-export const SequencedPrep = Schema.TaggedStruct("Prep", {
-  id: TaskId,
-  title: Schema.String.check(Schema.isNonEmpty()),
-  details: Schema.optionalKey(Schema.String),
-  state: TaskState
-})
-export type SequencedPrep = typeof SequencedPrep.Type
-
-export const SequencedMake = Schema.TaggedStruct("Make", {
+export const QueuedMake = Schema.TaggedStruct("Make", {
   id: TaskId,
   recipeId: RecipeId,
   batches: PortionCount,
   state: MakeState
 })
-export type SequencedMake = typeof SequencedMake.Type
+export type QueuedMake = typeof QueuedMake.Type
 
-export const SequencedItem = Schema.Union([SequencedCook, SequencedPrep, SequencedMake])
-export type SequencedItem = typeof SequencedItem.Type
+export const QueueEntry = Schema.Union([QueuedMeal, QueuedMake])
+export type QueueEntry = typeof QueueEntry.Type
 
-export const isSequencedCook = Schema.is(SequencedCook)
-export const isSequencedPrep = Schema.is(SequencedPrep)
-export const isSequencedMake = Schema.is(SequencedMake)
+export const isQueuedMeal = Schema.is(QueuedMeal)
+export const isQueuedMake = Schema.is(QueuedMake)
 
-export const DayPlacement = Schema.Union([
-  Schema.TaggedStruct("Floating", {}),
-  Schema.TaggedStruct("Pinned", {
-    date: DateISO,
-    reason: Schema.String.check(Schema.isNonEmpty())
-  })
-])
-export type DayPlacement = typeof DayPlacement.Type
-
-export const isPinned = Schema.is(
-  Schema.TaggedStruct("Pinned", { date: DateISO, reason: Schema.String })
-)
-
-export const PlanDay = Schema.Struct({
-  id: DayId,
-  placement: DayPlacement,
-  items: Schema.Array(SequencedItem)
+export const FixedDay = Schema.Struct({
+  date: DateISO,
+  reason: Schema.String.check(Schema.isNonEmpty()),
+  entries: Schema.Array(QueueEntry)
 })
-export type PlanDay = typeof PlanDay.Type
+export type FixedDay = typeof FixedDay.Type
 
 const allUnique = (ids: ReadonlyArray<string>): boolean => new Set(ids).size === ids.length
 
-export const SequencedPlan = Schema.Struct({
+export const FlowPlan = Schema.Struct({
   id: PlanId,
   status: PlanStatus,
   theme: Schema.String,
-  days: Schema.Array(PlanDay),
+  queue: Schema.Array(QueueEntry),
+  fixedDays: Schema.Array(FixedDay),
   orders: Schema.Array(VendorOrder)
 }).check(
   Schema.makeFilter(
-    (p: { days: ReadonlyArray<{ id: string; items: ReadonlyArray<{ id: string }> }> }) =>
-      (allUnique(p.days.map((d) => d.id)) &&
-        allUnique(p.days.flatMap((d) => d.items.map((i) => i.id)))) ||
-      "day and item ids must be unique within the plan"
+    (p: { queue: ReadonlyArray<{ state: { _tag: string } }> }) =>
+      p.queue.every((e) => e.state._tag === "Planned" || e.state._tag === "Open") ||
+      "the queue holds only unfinished work — settled entries belong to history"
   ),
   Schema.makeFilter(
-    (p: { days: ReadonlyArray<{ placement: { _tag: string; date?: string } }> }) => {
-      const pinned = p.days.flatMap((d) => (d.placement.date === undefined ? [] : [d.placement.date]))
-      return allUnique(pinned) || "two days cannot be pinned to the same date"
-    }
-  ),
-  Schema.makeFilter(
-    (p: { days: ReadonlyArray<{ placement: { _tag: string; date?: string } }> }) => {
-      const pinned = p.days.flatMap((d) => (d.placement.date === undefined ? [] : [d.placement.date]))
-      return (
-        pinned.every((d, i) => {
-          const previous = pinned[i - 1]
-          return previous === undefined || previous < d
-        }) || "pinned days must appear in calendar order within the sequence"
-      )
-    }
+    (p: { fixedDays: ReadonlyArray<{ date: string }> }) =>
+      allUnique(p.fixedDays.map((d) => d.date)) || "a date can have at most one fixed day"
   )
 )
-export type SequencedPlan = typeof SequencedPlan.Type
+export type FlowPlan = typeof FlowPlan.Type
 
-export const itemSettledOn = (item: SequencedItem): DateISO | undefined => {
-  if (item._tag === "Cook") return item.state._tag === "Cooked" ? item.state.on : undefined
-  if (item._tag === "Make") return item.state._tag === "Done" ? item.state.on : undefined
-  return undefined
-}
+export const DayShape = Schema.Struct({
+  slots: Schema.Array(MealSlot).check(Schema.isNonEmpty())
+})
+export type DayShape = typeof DayShape.Type
 
-export const dayIsHistory = (day: PlanDay): boolean =>
-  day.items.length > 0 && day.items.every((i) => i.state._tag !== "Planned" && i.state._tag !== "Open")
-
-const fixedDateOf = (day: PlanDay): DateISO | undefined => {
-  if (day.placement._tag === "Pinned") return day.placement.date
-  const stamps = day.items.flatMap((i) => {
-    const on = itemSettledOn(i)
-    return on === undefined ? [] : [on]
-  })
-  return stamps.length === 0 ? undefined : stamps.reduce((a, b) => (a < b ? a : b))
+export interface PlacedPrep {
+  readonly prep: OwnedPrep
+  readonly forMeal: MealId
 }
 
 export interface ProjectedDay {
-  readonly day: PlanDay
   readonly date: DateISO
+  readonly fixed: string | undefined
+  readonly meals: ReadonlyArray<QueuedMeal>
+  readonly makes: ReadonlyArray<QueuedMake>
+  readonly prep: ReadonlyArray<PlacedPrep>
 }
 
 export interface Projection {
   readonly days: ReadonlyArray<ProjectedDay>
-  readonly conflicts: ReadonlyArray<{ dayId: DayId; reason: string }>
+  readonly latePrep: ReadonlyArray<PlacedPrep>
 }
 
-export const projectPlan = (
-  plan: SequencedPlan,
+interface Bucket {
+  readonly meals: ReadonlyArray<QueuedMeal>
+  readonly makes: ReadonlyArray<QueuedMake>
+}
+
+const bucketQueue = (queue: ReadonlyArray<QueueEntry>, perDay: number): ReadonlyArray<Bucket> => {
+  const seeded: ReadonlyArray<Bucket> = [{ meals: [], makes: [] }]
+  const filled = queue.reduce((buckets: ReadonlyArray<Bucket>, entry) => {
+    const head = buckets.at(-1) ?? { meals: [], makes: [] }
+    const rest = buckets.slice(0, -1)
+    return isQueuedMake(entry)
+      ? [...rest, { meals: head.meals, makes: [...head.makes, entry] }]
+      : head.meals.length < perDay
+        ? [...rest, { meals: [...head.meals, entry], makes: head.makes }]
+        : [...buckets, { meals: [entry], makes: [] }]
+  }, seeded)
+  return filled.filter((b) => b.meals.length > 0 || b.makes.length > 0)
+}
+
+const flowDates = (
   today: DateISO,
+  count: number,
+  taken: ReadonlySet<string>,
+  addDays: (date: DateISO, days: number) => DateISO
+): ReadonlyArray<DateISO> =>
+  Array.from({ length: count + taken.size }, (_, i) => addDays(today, i))
+    .filter((d) => !taken.has(String(d)))
+    .slice(0, count)
+
+export const projectQueue = (
+  plan: FlowPlan,
+  today: DateISO,
+  shape: DayShape,
   addDays: (date: DateISO, days: number) => DateISO
 ): Projection => {
-  const pinnedDates = new Set(
-    plan.days.flatMap((d) => (d.placement._tag === "Pinned" ? [String(d.placement.date)] : []))
-  )
-  const days: Array<ProjectedDay> = []
-  const conflicts: Array<{ dayId: DayId; reason: string }> = []
-  let cursor = today
+  const upcomingFixed = plan.fixedDays.filter((d) => d.date >= today)
+  const taken = new Set(upcomingFixed.map((d) => String(d.date)))
+  const buckets = bucketQueue(plan.queue, shape.slots.length)
+  const dates = flowDates(today, buckets.length, taken, addDays)
 
-  for (const day of plan.days) {
-    const fixed = fixedDateOf(day)
-    if (fixed !== undefined) {
-      if (fixed < cursor && !dayIsHistory(day)) {
-        conflicts.push({
-          dayId: day.id,
-          reason: `pinned to ${fixed}, which the sequence has already passed`
+  const flowDays = buckets.map((bucket, i) => ({
+    date: dates[i] ?? addDays(today, i),
+    fixed: undefined,
+    meals: bucket.meals,
+    makes: bucket.makes
+  }))
+
+  const fixedDays = upcomingFixed.map((d) => ({
+    date: d.date,
+    fixed: d.reason,
+    meals: d.entries.filter(isQueuedMeal),
+    makes: d.entries.filter(isQueuedMake)
+  }))
+
+  const ordered = [...flowDays, ...fixedDays].toSorted((a, b) => (a.date < b.date ? -1 : 1))
+
+  const placements = ordered.flatMap((day) =>
+    day.meals.flatMap((meal) =>
+      meal.prep
+        .filter((p) => p.state._tag !== "Done")
+        .map((prep) => {
+          const wanted = addDays(day.date, -prep.leadDays)
+          const late = wanted < today
+          return { prep, forMeal: meal.id, on: late ? today : wanted, late }
         })
-      }
-      days.push({ day, date: fixed })
-      if (fixed >= cursor) cursor = addDays(fixed, 1)
-      continue
-    }
-    while (pinnedDates.has(String(cursor))) cursor = addDays(cursor, 1)
-    days.push({ day, date: cursor })
-    cursor = addDays(cursor, 1)
-  }
+    )
+  )
 
-  return { days, conflicts }
+  const byDate = placements.reduce(
+    (acc: ReadonlyMap<string, ReadonlyArray<PlacedPrep>>, p) =>
+      new Map([
+        ...acc,
+        [String(p.on), [...(acc.get(String(p.on)) ?? []), { prep: p.prep, forMeal: p.forMeal }]]
+      ]),
+    new Map<string, ReadonlyArray<PlacedPrep>>()
+  )
+
+  return {
+    days: ordered.map((d) => ({ ...d, prep: byDate.get(String(d.date)) ?? [] })),
+    latePrep: placements.filter((p) => p.late).map((p) => ({ prep: p.prep, forMeal: p.forMeal }))
+  }
 }

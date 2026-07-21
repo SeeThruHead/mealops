@@ -2,136 +2,115 @@ import { describe, expect, it } from "vitest"
 import { Schema } from "effect"
 import { addDays } from "./rules.ts"
 import { makeDateISO } from "./primitives.ts"
-import { SequencedPlan, projectPlan } from "./sequence.ts"
+import { DayShape, FlowPlan, projectQueue } from "./sequence.ts"
 
-const decode = Schema.decodeUnknownSync(SequencedPlan)
+const decode = Schema.decodeUnknownSync(FlowPlan)
+const shape = Schema.decodeUnknownSync(DayShape)({ slots: ["lunch", "dinner", "dessert"] })
 
-const cook = (id: string, recipeId: string, state: unknown = { _tag: "Planned" }) => ({
-  _tag: "Cook",
+const meal = (id: string, recipeId: string, prep: ReadonlyArray<unknown> = []) => ({
+  _tag: "Meal",
   id,
   slot: "dinner",
   recipeId,
   cookKind: "cook",
   portions: 1,
-  state
+  prep,
+  state: { _tag: "Planned" }
 })
 
-const plan = (days: ReadonlyArray<unknown>) =>
-  decode({ id: "p-1", status: "active", theme: "test", days, orders: [] })
+const plan = (queue: ReadonlyArray<unknown>, fixedDays: ReadonlyArray<unknown> = []) =>
+  decode({ id: "p-1", status: "active", theme: "test", queue, fixedDays, orders: [] })
 
-const floating = (id: string, items: ReadonlyArray<unknown>) => ({
-  id,
-  placement: { _tag: "Floating" },
-  items
-})
+const project = (p: FlowPlan, today: string) =>
+  projectQueue(p, makeDateISO(today), shape, addDays)
 
-const dates = (p: ReturnType<typeof plan>, today: string) =>
-  projectPlan(p, makeDateISO(today), addDays).days.map((d) => `${d.day.id}@${d.date}`)
+const layout = (p: FlowPlan, today: string) =>
+  project(p, today).days.map(
+    (d) => `${d.date}: ${[...d.meals.map((m) => m.id), ...d.prep.map((x) => x.prep.id)].join("+")}`
+  )
 
-describe("projectPlan", () => {
-  it("lays floating days out consecutively from today", () => {
-    const p = plan([
-      floating("d1", [cook("m-1", "r-a")]),
-      floating("d2", [cook("m-2", "r-b")]),
-      floating("d3", [cook("m-3", "r-c")])
-    ])
-    expect(dates(p, "2026-07-21")).toEqual(["d1@2026-07-21", "d2@2026-07-22", "d3@2026-07-23"])
+describe("projectQueue", () => {
+  it("buckets the queue into days by the view's slot count", () => {
+    const p = plan([meal("m-1", "r-a"), meal("m-2", "r-b"), meal("m-3", "r-c"), meal("m-4", "r-d")])
+    expect(layout(p, "2026-07-21")).toEqual(["2026-07-21: m-1+m-2+m-3", "2026-07-22: m-4"])
   })
 
-  it("collapses when a day is removed — no gap, no rewrite", () => {
-    const full = plan([
-      floating("d1", [cook("m-1", "r-a")]),
-      floating("d2", [cook("m-2", "r-b")]),
-      floating("d3", [cook("m-3", "r-c")])
-    ])
-    const without = plan([
-      floating("d1", [cook("m-1", "r-a")]),
-      floating("d3", [cook("m-3", "r-c")])
-    ])
-    expect(dates(full, "2026-07-21").at(2)).toBe("d3@2026-07-23")
-    expect(dates(without, "2026-07-21").at(1)).toBe("d3@2026-07-22")
+  it("moving today shifts everything with no writes", () => {
+    const p = plan([meal("m-1", "r-a"), meal("m-2", "r-b")])
+    expect(layout(p, "2026-07-21")).toEqual(["2026-07-21: m-1+m-2"])
+    expect(layout(p, "2026-07-23")).toEqual(["2026-07-23: m-1+m-2"])
   })
 
-  it("the whole tail shifts by moving today, with no writes at all", () => {
-    const p = plan([floating("d1", [cook("m-1", "r-a")]), floating("d2", [cook("m-2", "r-b")])])
-    expect(dates(p, "2026-07-21")).toEqual(["d1@2026-07-21", "d2@2026-07-22"])
-    expect(dates(p, "2026-07-22")).toEqual(["d1@2026-07-22", "d2@2026-07-23"])
-  })
-
-  it("Sunday stays roast day: floating days flow around a pin instead of displacing it", () => {
-    const p = plan([
-      floating("d1", [cook("m-1", "r-a")]),
-      floating("d2", [cook("m-2", "r-b")]),
-      {
-        id: "sunday",
-        placement: { _tag: "Pinned", date: "2026-07-26", reason: "roast day" },
-        items: [cook("m-roast", "r-roast")]
-      },
-      floating("d4", [cook("m-4", "r-d")])
-    ])
-    expect(dates(p, "2026-07-24")).toEqual([
-      "d1@2026-07-24",
-      "d2@2026-07-25",
-      "sunday@2026-07-26",
-      "d4@2026-07-27"
-    ])
-  })
-
-  it("a floating day that would land on the pin is pushed past it, never dropped", () => {
-    const p = plan([
-      floating("d1", [cook("m-1", "r-a")]),
-      floating("d2", [cook("m-2", "r-b")]),
-      floating("d3", [cook("m-3", "r-c")]),
-      {
-        id: "sunday",
-        placement: { _tag: "Pinned", date: "2026-07-26", reason: "roast day" },
-        items: [cook("m-roast", "r-roast")]
-      }
-    ])
-    const out = dates(p, "2026-07-24")
-    expect(out).toEqual(["d1@2026-07-24", "d2@2026-07-25", "d3@2026-07-27", "sunday@2026-07-26"])
-    expect(out).toHaveLength(4)
-  })
-
-  it("history keeps its stamped date; the floating tail starts at today", () => {
-    const p = plan([
-      floating("done", [cook("m-old", "r-a", { _tag: "Cooked", on: "2026-07-19" })]),
-      floating("next", [cook("m-1", "r-b")])
-    ])
-    expect(dates(p, "2026-07-21")).toEqual(["done@2026-07-19", "next@2026-07-21"])
-  })
-
-  it("a pin the sequence has already passed is reported, not silently moved", () => {
-    const p = plan([
-      floating("d1", [cook("m-1", "r-a")]),
-      floating("d2", [cook("m-2", "r-b")]),
-      {
-        id: "stale",
-        placement: { _tag: "Pinned", date: "2026-07-21", reason: "roast day" },
-        items: [cook("m-roast", "r-roast")]
-      }
-    ])
-    const projection = projectPlan(p, makeDateISO("2026-07-21"), addDays)
-    expect(projection.conflicts).toEqual([
-      { dayId: "stale", reason: "pinned to 2026-07-21, which the sequence has already passed" }
-    ])
-  })
-
-  it("rejects two days pinned to the same date", () => {
-    expect(() =>
-      plan([
-        { id: "a", placement: { _tag: "Pinned", date: "2026-07-26", reason: "roast" }, items: [] },
-        { id: "b", placement: { _tag: "Pinned", date: "2026-07-26", reason: "also roast" }, items: [] }
+  it("prep travels with its meal, so skipping a day can never strand it", () => {
+    const withPrep = [
+      meal("m-1", "r-a"),
+      meal("m-2", "r-b"),
+      meal("m-3", "r-c"),
+      meal("m-dessert", "r-creami", [
+        { id: "t-pint", title: "Whisk & freeze a pint", leadDays: 1, state: { _tag: "Open" } }
       ])
+    ]
+    const p = plan(withPrep)
+    expect(layout(p, "2026-07-21")).toEqual([
+      "2026-07-21: m-1+m-2+m-3+t-pint",
+      "2026-07-22: m-dessert"
+    ])
+
+    const skipped = plan(withPrep, [{ date: "2026-07-21", reason: "not eating today", entries: [] }])
+    expect(layout(skipped, "2026-07-21")).toEqual([
+      "2026-07-21: ",
+      "2026-07-22: m-1+m-2+m-3+t-pint",
+      "2026-07-23: m-dessert"
+    ])
+  })
+
+  it("an empty fixed day is a day off: the queue flows around it, consuming nothing", () => {
+    const p = plan(
+      [meal("m-1", "r-a"), meal("m-2", "r-b")],
+      [{ date: "2026-07-22", reason: "eating out", entries: [] }]
+    )
+    const days = project(p, "2026-07-22").days
+    expect(days.map((d) => `${d.date}:${d.meals.length}`)).toEqual(["2026-07-22:0", "2026-07-23:2"])
+  })
+
+  it("Sunday stays roast day and its contents do not come from the queue", () => {
+    const p = plan(
+      [meal("m-1", "r-a"), meal("m-2", "r-b")],
+      [{ date: "2026-07-26", reason: "roast day", entries: [meal("m-roast", "r-roast")] }]
+    )
+    const days = project(p, "2026-07-25").days
+    expect(days.map((d) => `${d.date}:${d.meals.map((m) => m.id).join(",")}`)).toEqual([
+      "2026-07-25:m-1,m-2",
+      "2026-07-26:m-roast"
+    ])
+  })
+
+  it("prep whose lead has already passed lands today and is reported as late", () => {
+    const p = plan([
+      meal("m-1", "r-a", [
+        { id: "t-late", title: "Thaw the patties", leadDays: 1, state: { _tag: "Open" } }
+      ])
+    ])
+    const projection = project(p, "2026-07-21")
+    expect(projection.latePrep.map((x) => x.prep.id)).toEqual(["t-late"])
+    expect(projection.days.at(0)?.prep.map((x) => x.prep.id)).toEqual(["t-late"])
+  })
+
+  it("refuses a settled entry in the queue — finished work belongs to history", () => {
+    expect(() =>
+      plan([{ ...meal("m-1", "r-a"), state: { _tag: "Cooked", on: "2026-07-20" } }])
     ).toThrow()
   })
 
-  it("rejects pins that run backwards against the sequence", () => {
+  it("refuses two fixed days on the same date", () => {
     expect(() =>
-      plan([
-        { id: "a", placement: { _tag: "Pinned", date: "2026-07-27", reason: "later" }, items: [] },
-        { id: "b", placement: { _tag: "Pinned", date: "2026-07-26", reason: "earlier" }, items: [] }
-      ])
+      plan(
+        [],
+        [
+          { date: "2026-07-26", reason: "roast", entries: [] },
+          { date: "2026-07-26", reason: "also roast", entries: [] }
+        ]
+      )
     ).toThrow()
   })
 })
