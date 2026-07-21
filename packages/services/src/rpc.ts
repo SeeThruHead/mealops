@@ -27,7 +27,7 @@ import {
   VendorId
 } from "@mealops/domain/primitives"
 import { RecipeCatalog, HouseholdService, Journal, Vendors } from "./catalog.ts"
-import { MealChangeSchema } from "./planning.ts"
+import { MealChangeSchema, SlipOutcomeSchema } from "./planning.ts"
 import { Guidance } from "./guidance.ts"
 import { Kitchen } from "./kitchen.ts"
 import { Appearance } from "./appearance.ts"
@@ -82,6 +82,16 @@ export const MealOpsRpcs = RpcGroup.make(
   Rpc.make("planSwapMeal", {
     payload: { planId: PlanId, mealId: MealId, change: MealChangeSchema },
     success: WeekPlanSchema,
+    error: RpcFailure
+  }),
+  Rpc.make("planReschedule", {
+    payload: { planId: PlanId, itemId: Schema.String, toDate: DateISO },
+    success: WeekPlanSchema,
+    error: RpcFailure
+  }),
+  Rpc.make("planSlipDay", {
+    payload: { planId: PlanId, fromDate: DateISO, byDays: Schema.Number },
+    success: SlipOutcomeSchema,
     error: RpcFailure
   }),
 
@@ -182,6 +192,10 @@ export const rpcHandlers = MealOpsRpcs.toLayer(
         planning.removeMeal(planId, mealId).pipe(Effect.catch(failWith)),
       planSwapMeal: ({ planId, mealId, change }) =>
         planning.swapMeal(planId, mealId, change).pipe(Effect.catch(failWith)),
+      planReschedule: ({ planId, itemId, toDate }) =>
+        planning.rescheduleItem(planId, itemId, toDate).pipe(Effect.catch(failWith)),
+      planSlipDay: ({ planId, fromDate, byDays }) =>
+        planning.slipDay(planId, fromDate, byDays).pipe(Effect.catch(failWith)),
 
       pantryAll: () => pantry.wholePantry(),
       pantryForecast: ({ date }) => forecast.depletion(date),

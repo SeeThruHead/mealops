@@ -288,6 +288,8 @@ export type VendorOrder = typeof VendorOrder.Type
 export const PlanStatus = Schema.Literals(["draft", "active", "done"])
 export type PlanStatus = typeof PlanStatus.Type
 
+export const PLAN_HORIZON_DAYS = 13
+
 const dayOffset = (weekStart: string, date: string): number =>
   Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${weekStart}T00:00:00Z`)) / 86_400_000)
 
@@ -299,6 +301,11 @@ export type DayItem = typeof DayItem.Type
 export const isCookItem = Schema.is(CookItem)
 export const isPrepItem = Schema.is(PrepItem)
 export const isMakeItem = Schema.is(MakeItem)
+
+export const isSettled = (item: DayItem): boolean =>
+  item._tag === "Cook" ? item.state._tag === "Cooked" : item.state._tag === "Done"
+
+export const movedTo = (item: DayItem, date: DateISO): DayItem => ({ ...item, date })
 
 export const cooksOf = (items: ReadonlyArray<DayItem>): ReadonlyArray<CookItem> =>
   items.filter(isCookItem)
@@ -321,9 +328,9 @@ export const WeekPlan = Schema.Struct({
     (p: { weekStart: string; items: ReadonlyArray<{ _tag: string; date: string }> }) =>
       p.items.every((i) => {
         const d = dayOffset(p.weekStart, i.date)
-        return i._tag === "Cook" ? d >= 0 && d <= 6 : d >= -7 && d <= 6
+        return i._tag === "Cook" ? d >= 0 && d <= PLAN_HORIZON_DAYS : d >= -7 && d <= PLAN_HORIZON_DAYS
       }) ||
-      "cook items must fall within the plan week; prep items may run up to seven days early"
+      `cook items must start on or after the week start and run no more than ${PLAN_HORIZON_DAYS} days past it; prep items may run up to seven days early`
   ),
   Schema.makeFilter(
     (p: {

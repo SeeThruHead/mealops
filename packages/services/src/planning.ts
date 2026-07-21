@@ -3,8 +3,8 @@ import { CookKind as CookKindSchema, WeekPlan as WeekPlanSchema } from "@mealops
 import type { CookKind, DayItem, PrepItem, WeekPlan } from "@mealops/domain/entities"
 import { RecipeId as RecipeIdSchema } from "@mealops/domain/primitives"
 import type { DateISO, MealId, PlanId, RecipeId, TaskId, WeekStart } from "@mealops/domain/primitives"
-import { isCookItem, isPrepItem } from "@mealops/domain/entities"
-import { relevantPlan } from "@mealops/domain/rules"
+import { isCookItem, isPrepItem, isSettled, movedTo } from "@mealops/domain/entities"
+import { addDays, planCovers, relevantPlan } from "@mealops/domain/rules"
 import { PlanNotFound, PlanRepo } from "./repos.ts"
 import { MealNotFound, TaskNotFound } from "./kitchen.ts"
 
@@ -58,7 +58,29 @@ export interface PlanningApi {
     planId: PlanId,
     mealId: MealId
   ) => Effect.Effect<WeekPlan, PlanNotFound | MealNotFound | MealAlreadyHappened>
+
+  readonly rescheduleItem: (
+    planId: PlanId,
+    itemId: string,
+    toDate: DateISO
+  ) => Effect.Effect<
+    WeekPlan,
+    PlanNotFound | PlanItemNotFound | ItemAlreadySettled | PlanAmendmentRejected
+  >
+
+  readonly slipDay: (
+    planId: PlanId,
+    fromDate: DateISO,
+    byDays: number
+  ) => Effect.Effect<SlipOutcome, PlanNotFound | PlanAmendmentRejected>
 }
+
+export const SlipOutcomeSchema = Schema.Struct({
+  plan: WeekPlanSchema,
+  moved: Schema.Array(Schema.String),
+  stranded: Schema.Array(Schema.Struct({ itemId: Schema.String, reason: Schema.String }))
+})
+export type SlipOutcome = typeof SlipOutcomeSchema.Type
 
 export class MealAlreadyHappened extends Data.TaggedError("MealAlreadyHappened")<{
   readonly mealId: MealId
@@ -67,6 +89,15 @@ export class MealAlreadyHappened extends Data.TaggedError("MealAlreadyHappened")
 export class PlanAmendmentRejected extends Data.TaggedError("PlanAmendmentRejected")<{
   readonly planId: PlanId
   readonly reason: string
+}> {}
+
+export class PlanItemNotFound extends Data.TaggedError("PlanItemNotFound")<{
+  readonly planId: PlanId
+  readonly itemId: string
+}> {}
+
+export class ItemAlreadySettled extends Data.TaggedError("ItemAlreadySettled")<{
+  readonly itemId: string
 }> {}
 
 export class Planning extends Context.Service<Planning, PlanningApi>()("mealops/Planning") {}
@@ -171,6 +202,47 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
             ...plan,
             items: plan.items.filter((i) => !(isCookItem(i) && i.id === mealId))
           })
+        }),
+
+      rescheduleItem: (planId, itemId, toDate) =>
+        Effect.gen(function* () {
+          const plan = yield* repo.get(planId)
+          const item = plan.items.find((i) => i.id === itemId)
+          if (!item) return yield* new PlanItemNotFound({ planId, itemId })
+          if (isSettled(item)) return yield* new ItemAlreadySettled({ itemId })
+          const updated = yield* validated(planId, {
+            ...plan,
+            items: plan.items.map((i) => (i.id === itemId ? movedTo(i, toDate) : i))
+          })
+          return yield* repo.upsert(updated)
+        }),
+
+      slipDay: (planId, fromDate, byDays) =>
+        Effect.gen(function* () {
+          const plan = yield* repo.get(planId)
+          const others = (yield* repo.all()).filter((p) => p.id !== planId)
+
+          const candidates = plan.items.filter((i) => i.date >= fromDate && !isSettled(i))
+          const moved: Array<string> = []
+          const stranded: Array<{ itemId: string; reason: string }> = []
+
+          const items = plan.items.map((i) => {
+            if (!candidates.includes(i)) return i
+            const target = addDays(i.date, byDays)
+            const owner = others.find((p) => planCovers(p, target))
+            if (owner) {
+              stranded.push({
+                itemId: i.id,
+                reason: `${target} belongs to plan ${owner.id}`
+              })
+              return i
+            }
+            moved.push(i.id)
+            return movedTo(i, target)
+          })
+
+          const updated = yield* validated(planId, { ...plan, items })
+          return { plan: yield* repo.upsert(updated), moved, stranded }
         })
     } satisfies PlanningApi
     return {
@@ -182,7 +254,9 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
       addTask: Effect.fn("Planning.addTask")(api.addTask),
       addItem: Effect.fn("Planning.addItem")(api.addItem),
       removeTask: Effect.fn("Planning.removeTask")(api.removeTask),
-      removeMeal: Effect.fn("Planning.removeMeal")(api.removeMeal)
+      removeMeal: Effect.fn("Planning.removeMeal")(api.removeMeal),
+      rescheduleItem: Effect.fn("Planning.rescheduleItem")(api.rescheduleItem),
+      slipDay: Effect.fn("Planning.slipDay")(api.slipDay)
     } satisfies PlanningApi
   })
 )

@@ -189,6 +189,107 @@ describe("Planning", () => {
     expect(upcoming.id).toBe("p-1")
   })
 
+  it("rescheduling moves an item in place, keeping its id", async () => {
+    const moved = await run(
+      [basePlan("p-1", "active")],
+      Effect.gen(function* () {
+        const planning = yield* Planning
+        return yield* planning.rescheduleItem(makePlanId("p-1"), "m-1", makeDateISO("2026-07-23"))
+      })
+    )
+    expect(cooksOf(moved.items)).toHaveLength(1)
+    expect(cooksOf(moved.items)[0]?.id).toBe("m-1")
+    expect(cooksOf(moved.items)[0]?.date).toBe("2026-07-23")
+  })
+
+  it("a cooked meal cannot be rescheduled", async () => {
+    const cooked = basePlan("p-1", "active")
+    const err = await run(
+      [
+        {
+          ...cooked,
+          items: cooked.items.map((i) =>
+            isCookItem(i) ? { ...i, state: { _tag: "Cooked" as const, on: makeDateISO("2026-07-21") } } : i
+          )
+        }
+      ],
+      Effect.gen(function* () {
+        const planning = yield* Planning
+        return yield* planning
+          .rescheduleItem(makePlanId("p-1"), "m-1", makeDateISO("2026-07-23"))
+          .pipe(Effect.flip)
+      })
+    )
+    expect(err._tag).toBe("ItemAlreadySettled")
+  })
+
+  it("slipping a day pushes it and everything after forward, leaving settled items put", async () => {
+    const base = basePlan("p-1", "active")
+    const outcome = await run(
+      [
+        {
+          ...base,
+          items: [
+            ...base.items,
+            {
+              _tag: "Cook" as const,
+              id: makeMealId("m-done"),
+              date: makeDateISO("2026-07-22"),
+              slot: "lunch" as const,
+              recipeId: makeRecipeId("r-wok"),
+              cookKind: "cook" as const,
+              portions: makePortionCount(1),
+              state: { _tag: "Cooked" as const, on: makeDateISO("2026-07-22") }
+            },
+            {
+              _tag: "Prep" as const,
+              id: makeTaskId("t-later"),
+              date: makeDateISO("2026-07-24"),
+              title: "Whisk pints",
+              state: { _tag: "Open" as const }
+            }
+          ]
+        }
+      ],
+      Effect.gen(function* () {
+        const planning = yield* Planning
+        return yield* planning.slipDay(makePlanId("p-1"), makeDateISO("2026-07-21"), 1)
+      })
+    )
+    expect(outcome.moved).toEqual(["m-1", "t-later"])
+    expect(outcome.stranded).toHaveLength(0)
+    const byId = new Map<string, string>(outcome.plan.items.map((i) => [i.id, i.date]))
+    expect(byId.get("m-1")).toBe("2026-07-22")
+    expect(byId.get("t-later")).toBe("2026-07-25")
+    expect(byId.get("m-done")).toBe("2026-07-22")
+  })
+
+  it("a slip that would land on another plan's day strands the item instead of moving it", async () => {
+    const nextWeek: WeekPlan = {
+      ...basePlan("p-2", "draft"),
+      weekStart: makeWeekStart("2026-07-26"),
+      items: []
+    }
+    const base = basePlan("p-1", "active")
+    const outcome = await run(
+      [
+        {
+          ...base,
+          items: base.items.map((i) => ({ ...i, date: makeDateISO("2026-07-25") }))
+        },
+        nextWeek
+      ],
+      Effect.gen(function* () {
+        const planning = yield* Planning
+        return yield* planning.slipDay(makePlanId("p-1"), makeDateISO("2026-07-25"), 1)
+      })
+    )
+    expect(outcome.moved).toHaveLength(0)
+    expect(outcome.stranded).toEqual([
+      { itemId: "m-1", reason: "2026-07-26 belongs to plan p-2" }
+    ])
+  })
+
   it("planFor with no plans is a typed error", async () => {
     const err = await run(
       [],

@@ -107,15 +107,20 @@ describe("WeekPlan aggregate", () => {
       decodeWeekPlan({ ...plan, orders: [{ ...plan.orders[0], items: [] }] })
     ).toThrow()
   })
-  it("rejects a cook item dated outside the plan week", () => {
-    expect(() =>
-      decodeWeekPlan({ ...plan, items: [{ ...plan.items[0], date: "2026-07-26" }] })
-    ).toThrow()
+  it("rejects a cook item dated before the plan starts", () => {
     expect(() =>
       decodeWeekPlan({ ...plan, items: [{ ...plan.items[0], date: "2026-07-18" }] })
     ).toThrow()
   })
-  it("accepts a prep item up to a week early, rejects earlier or post-week", () => {
+  it("lets a slipped cook item run past the calendar week, up to the horizon", () => {
+    expect(() =>
+      decodeWeekPlan({ ...plan, items: [{ ...plan.items[0], date: "2026-08-01" }] })
+    ).not.toThrow()
+    expect(() =>
+      decodeWeekPlan({ ...plan, items: [{ ...plan.items[0], date: "2026-08-02" }] })
+    ).toThrow()
+  })
+  it("accepts a prep item up to a week early, rejects earlier", () => {
     const early = { _tag: "Prep", id: "t-0", date: "2026-07-18", title: "Freeze pints", state: { _tag: "Open" } }
     expect(prepsOf(decodeWeekPlan({ ...plan, items: [...plan.items, early] }).items)).toHaveLength(3)
     expect(() =>
@@ -123,9 +128,6 @@ describe("WeekPlan aggregate", () => {
     ).not.toThrow()
     expect(() =>
       decodeWeekPlan({ ...plan, items: [{ ...early, date: "2026-07-11" }] })
-    ).toThrow()
-    expect(() =>
-      decodeWeekPlan({ ...plan, items: [{ ...early, date: "2026-07-26" }] })
     ).toThrow()
   })
   it("rejects duplicate ids within the plan", () => {

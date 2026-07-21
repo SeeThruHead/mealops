@@ -257,7 +257,7 @@ export const projectDepletion = (
   return projections.sort((a, b) => TIER_ORDER[a.tier] - TIER_ORDER[b.tier])
 }
 
-const addDays = (date: DateISO, days: number): DateISO => {
+export const addDays = (date: DateISO, days: number): DateISO => {
   const d = new Date(`${date}T00:00:00Z`)
   d.setUTCDate(d.getUTCDate() + days)
   return makeDateISO(d.toISOString().slice(0, 10))
@@ -274,11 +274,33 @@ export const thawDateFor = (mealDate: DateISO): DateISO => addDays(mealDate, -1)
 export const weekDates = (weekStart: WeekStart): ReadonlyArray<DateISO> =>
   Array.from({ length: 7 }, (_, i) => addDays(makeDateISO(weekStart), i))
 
-export const relevantPlan = <P extends { weekStart: WeekStart; status: string }>(
+export const planLastDate = <P extends { weekStart: WeekStart; items?: ReadonlyArray<{ date: DateISO }> }>(
+  plan: P
+): DateISO => {
+  const calendarEnd = addDays(makeDateISO(plan.weekStart), 6)
+  return (plan.items ?? []).reduce((latest, i) => (i.date > latest ? i.date : latest), calendarEnd)
+}
+
+export const planCovers = <
+  P extends { weekStart: WeekStart; items?: ReadonlyArray<{ date: DateISO }> }
+>(
+  plan: P,
+  date: DateISO
+): boolean => date >= String(plan.weekStart) && date <= planLastDate(plan)
+
+export const relevantPlan = <
+  P extends {
+    weekStart: WeekStart
+    status: string
+    items?: ReadonlyArray<{ date: DateISO }>
+  }
+>(
   plans: ReadonlyArray<P>,
   date: DateISO
 ): P | undefined => {
-  const containing = plans.filter((p) => weekDates(p.weekStart).includes(date))
+  const containing = plans
+    .filter((p) => planCovers(p, date))
+    .toSorted((a, b) => (a.weekStart < b.weekStart ? 1 : -1))
   const best =
     containing.find((p) => p.status === "active") ??
     containing.find((p) => p.status === "draft") ??

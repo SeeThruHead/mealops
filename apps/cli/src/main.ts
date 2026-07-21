@@ -676,9 +676,52 @@ const dayClear = Command.make(
   )
 )
 
+const daySlip = Command.make(
+  "slip",
+  {
+    date: dateArg("date"),
+    by: Flag.integer("by").pipe(
+      Flag.withDescription("How many days to push everything forward; pull back with --by=-1"),
+      Flag.withDefault(1)
+    ),
+    note: Flag.string("note").pipe(
+      Flag.withDescription("Why the day slipped — journaled alongside the change"),
+      Flag.optional
+    )
+  },
+  ({ date, by, note }) =>
+    withRpc((c) =>
+      Effect.gen(function* () {
+        const plan = yield* c.planFor({ date })
+        const outcome = yield* c.planSlipDay({ planId: plan.id, fromDate: date, byDays: by })
+        const stranded = outcome.stranded
+        yield* c.journalLog({
+          draft: {
+            author: "user",
+            text: [
+              `Slipped ${date} onward by ${by} day${by === 1 ? "" : "s"}: ${outcome.moved.length} item${outcome.moved.length === 1 ? "" : "s"} moved.`,
+              ...(stranded.length > 0
+                ? [
+                    `${stranded.length} could not move (${stranded.map((s) => `${s.itemId}: ${s.reason}`).join("; ")}).`
+                  ]
+                : []),
+              ...(Option.isSome(note) ? [note.value] : [])
+            ].join(" "),
+            tags: ["off-plan", "slip"]
+          }
+        })
+        return outcome
+      })
+    ).pipe(Effect.flatMap(show))
+).pipe(
+  Command.withDescription(
+    "Nothing happened today: push this day and everything after it forward, keeping the plan intact"
+  )
+)
+
 const day = Command.make("day").pipe(
   Command.withDescription("Intent workflows over a single day"),
-  Command.withSubcommands([dayClear])
+  Command.withSubcommands([daySlip, dayClear])
 )
 
 const plan = Command.make("plan").pipe(
@@ -704,6 +747,20 @@ const plan = Command.make("plan").pipe(
       ({ plan: planId, task }) =>
         withRpc((c) => c.planRemoveTask({ planId, taskId: task })).pipe(Effect.flatMap(show))
     ).pipe(Command.withDescription("Remove a prep task")),
+    Command.make(
+      "move",
+      {
+        plan: planArg(),
+        item: Argument.string("itemId"),
+        to: Flag.string("to").pipe(Flag.withSchema(DateISO), Flag.withDescription("New date"))
+      },
+      ({ plan: planId, item, to }) =>
+        withRpc((c) => c.planReschedule({ planId, itemId: item, toDate: to })).pipe(
+          Effect.flatMap(show)
+        )
+    ).pipe(
+      Command.withDescription("Move any unfinished item (meal, prep, make) to another day — id kept")
+    ),
     Command.make(
       "add-make",
       {
