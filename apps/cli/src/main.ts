@@ -7,7 +7,7 @@ import { RpcClient, RpcClientError, RpcSerialization } from "effect/unstable/rpc
 import { Argument, Command, Flag } from "effect/unstable/cli"
 import { MealOpsRpcs } from "@mealops/services/rpc"
 import type { MealChange } from "@mealops/services/planning"
-import { netOfTare, volumeOf } from "@mealops/domain/rules"
+import { netOfTare, tareOf, volumeOf } from "@mealops/domain/rules"
 import { cooksOf, makesOf, prepsOf } from "@mealops/domain/entities"
 import {
   Household,
@@ -566,19 +566,21 @@ const pantry = Command.make("pantry").pipe(
             if (stock === undefined) {
               return yield* new PayloadError({ reason: `no stock item ${id}` })
             }
-            const profile = (yield* c.ingredientsAll()).find(
-              (i) => i.id === stock.ingredientId
-            )?.measurement
+            const profile = Option.fromUndefinedOr(
+              (yield* c.ingredientsAll()).find((i) => i.id === stock.ingredientId)?.measurement
+            )
+            const tare = Option.flatMap(profile, tareOf)
             const net = netOfTare(gross, profile)
-            if (net === null) {
-              return yield* new PayloadError({
-                reason:
-                  profile?.tareGrams === undefined
-                    ? `no tare recorded for ${stock.ingredientId} — run: ingredient calibrate ${stock.ingredientId} --tare <grams>`
-                    : `gross ${gross} g is lighter than the ${profile.tareGrams} g tare`
-              })
-            }
-            return yield* c.pantryCorrect({ id, quantity: net })
+            const failure = Option.match(tare, {
+              onNone: () =>
+                `no tare recorded for ${stock.ingredientId} — run: ingredient calibrate ${stock.ingredientId} --tare <grams>`,
+              onSome: (t) => `gross ${gross} g is lighter than the ${t} g tare`
+            })
+            const quantity = yield* Option.match(net, {
+              onNone: () => Effect.fail(new PayloadError({ reason: failure })),
+              onSome: Effect.succeed
+            })
+            return yield* c.pantryCorrect({ id, quantity })
           })
         ).pipe(Effect.flatMap(show))
     ).pipe(

@@ -1,4 +1,4 @@
-import { Data, Result } from "effect"
+import { Data, Option, Result } from "effect"
 import type { DepletionTier, Ingredient, IngredientStock, MeasurementProfile, CookItem, PrepItem, Quantity, Recipe, RecipeIngredient, VendorOrder } from "./entities.ts"
 import { makeCount, makeDateISO, makeGrams, makeLeadTimeDays, makeMillilitres, type DateISO, type IngredientId, type LeadTimeDays, type PortionCount, type WeekStart } from "./primitives.ts"
 
@@ -10,7 +10,7 @@ export class UnitMismatch extends Data.TaggedError("UnitMismatch")<{
 export class InsufficientStock extends Data.TaggedError("InsufficientStock")<{
   readonly ingredientId: IngredientId
   readonly needed: Quantity
-  readonly available: Quantity | null
+  readonly available: Option.Option<Quantity>
 }> {}
 
 const amountOf = (q: Quantity): number =>
@@ -35,39 +35,60 @@ export const volumeOf = (amount: number, unit: KitchenVolumeUnitName): Quantity 
   millilitres: makeMillilitres(amount * KitchenVolumeUnit[unit])
 })
 
+export const densityOf = (profile: MeasurementProfile): Option.Option<number> =>
+  Option.fromUndefinedOr(profile.density)
+
+export const pieceMassOf = (profile: MeasurementProfile): Option.Option<number> =>
+  Option.fromUndefinedOr(profile.pieceMassGrams)
+
+export const tareOf = (profile: MeasurementProfile): Option.Option<number> =>
+  Option.fromUndefinedOr(profile.tareGrams)
+
+const gramsOf = (q: Quantity, profile: MeasurementProfile): Option.Option<number> =>
+  q._tag === "Mass"
+    ? Option.some(q.grams)
+    : q._tag === "Volume"
+      ? Option.map(densityOf(profile), (d) => q.millilitres * d)
+      : Option.map(pieceMassOf(profile), (m) => q.count * m)
+
+const gramsAs = (
+  grams: number,
+  target: Quantity["_tag"],
+  profile: MeasurementProfile
+): Option.Option<Quantity> =>
+  target === "Mass"
+    ? Option.some({ _tag: "Mass", grams: makeGrams(grams) })
+    : target === "Volume"
+      ? Option.map(densityOf(profile), (d) => ({
+          _tag: "Volume" as const,
+          millilitres: makeMillilitres(grams / d)
+        }))
+      : Option.none()
+
 export const convertQuantity = (
   q: Quantity,
   target: Quantity["_tag"],
-  profile: MeasurementProfile | undefined
-): Quantity | null => {
-  if (q._tag === target) return q
-  if (profile === undefined) return null
-  const grams = (): number | null =>
-    q._tag === "Mass"
-      ? q.grams
-      : q._tag === "Volume" && profile.density !== undefined
-        ? q.millilitres * profile.density
-        : q._tag === "Pieces" && profile.pieceMassGrams !== undefined
-          ? q.count * profile.pieceMassGrams
-          : null
-  const g = grams()
-  const density = profile.density
-  if (g === null) return null
-  const asTarget: Partial<Record<Quantity["_tag"], () => Quantity | null>> = {
-    Mass: () => ({ _tag: "Mass", grams: makeGrams(g) }),
-    Volume: () =>
-      density === undefined ? null : { _tag: "Volume", millilitres: makeMillilitres(g / density) }
-  }
-  return asTarget[target]?.() ?? null
-}
+  profile: Option.Option<MeasurementProfile>
+): Option.Option<Quantity> =>
+  q._tag === target
+    ? Option.some(q)
+    : Option.gen(function* () {
+        const p = yield* profile
+        const grams = yield* gramsOf(q, p)
+        return yield* gramsAs(grams, target, p)
+      })
 
 export const netOfTare = (
   grossGrams: number,
-  profile: MeasurementProfile | undefined
-): Quantity | null =>
-  profile?.tareGrams === undefined || grossGrams < profile.tareGrams
-    ? null
-    : { _tag: "Mass", grams: makeGrams(grossGrams - profile.tareGrams) }
+  profile: Option.Option<MeasurementProfile>
+): Option.Option<Quantity> =>
+  Option.gen(function* () {
+    const p = yield* profile
+    const tare = yield* tareOf(p)
+    return yield* Option.liftPredicate((g: number) => g >= tare)(grossGrams).pipe(
+      Option.map((g) => ({ _tag: "Mass" as const, grams: makeGrams(g - tare) }))
+    )
+  })
 
 export const addQuantities = (
   left: Quantity,
@@ -90,15 +111,13 @@ export const quantityIsAtLeast = (have: Quantity, need: Quantity): boolean =>
 
 export const quantityIsEmpty = (q: Quantity): boolean => amountOf(q) === 0
 
-export const parFraction = (have: Quantity, par: Quantity): number | null =>
+export const parFraction = (have: Quantity, par: Quantity): Option.Option<number> =>
   have._tag === par._tag && amountOf(par) > 0
-    ? Math.min(1, amountOf(have) / amountOf(par))
-    : null
+    ? Option.some(Math.min(1, amountOf(have) / amountOf(par)))
+    : Option.none()
 
-export const isBelowPar = (have: Quantity, par: Quantity): boolean => {
-  const f = parFraction(have, par)
-  return f !== null && f < 1
-}
+export const isBelowPar = (have: Quantity, par: Quantity): boolean =>
+  Option.match(parFraction(have, par), { onNone: () => false, onSome: (f) => f < 1 })
 
 export interface CookOutcome {
 
@@ -115,46 +134,88 @@ export const consumeForCook = (
   profiles?: ReadonlyMap<IngredientId, MeasurementProfile | undefined>
 ): CookOutcome => {
   const scale = portionsCooked / recipeServings
-  const working = stock.map((s) => ({ ...s }))
-  const shortfalls: Array<InsufficientStock> = []
-
-  for (const line of ingredients) {
-    const profile = profiles?.get(line.ingredientId)
-    let remaining = withAmount(line.quantity, amountOf(line.quantity) * scale)
-    for (const item of working) {
-      if (item.ingredientId !== line.ingredientId) continue
-      if (quantityIsEmpty(remaining)) break
-      if (item.quantity._tag === remaining._tag) {
-        const take = Math.min(amountOf(item.quantity), amountOf(remaining))
-        item.quantity = withAmount(item.quantity, amountOf(item.quantity) - take)
-        remaining = withAmount(remaining, amountOf(remaining) - take)
-        continue
-      }
-      const inItemUnit = convertQuantity(remaining, item.quantity._tag, profile)
-      if (inItemUnit === null) continue
-      const take = Math.min(amountOf(item.quantity), amountOf(inItemUnit))
-      item.quantity = withAmount(item.quantity, amountOf(item.quantity) - take)
-      const leftover = withAmount(inItemUnit, amountOf(inItemUnit) - take)
-      remaining = convertQuantity(leftover, remaining._tag, profile) ?? leftover
-    }
-    if (!quantityIsEmpty(remaining)) {
-      const available = stock
-        .filter((s) => s.ingredientId === line.ingredientId && s.quantity._tag === line.quantity._tag)
-        .reduce<Quantity | null>(
-          (acc, s) => (acc === null ? s.quantity : withAmount(acc, amountOf(acc) + amountOf(s.quantity))),
-          null
-        )
-      shortfalls.push(
-        new InsufficientStock({ ingredientId: line.ingredientId, needed: remaining, available })
-      )
-    }
-  }
+  const drawn = ingredients.reduce(
+    (acc: { readonly stock: ReadonlyArray<IngredientStock>; readonly shortfalls: ReadonlyArray<InsufficientStock> }, line) => {
+      const profile = Option.fromUndefinedOr(profiles?.get(line.ingredientId))
+      const need = withAmount(line.quantity, amountOf(line.quantity) * scale)
+      const after = drawDown(acc.stock, line.ingredientId, need, profile)
+      const shortfall = quantityIsEmpty(after.remaining)
+        ? []
+        : [
+            new InsufficientStock({
+              ingredientId: line.ingredientId,
+              needed: after.remaining,
+              available: totalOf(stock, line.ingredientId, line.quantity._tag)
+            })
+          ]
+      return { stock: after.stock, shortfalls: [...acc.shortfalls, ...shortfall] }
+    },
+    { stock, shortfalls: [] }
+  )
 
   return {
-    stockAfter: working.filter((s) => !quantityIsEmpty(s.quantity)),
-    shortfalls
+    stockAfter: drawn.stock.filter((s) => !quantityIsEmpty(s.quantity)),
+    shortfalls: drawn.shortfalls
   }
 }
+
+const totalOf = (
+  stock: ReadonlyArray<IngredientStock>,
+  ingredientId: IngredientId,
+  unit: Quantity["_tag"]
+): Option.Option<Quantity> =>
+  stock
+    .filter((s) => s.ingredientId === ingredientId && s.quantity._tag === unit)
+    .reduce(
+      (acc: Option.Option<Quantity>, s) =>
+        Option.some(
+          Option.match(acc, {
+            onNone: () => s.quantity,
+            onSome: (q) => withAmount(q, amountOf(q) + amountOf(s.quantity))
+          })
+        ),
+      Option.none()
+    )
+
+const takeFrom = (
+  item: IngredientStock,
+  remaining: Quantity,
+  profile: Option.Option<MeasurementProfile>
+): { readonly item: IngredientStock; readonly remaining: Quantity } => {
+  const sameUnit = item.quantity._tag === remaining._tag
+  const wanted = sameUnit
+    ? Option.some(remaining)
+    : convertQuantity(remaining, item.quantity._tag, profile)
+  return Option.match(wanted, {
+    onNone: () => ({ item, remaining }),
+    onSome: (need) => {
+      const take = Math.min(amountOf(item.quantity), amountOf(need))
+      const leftover = withAmount(need, amountOf(need) - take)
+      const back = sameUnit
+        ? Option.some(leftover)
+        : convertQuantity(leftover, remaining._tag, profile)
+      return {
+        item: { ...item, quantity: withAmount(item.quantity, amountOf(item.quantity) - take) },
+        remaining: Option.getOrElse(back, () => leftover)
+      }
+    }
+  })
+}
+
+const drawDown = (
+  stock: ReadonlyArray<IngredientStock>,
+  ingredientId: IngredientId,
+  need: Quantity,
+  profile: Option.Option<MeasurementProfile>
+): { readonly stock: ReadonlyArray<IngredientStock>; readonly remaining: Quantity } =>
+  stock.reduce(
+    (acc: { readonly stock: ReadonlyArray<IngredientStock>; readonly remaining: Quantity }, item) => {
+      const skip = item.ingredientId !== ingredientId || quantityIsEmpty(acc.remaining)
+      const next = skip ? { item, remaining: acc.remaining } : takeFrom(item, acc.remaining, profile)
+      return { stock: [...acc.stock, next.item], remaining: next.remaining }
+    },
+    { stock: [], remaining: need }
+  )
 
 export interface DepletionProjection {
   readonly ingredientId: IngredientId
@@ -186,74 +247,103 @@ export const projectDepletion = (
   )
 
   const profileById = new Map(ingredients.map((i) => [i.id, i.measurement]))
-  const need = new Map<IngredientId, Quantity>()
-  for (const meal of remaining) {
-    const recipe = recipeById.get(meal.recipeId)
-    if (!recipe) continue
-    const scale = meal.portions / recipe.servings
-    for (const line of recipe.ingredients) {
-      const scaled = withAmount(line.quantity, amountOf(line.quantity) * scale)
-      const prior = need.get(line.ingredientId)
-      if (prior === undefined) {
-        need.set(line.ingredientId, scaled)
-        continue
-      }
-      const addable =
-        prior._tag === scaled._tag
-          ? scaled
-          : convertQuantity(scaled, prior._tag, profileById.get(line.ingredientId))
-      if (addable === null) continue
-      need.set(line.ingredientId, withAmount(prior, amountOf(prior) + amountOf(addable)))
-    }
-  }
 
-  const projections: Array<DepletionProjection> = []
-  for (const ingredient of ingredients) {
-    const par = ingredient.parLevel
-    const firstNeed = need.get(ingredient.id)
-    const firstStock = stock.find((s) => s.ingredientId === ingredient.id)
-    const unit = par ?? firstNeed ?? firstStock?.quantity
-    if (unit === undefined) continue
-
-    const available = stock
-      .filter((s) => s.ingredientId === ingredient.id)
-      .reduce((sum, s) => {
-        const inUnit =
-          s.quantity._tag === unit._tag
-            ? s.quantity
-            : convertQuantity(s.quantity, unit._tag, ingredient.measurement)
-        return inUnit === null ? sum : sum + amountOf(inUnit)
-      }, 0)
-    const neededQ =
-      firstNeed === undefined
-        ? null
-        : firstNeed._tag === unit._tag
-          ? firstNeed
-          : convertQuantity(firstNeed, unit._tag, ingredient.measurement)
-    const needed = neededQ === null ? 0 : amountOf(neededQ)
-    const endOfWeek = available - needed
-    const parAmount = par !== undefined && par._tag === unit._tag ? amountOf(par) : 0
-
-    const tier: DepletionTier | null =
-      available < parAmount || (parAmount === 0 && available === 0 && needed > 0)
-        ? "low-now"
-        : endOfWeek < 0
-          ? "low-during-week"
-          : parAmount > 0 && endOfWeek < parAmount
-            ? "low-after-week"
-            : null
-    if (tier === null) continue
-
-    projections.push({
-      ingredientId: ingredient.id,
-      tier,
-      available: withAmount(unit, available),
-      projected: withAmount(unit, Math.max(0, endOfWeek)),
-      needed: withAmount(unit, needed)
+  const scaledLines = remaining.flatMap((meal) =>
+    Option.match(Option.fromUndefinedOr(recipeById.get(meal.recipeId)), {
+      onNone: () => [],
+      onSome: (recipe) =>
+        recipe.ingredients.map((line) => ({
+          ingredientId: line.ingredientId,
+          scaled: withAmount(
+            line.quantity,
+            amountOf(line.quantity) * (meal.portions / recipe.servings)
+          )
+        }))
     })
-  }
+  )
 
-  return projections.sort((a, b) => TIER_ORDER[a.tier] - TIER_ORDER[b.tier])
+  const need = scaledLines.reduce((acc: ReadonlyMap<IngredientId, Quantity>, line) => {
+    const merged = Option.match(Option.fromUndefinedOr(acc.get(line.ingredientId)), {
+      onNone: () => Option.some(line.scaled),
+      onSome: (prior) =>
+        Option.map(
+          prior._tag === line.scaled._tag
+            ? Option.some(line.scaled)
+            : convertQuantity(
+                line.scaled,
+                prior._tag,
+                Option.fromUndefinedOr(profileById.get(line.ingredientId))
+              ),
+          (addable) => withAmount(prior, amountOf(prior) + amountOf(addable))
+        )
+    })
+    return Option.match(merged, {
+      onNone: () => acc,
+      onSome: (q) => new Map([...acc, [line.ingredientId, q]])
+    })
+  }, new Map<IngredientId, Quantity>())
+
+  const inUnit = (q: Quantity, unit: Quantity, profile: Ingredient["measurement"]) =>
+    q._tag === unit._tag
+      ? Option.some(q)
+      : convertQuantity(q, unit._tag, Option.fromUndefinedOr(profile))
+
+  const projections = ingredients.flatMap((ingredient): ReadonlyArray<DepletionProjection> => {
+    const par = Option.fromUndefinedOr(ingredient.parLevel)
+    const firstNeed = Option.fromUndefinedOr(need.get(ingredient.id))
+    const firstStock = Option.fromUndefinedOr(
+      stock.find((s) => s.ingredientId === ingredient.id)?.quantity
+    )
+    const unit = Option.firstSomeOf([par, firstNeed, firstStock])
+
+    return Option.match(unit, {
+      onNone: () => [],
+      onSome: (u) => {
+        const available = stock
+          .filter((s) => s.ingredientId === ingredient.id)
+          .reduce(
+            (sum, s) =>
+              sum + Option.match(inUnit(s.quantity, u, ingredient.measurement), {
+                onNone: () => 0,
+                onSome: amountOf
+              }),
+            0
+          )
+        const needed = Option.match(
+          Option.flatMap(firstNeed, (n) => inUnit(n, u, ingredient.measurement)),
+          { onNone: () => 0, onSome: amountOf }
+        )
+        const endOfWeek = available - needed
+        const parAmount = Option.match(par, {
+          onNone: () => 0,
+          onSome: (p) => (p._tag === u._tag ? amountOf(p) : 0)
+        })
+
+        const tier: DepletionTier | null =
+          available < parAmount || (parAmount === 0 && available === 0 && needed > 0)
+            ? "low-now"
+            : endOfWeek < 0
+              ? "low-during-week"
+              : parAmount > 0 && endOfWeek < parAmount
+                ? "low-after-week"
+                : null
+
+        return tier === null
+          ? []
+          : [
+              {
+                ingredientId: ingredient.id,
+                tier,
+                available: withAmount(u, available),
+                projected: withAmount(u, Math.max(0, endOfWeek)),
+                needed: withAmount(u, needed)
+              }
+            ]
+      }
+    })
+  })
+
+  return projections.toSorted((a, b) => TIER_ORDER[a.tier] - TIER_ORDER[b.tier])
 }
 
 export const addDays = (date: DateISO, days: number): DateISO => {

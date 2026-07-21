@@ -1,11 +1,22 @@
-import { Context, Data, Effect, Layer } from "effect"
+import { Context, Data, Effect, Layer, Option } from "effect"
 import type {
+  MeasurementProfile,
   OrderItem,
   Quantity,
   IngredientStock,
   VendorOrder,
   WeekPlan
 } from "@mealops/domain/entities"
+
+interface Need {
+  readonly qty: Quantity
+  readonly earliest: DateISO
+}
+
+interface VendorEntry {
+  readonly items: ReadonlyArray<OrderItem>
+  readonly orderBy: DateISO
+}
 import type { DateISO, IngredientId, OrderId, PlanId, VendorId } from "@mealops/domain/primitives"
 import { makeOrderId, makeStockItemId } from "@mealops/domain/primitives"
 import { cooksOf } from "@mealops/domain/entities"
@@ -96,125 +107,158 @@ export const procurementLive: Layer.Layer<
           const stock = yield* stockRepo.all()
           const catalog = new Map((yield* ingredientRepo.all()).map((i) => [i.id, i]))
 
-          const needs = new Map<IngredientId, { qty: Quantity; earliest: DateISO }>()
-          for (const meal of cooksOf(plan.items)) {
-            if (meal.state._tag === "Cooked" || meal.date < today || meal.cookKind === "reheat") continue
-            const recipe = yield* recipeRepo
-              .get(meal.recipeId)
-              .pipe(Effect.orElseSucceed(() => null))
-            if (!recipe) continue
-            const factor = meal.portions / recipe.servings
-            for (const line of recipe.ingredients) {
-              const need = scaled(line.quantity, factor)
-              const existing = needs.get(line.ingredientId)
-              if (!existing) {
-                needs.set(line.ingredientId, { qty: need, earliest: meal.date })
-              } else {
-                const addable =
-                  existing.qty._tag === need._tag
-                    ? need
-                    : convertQuantity(need, existing.qty._tag, catalog.get(line.ingredientId)?.measurement)
-                if (addable !== null) {
-                  needs.set(line.ingredientId, {
-                    qty: plus(existing.qty, amountOf(addable)),
-                    earliest: existing.earliest < meal.date ? existing.earliest : meal.date
-                  })
-                }
-              }
-            }
-          }
-
-          const shortfalls = new Map<IngredientId, { qty: Quantity; earliest: DateISO }>()
-          for (const [ingredientId, need] of needs) {
-            const profile = catalog.get(ingredientId)?.measurement
-            const onHand = stock
+          const onHandIn = (ingredientId: IngredientId, unit: Quantity, profile: Option.Option<MeasurementProfile>) =>
+            stock
               .filter(
                 (s): s is IngredientStock =>
                   s._tag === "IngredientStock" && s.ingredientId === ingredientId
               )
-              .reduce((sum, s) => {
-                const inUnit =
-                  s.quantity._tag === need.qty._tag
-                    ? s.quantity
-                    : convertQuantity(s.quantity, need.qty._tag, profile)
-                return inUnit === null ? sum : sum + amountOf(inUnit)
-              }, 0)
-            const net = minus(need.qty, onHand)
-            if (amountOf(net) > 0) shortfalls.set(ingredientId, { qty: net, earliest: need.earliest })
-          }
+              .reduce(
+                (sum, s) =>
+                  sum +
+                  Option.match(
+                    s.quantity._tag === unit._tag
+                      ? Option.some(s.quantity)
+                      : convertQuantity(s.quantity, unit._tag, profile),
+                    { onNone: () => 0, onSome: amountOf }
+                  ),
+                0
+              )
+
+          const profileOf = (ingredientId: IngredientId) =>
+            Option.fromUndefinedOr(catalog.get(ingredientId)?.measurement)
+
+          const cookable = cooksOf(plan.items).filter(
+            (m) => m.state._tag !== "Cooked" && m.date >= today && m.cookKind !== "reheat"
+          )
+
+          const lines = (yield* Effect.forEach(cookable, (meal) =>
+            recipeRepo.get(meal.recipeId).pipe(
+              Effect.orElseSucceed(() => null),
+              Effect.map((recipe) =>
+                recipe === null
+                  ? []
+                  : recipe.ingredients.map((line) => ({
+                      ingredientId: line.ingredientId,
+                      need: scaled(line.quantity, meal.portions / recipe.servings),
+                      date: meal.date
+                    }))
+              )
+            )
+          )).flat()
+
+          const needs = lines.reduce((acc: ReadonlyMap<IngredientId, Need>, line) => {
+            const existing = acc.get(line.ingredientId)
+            const merged: Option.Option<Need> =
+              existing === undefined
+                ? Option.some({ qty: line.need, earliest: line.date })
+                : Option.map(
+                    existing.qty._tag === line.need._tag
+                      ? Option.some(line.need)
+                      : convertQuantity(line.need, existing.qty._tag, profileOf(line.ingredientId)),
+                    (addable) => ({
+                      qty: plus(existing.qty, amountOf(addable)),
+                      earliest: existing.earliest < line.date ? existing.earliest : line.date
+                    })
+                  )
+            return Option.match(merged, {
+              onNone: () => acc,
+              onSome: (n) => new Map([...acc, [line.ingredientId, n]])
+            })
+          }, new Map<IngredientId, Need>())
+
+          const shortfalls = [...needs].flatMap(([ingredientId, need]) => {
+            const net = minus(need.qty, onHandIn(ingredientId, need.qty, profileOf(ingredientId)))
+            return amountOf(net) > 0
+              ? [[ingredientId, { qty: net, earliest: need.earliest }] as const]
+              : []
+          })
 
           const vendors = new Map((yield* vendorRepo.all()).map((v) => [v.id, v]))
-          const byVendor = new Map<VendorId, { items: Array<OrderItem>; orderBy: DateISO }>()
-          for (const [ingredientId, shortfall] of shortfalls) {
-            const meta = catalog.get(ingredientId)
-            const vendor = meta?.preferredVendor !== undefined ? vendors.get(meta.preferredVendor) : undefined
-            if (!vendor) continue
-            const orderBy = orderByDateFor(shortfall.earliest, leadDaysFor(vendor.method))
-            const entry = byVendor.get(vendor.id) ?? { items: [], orderBy }
-            entry.items.push({
-              ingredientId,
-              quantity: shortfall.qty,
-              received: false
-            })
-            if (orderBy < entry.orderBy) entry.orderBy = orderBy
-            byVendor.set(vendor.id, entry)
-          }
+
+          const byVendor = shortfalls.reduce(
+            (acc: ReadonlyMap<VendorId, VendorEntry>, [ingredientId, shortfall]) => {
+              const preferred = catalog.get(ingredientId)?.preferredVendor
+              const vendor = preferred === undefined ? undefined : vendors.get(preferred)
+              if (vendor === undefined) return acc
+              const orderBy = orderByDateFor(shortfall.earliest, leadDaysFor(vendor.method))
+              const entry = acc.get(vendor.id) ?? { items: [], orderBy }
+              return new Map([
+                ...acc,
+                [
+                  vendor.id,
+                  {
+                    items: [...entry.items, { ingredientId, quantity: shortfall.qty, received: false }],
+                    orderBy: orderBy < entry.orderBy ? orderBy : entry.orderBy
+                  }
+                ]
+              ])
+            },
+            new Map<VendorId, VendorEntry>()
+          )
 
           const household = yield* householdRepo.get().pipe(Effect.orElseSucceed(() => null))
           const store = household?.defaultStore
-          const storeVendor = store !== undefined ? vendors.get(store) : undefined
-          if (storeVendor !== undefined) {
-            const proposedEntries = Array.from(byVendor.entries())
-            for (const [vendorId, order] of proposedEntries) {
-              if (vendorId === storeVendor.id) continue
-              const method = vendors.get(vendorId)?.method
-              if (
-                method?._tag !== "Delivery" ||
-                method.foldBelow === undefined ||
-                order.items.length >= method.foldBelow
-              ) {
-                continue
-              }
-              const trip = byVendor.get(storeVendor.id) ?? { items: [], orderBy: order.orderBy }
-              trip.items.push(...order.items)
-              if (order.orderBy < trip.orderBy) trip.orderBy = order.orderBy
-              byVendor.set(storeVendor.id, trip)
-              byVendor.delete(vendorId)
-            }
+          const storeVendor = store === undefined ? undefined : vendors.get(store)
 
-            const orderedIds = new Set(
-              [...byVendor.values()].flatMap((o) => o.items.map((i) => i.ingredientId))
+          const foldsIntoTrip = (vendorId: VendorId, entry: VendorEntry, storeId: VendorId) => {
+            const method = vendors.get(vendorId)?.method
+            return (
+              vendorId !== storeId &&
+              method?._tag === "Delivery" &&
+              method.foldBelow !== undefined &&
+              entry.items.length < method.foldBelow
             )
-            for (const meta of catalog.values()) {
-              const par = meta.parLevel
-              if (par === undefined || orderedIds.has(meta.id)) continue
-              const onHand = stock
-                .filter(
-                  (s): s is IngredientStock =>
-                    s._tag === "IngredientStock" && s.ingredientId === meta.id
-                )
-                .reduce((sum, s) => {
-                  const inUnit =
-                    s.quantity._tag === par._tag
-                      ? s.quantity
-                      : convertQuantity(s.quantity, par._tag, meta.measurement)
-                  return inUnit === null ? sum : sum + amountOf(inUnit)
-                }, 0)
-              const gap = amountOf(par) - onHand
-              if (gap <= 0) continue
-              const trip = byVendor.get(storeVendor.id) ?? { items: [], orderBy: today }
-              trip.items.push({
-                ingredientId: meta.id,
-                quantity: withAmount(par, par._tag === "Pieces" ? Math.ceil(gap) : gap),
-                note: "restock to par",
-                received: false
-              })
-              byVendor.set(storeVendor.id, trip)
-            }
           }
 
+          const parTopUps = (storeId: VendorId, current: ReadonlyMap<VendorId, VendorEntry>) => {
+            const ordered = new Set(
+              [...current.values()].flatMap((o) => o.items.map((i) => i.ingredientId))
+            )
+            return [...catalog.values()].flatMap((meta): ReadonlyArray<OrderItem> => {
+              const par = meta.parLevel
+              const skip = par === undefined || ordered.has(meta.id)
+              const gap = skip ? 0 : amountOf(par) - onHandIn(meta.id, par, Option.fromUndefinedOr(meta.measurement))
+              return skip || par === undefined || gap <= 0
+                ? []
+                : [
+                    {
+                      ingredientId: meta.id,
+                      quantity: withAmount(par, par._tag === "Pieces" ? Math.ceil(gap) : gap),
+                      note: "restock to par",
+                      received: false
+                    }
+                  ]
+            })
+          }
+
+          const withStoreTrip = (storeId: VendorId): ReadonlyMap<VendorId, VendorEntry> => {
+            const entries = [...byVendor]
+            const folded = entries.filter(([id, e]) => foldsIntoTrip(id, e, storeId))
+            const standalone = entries.filter(([id, e]) => !foldsIntoTrip(id, e, storeId) && id !== storeId)
+            const seed = byVendor.get(storeId) ?? {
+              items: [],
+              orderBy: folded.at(0)?.[1].orderBy ?? today
+            }
+            const trip = folded.reduce(
+              (acc: VendorEntry, [, e]) => ({
+                items: [...acc.items, ...e.items],
+                orderBy: e.orderBy < acc.orderBy ? e.orderBy : acc.orderBy
+              }),
+              seed
+            )
+            const merged = new Map<VendorId, VendorEntry>([...standalone, [storeId, trip]])
+            const topUps = parTopUps(storeId, merged)
+            const final = { items: [...trip.items, ...topUps], orderBy: trip.orderBy }
+            return final.items.length === 0
+              ? new Map(standalone)
+              : new Map([...standalone, [storeId, final]])
+          }
+
+          const orders = storeVendor === undefined ? byVendor : withStoreTrip(storeVendor.id)
+
           const kept = plan.orders.filter((o) => o.state._tag !== "Proposed")
-          const proposed: Array<VendorOrder> = [...byVendor].map(([vendor, o]) => ({
+          const proposed: Array<VendorOrder> = [...orders].map(([vendor, o]) => ({
             id: makeOrderId(`order-${planId}-${vendor}`),
             vendor,
             state: { _tag: "Proposed" },
@@ -249,19 +293,23 @@ export const procurementLive: Layer.Layer<
           if (order.state._tag === "Arrived") {
             return yield* new OrderAlreadyArrived({ orderId, on: order.state.on })
           }
-          for (const item of order.items) {
-            const meta = yield* ingredientRepo
-              .get(item.ingredientId)
-              .pipe(Effect.orElseSucceed(() => null))
-            const stockItem: IngredientStock = {
-              _tag: "IngredientStock",
-              id: makeStockItemId(`arrived-${orderId}-${item.ingredientId}`),
-              ingredientId: item.ingredientId,
-              location: meta?.defaultLocation ?? "pantry",
-              quantity: item.quantity
-            }
-            yield* stockRepo.upsert(stockItem)
-          }
+          yield* Effect.forEach(
+            order.items,
+            (item) =>
+              ingredientRepo.get(item.ingredientId).pipe(
+                Effect.orElseSucceed(() => null),
+                Effect.flatMap((meta) =>
+                  stockRepo.upsert({
+                    _tag: "IngredientStock",
+                    id: makeStockItemId(`arrived-${orderId}-${item.ingredientId}`),
+                    ingredientId: item.ingredientId,
+                    location: meta?.defaultLocation ?? "pantry",
+                    quantity: item.quantity
+                  })
+                )
+              ),
+            { discard: true }
+          )
           return yield* planRepo.upsert({
             ...plan,
             orders: plan.orders.map((o) =>

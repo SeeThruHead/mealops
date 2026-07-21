@@ -1,4 +1,4 @@
-import { Result } from "effect"
+import { Option, Result } from "effect"
 import { FastCheck as fc } from "effect/testing"
 import { describe, expect, it } from "vitest"
 import type { IngredientStock, Quantity, Recipe, RecipeIngredient } from "./entities.ts"
@@ -76,17 +76,19 @@ describe("quantity arithmetic properties", () => {
     )
   })
 
-  it("parFraction is null or within [0, 1]", () => {
+  it("parFraction is absent or within [0, 1]", () => {
     fc.assert(
-      fc.property(quantityArb, quantityArb, (have, par) => {
-        const f = parFraction(have, par)
-        if (f !== null) {
-          expect(f).toBeGreaterThanOrEqual(0)
-          expect(f).toBeLessThanOrEqual(1)
-        } else {
-          expect(have._tag !== par._tag || amountOf(par) === 0).toBe(true)
-        }
-      })
+      fc.property(quantityArb, quantityArb, (have, par) =>
+        Option.match(parFraction(have, par), {
+          onNone: () => {
+            expect(have._tag !== par._tag || amountOf(par) === 0).toBe(true)
+          },
+          onSome: (f) => {
+            expect(f).toBeGreaterThanOrEqual(0)
+            expect(f).toBeLessThanOrEqual(1)
+          }
+        })
+      )
     )
   })
 })
@@ -115,26 +117,22 @@ describe("consumeForCook properties", () => {
             makePortionCount(1)
           )
           const before = new Map(stock.map((s) => [s.id, amountOf(s.quantity)]))
-          for (const s of stockAfter) {
+          stockAfter.map((s) => {
             expect(amountOf(s.quantity)).toBeGreaterThan(0)
-            expect(amountOf(s.quantity)).toBeLessThanOrEqual(before.get(s.id) ?? 0)
-          }
+            return expect(amountOf(s.quantity)).toBeLessThanOrEqual(before.get(s.id) ?? 0)
+          })
           const totalBefore = (ing: string) =>
             stock.filter((s) => String(s.ingredientId) === ing).reduce((n, s) => n + amountOf(s.quantity), 0)
           const totalAfter = (ing: string) =>
             stockAfter.filter((s) => String(s.ingredientId) === ing).reduce((n, s) => n + amountOf(s.quantity), 0)
-          const need = new Map<string, number>()
-          for (const line of lines) {
+          const need = lines.reduce((acc: ReadonlyMap<string, number>, line) => {
             const k = String(line.ingredientId)
-            need.set(k, (need.get(k) ?? 0) + amountOf(line.quantity))
-          }
-          for (const [ing, needed] of need) {
-            const consumed = totalBefore(ing) - totalAfter(ing)
-            expect(consumed).toBe(Math.min(needed, totalBefore(ing)))
-          }
-          for (const s of shortfalls) {
-            expect(amountOf(s.needed)).toBeGreaterThan(0)
-          }
+            return new Map([...acc, [k, (acc.get(k) ?? 0) + amountOf(line.quantity)]])
+          }, new Map<string, number>())
+          ;[...need].map(([ing, needed]) =>
+            expect(totalBefore(ing) - totalAfter(ing)).toBe(Math.min(needed, totalBefore(ing)))
+          )
+          shortfalls.map((s) => expect(amountOf(s.needed)).toBeGreaterThan(0))
         }
       )
     )

@@ -1,4 +1,4 @@
-import { Context, Effect, Layer } from "effect"
+import { Context, Effect, Layer, Option } from "effect"
 import type { IngredientStock, Quantity, StockHolding, StockLocation } from "@mealops/domain/entities"
 import type { IngredientId, StockItemId } from "@mealops/domain/primitives"
 import { isBelowPar, parFraction, quantityIsEmpty, withAmount } from "@mealops/domain/rules"
@@ -43,9 +43,7 @@ export const pantryLive: Layer.Layer<Pantry, never, StockRepo> = Layer.effect(Pa
         Effect.gen(function* () {
           yield* repo.get(sourceId)
           yield* repo.remove(sourceId)
-          const out: Array<StockHolding> = []
-          for (const p of products) out.push(yield* repo.upsert(p))
-          return out
+          return yield* Effect.forEach(products, (p) => repo.upsert(p))
         }),
 
       correctStock: (id, quantity) =>
@@ -60,10 +58,8 @@ export const pantryLive: Layer.Layer<Pantry, never, StockRepo> = Layer.effect(Pa
 
       belowPar: (parLevels) =>
         repo.all().pipe(
-          Effect.map((all) => {
-            const items = all
-            const result: Array<{ ingredientId: IngredientId; have: Quantity; fraction: number }> = []
-            for (const [ingredientId, par] of parLevels) {
+          Effect.map((items) =>
+            [...parLevels].flatMap(([ingredientId, par]) => {
               const total = items
                 .filter((i) => i.ingredientId === ingredientId && i.quantity._tag === par._tag)
                 .reduce(
@@ -77,12 +73,17 @@ export const pantryLive: Layer.Layer<Pantry, never, StockRepo> = Layer.effect(Pa
                   0
                 )
               const have: Quantity = withAmount(par, total)
-              if (isBelowPar(have, par)) {
-                result.push({ ingredientId, have, fraction: parFraction(have, par) ?? 0 })
-              }
-            }
-            return result
-          })
+              return isBelowPar(have, par)
+                ? [
+                    {
+                      ingredientId,
+                      have,
+                      fraction: Option.getOrElse(parFraction(have, par), () => 0)
+                    }
+                  ]
+                : []
+            })
+          )
         )
     } satisfies PantryApi
     return {

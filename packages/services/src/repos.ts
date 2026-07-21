@@ -43,7 +43,7 @@ export const stockRepoInMemory = (
         replaceAll: (next) =>
           Effect.sync(() => {
             items.clear()
-            for (const item of next) items.set(item.id, item)
+            next.map((item) => items.set(item.id, item))
           })
       } satisfies StockRepoApi
     })

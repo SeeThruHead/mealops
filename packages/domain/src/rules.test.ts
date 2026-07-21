@@ -1,4 +1,4 @@
-import { Result } from "effect"
+import { Option, Result } from "effect"
 import { describe, expect, it } from "vitest"
 import type { IngredientStock } from "./entities.ts"
 import {
@@ -122,24 +122,24 @@ describe("measurement conversions", () => {
   })
 
   it("density unlocks Mass↔Volume both ways", () => {
-    expect(convertQuantity({ _tag: "Volume", millilitres: makeMillilitres(15) }, "Mass", soy))
-      .toEqual({ _tag: "Mass", grams: 18 })
-    expect(convertQuantity({ _tag: "Mass", grams: makeGrams(600) }, "Volume", soy))
-      .toEqual({ _tag: "Volume", millilitres: 500 })
+    expect(convertQuantity({ _tag: "Volume", millilitres: makeMillilitres(15) }, "Mass", Option.some(soy)))
+      .toEqual(Option.some({ _tag: "Mass", grams: 18 }))
+    expect(convertQuantity({ _tag: "Mass", grams: makeGrams(600) }, "Volume", Option.some(soy)))
+      .toEqual(Option.some({ _tag: "Volume", millilitres: 500 }))
   })
 
   it("piece mass unlocks Pieces→Mass; conversions are never assumed", () => {
-    expect(convertQuantity({ _tag: "Pieces", count: makeCount(4) }, "Mass", thighs))
-      .toEqual({ _tag: "Mass", grams: 1000 })
-    expect(convertQuantity({ _tag: "Pieces", count: makeCount(4) }, "Volume", thighs)).toBeNull()
-    expect(convertQuantity({ _tag: "Mass", grams: makeGrams(100) }, "Volume", undefined)).toBeNull()
-    expect(convertQuantity({ _tag: "Mass", grams: makeGrams(100) }, "Pieces", thighs)).toBeNull()
+    expect(convertQuantity({ _tag: "Pieces", count: makeCount(4) }, "Mass", Option.some(thighs)))
+      .toEqual(Option.some({ _tag: "Mass", grams: 1000 }))
+    expect(Option.isNone(convertQuantity({ _tag: "Pieces", count: makeCount(4) }, "Volume", Option.some(thighs)))).toBe(true)
+    expect(Option.isNone(convertQuantity({ _tag: "Mass", grams: makeGrams(100) }, "Volume", Option.none()))).toBe(true)
+    expect(Option.isNone(convertQuantity({ _tag: "Mass", grams: makeGrams(100) }, "Pieces", Option.some(thighs)))).toBe(true)
   })
 
   it("tare turns a gross bottle weight into net contents", () => {
-    expect(netOfTare(2500, soy)).toEqual({ _tag: "Mass", grams: 2000 })
-    expect(netOfTare(400, soy)).toBeNull()
-    expect(netOfTare(2500, undefined)).toBeNull()
+    expect(netOfTare(2500, Option.some(soy))).toEqual(Option.some({ _tag: "Mass", grams: 2000 }))
+    expect(Option.isNone(netOfTare(400, Option.some(soy)))).toBe(true)
+    expect(Option.isNone(netOfTare(2500, Option.none()))).toBe(true)
   })
 })
 
