@@ -7,7 +7,13 @@ import { RpcClient, RpcClientError, RpcSerialization } from "effect/unstable/rpc
 import { Argument, Command, Flag } from "effect/unstable/cli"
 import { MealOpsRpcs } from "@mealops/services/rpc"
 import type { MealChange } from "@mealops/services/planning"
-import { netOfTare, tareOf, volumeOf } from "@mealops/domain/rules"
+import { addDays, netOfTare, tareOf, volumeOf } from "@mealops/domain/rules"
+import {
+  DayShape,
+  FlowPlan,
+  projectQueue,
+  queueFromDatedItems
+} from "@mealops/domain/sequence"
 import { cooksOf, makesOf, prepsOf } from "@mealops/domain/entities"
 import {
   Household,
@@ -749,6 +755,46 @@ const plan = Command.make("plan").pipe(
       ({ plan: planId, task }) =>
         withRpc((c) => c.planRemoveTask({ planId, taskId: task })).pipe(Effect.flatMap(show))
     ).pipe(Command.withDescription("Remove a prep task")),
+    Command.make(
+      "flow",
+      {
+        date: dateArg("date"),
+        slots: Flag.string("slots").pipe(
+          Flag.withDescription("Meals per day, in order"),
+          Flag.withDefault("lunch,dinner,dessert")
+        )
+      },
+      ({ date, slots }) =>
+        withRpc((c) =>
+          Effect.gen(function* () {
+            const plan = yield* c.planFor({ date })
+            const shape = Schema.decodeUnknownSync(DayShape)({ slots: slots.split(",") })
+            const flow = Schema.decodeUnknownSync(FlowPlan)({
+              id: plan.id,
+              status: plan.status,
+              theme: plan.theme,
+              queue: queueFromDatedItems(plan.items),
+              fixedDays: [],
+              orders: []
+            })
+            const projection = projectQueue(flow, date, shape, addDays)
+            return {
+              days: projection.days.map((d) => ({
+                date: d.date,
+                fixed: d.fixed,
+                meals: d.meals.map((m) => `${m.slot}: ${m.recipeId} (${m.cookKind})`),
+                makes: d.makes.map((m) => m.recipeId),
+                tasks: d.tasks.map((t) => t.title)
+              })),
+              latePrep: projection.latePrep.map((p) => p.prep.title)
+            }
+          })
+        ).pipe(Effect.flatMap(show))
+    ).pipe(
+      Command.withDescription(
+        "Project the plan as a queue bucketed into days (dates are derived, nothing is written)"
+      )
+    ),
     Command.make(
       "move",
       {

@@ -6,8 +6,11 @@ import {
   MealSlot,
   PlanStatus,
   TaskState,
-  VendorOrder
+  VendorOrder,
+  isCookItem,
+  isMakeItem
 } from "./entities.ts"
+import type { DayItem } from "./entities.ts"
 import { DateISO, MealId, PlanId, PortionCount, RecipeId, TaskId } from "./primitives.ts"
 
 export const LeadDays = Schema.Number.check(
@@ -44,11 +47,20 @@ export const QueuedMake = Schema.TaggedStruct("Make", {
 })
 export type QueuedMake = typeof QueuedMake.Type
 
-export const QueueEntry = Schema.Union([QueuedMeal, QueuedMake])
+export const QueuedPrep = Schema.TaggedStruct("Prep", {
+  id: TaskId,
+  title: Schema.String.check(Schema.isNonEmpty()),
+  details: Schema.optionalKey(Schema.String),
+  state: TaskState
+})
+export type QueuedPrep = typeof QueuedPrep.Type
+
+export const QueueEntry = Schema.Union([QueuedMeal, QueuedMake, QueuedPrep])
 export type QueueEntry = typeof QueueEntry.Type
 
 export const isQueuedMeal = Schema.is(QueuedMeal)
 export const isQueuedMake = Schema.is(QueuedMake)
+export const isQueuedPrep = Schema.is(QueuedPrep)
 
 export const FixedDay = Schema.Struct({
   date: DateISO,
@@ -79,6 +91,50 @@ export const FlowPlan = Schema.Struct({
 )
 export type FlowPlan = typeof FlowPlan.Type
 
+const SLOT_RANK: Record<string, number> = {
+  breakfast: 0,
+  lunch: 1,
+  dinner: 2,
+  snack: 3,
+  dessert: 4
+}
+
+const rankOf = (item: DayItem): number =>
+  isCookItem(item) ? (SLOT_RANK[item.slot] ?? 9) : -1
+
+export const queueFromDatedItems = (items: ReadonlyArray<DayItem>): ReadonlyArray<QueueEntry> =>
+  items
+    .filter((i) => i.state._tag === "Planned" || i.state._tag === "Open")
+    .toSorted((a, b) => (a.date === b.date ? rankOf(a) - rankOf(b) : a.date < b.date ? -1 : 1))
+    .map((item): QueueEntry =>
+      isCookItem(item)
+        ? {
+            _tag: "Meal",
+            id: item.id,
+            slot: item.slot,
+            recipeId: item.recipeId,
+            cookKind: item.cookKind,
+            portions: item.portions,
+            prep: [],
+            state: item.state
+          }
+        : isMakeItem(item)
+          ? {
+              _tag: "Make",
+              id: item.id,
+              recipeId: item.recipeId,
+              batches: item.batches,
+              state: item.state
+            }
+          : {
+              _tag: "Prep",
+              id: item.id,
+              title: item.title,
+              ...(item.details === undefined ? {} : { details: item.details }),
+              state: item.state
+            }
+    )
+
 export const DayShape = Schema.Struct({
   slots: Schema.Array(MealSlot).check(Schema.isNonEmpty())
 })
@@ -94,6 +150,7 @@ export interface ProjectedDay {
   readonly fixed: string | undefined
   readonly meals: ReadonlyArray<QueuedMeal>
   readonly makes: ReadonlyArray<QueuedMake>
+  readonly tasks: ReadonlyArray<QueuedPrep>
   readonly prep: ReadonlyArray<PlacedPrep>
 }
 
@@ -105,20 +162,23 @@ export interface Projection {
 interface Bucket {
   readonly meals: ReadonlyArray<QueuedMeal>
   readonly makes: ReadonlyArray<QueuedMake>
+  readonly tasks: ReadonlyArray<QueuedPrep>
 }
 
 const bucketQueue = (queue: ReadonlyArray<QueueEntry>, perDay: number): ReadonlyArray<Bucket> => {
-  const seeded: ReadonlyArray<Bucket> = [{ meals: [], makes: [] }]
+  const empty: Bucket = { meals: [], makes: [], tasks: [] }
   const filled = queue.reduce((buckets: ReadonlyArray<Bucket>, entry) => {
-    const head = buckets.at(-1) ?? { meals: [], makes: [] }
+    const head = buckets.at(-1) ?? empty
     const rest = buckets.slice(0, -1)
     return isQueuedMake(entry)
-      ? [...rest, { meals: head.meals, makes: [...head.makes, entry] }]
-      : head.meals.length < perDay
-        ? [...rest, { meals: [...head.meals, entry], makes: head.makes }]
-        : [...buckets, { meals: [entry], makes: [] }]
-  }, seeded)
-  return filled.filter((b) => b.meals.length > 0 || b.makes.length > 0)
+      ? [...rest, { ...head, makes: [...head.makes, entry] }]
+      : isQueuedPrep(entry)
+        ? [...rest, { ...head, tasks: [...head.tasks, entry] }]
+        : head.meals.length < perDay
+          ? [...rest, { ...head, meals: [...head.meals, entry] }]
+          : [...buckets, { meals: [entry], makes: [], tasks: [] }]
+  }, [empty])
+  return filled.filter((b) => b.meals.length + b.makes.length + b.tasks.length > 0)
 }
 
 const flowDates = (
@@ -146,14 +206,16 @@ export const projectQueue = (
     date: dates[i] ?? addDays(today, i),
     fixed: undefined,
     meals: bucket.meals,
-    makes: bucket.makes
+    makes: bucket.makes,
+    tasks: bucket.tasks
   }))
 
   const fixedDays = upcomingFixed.map((d) => ({
     date: d.date,
     fixed: d.reason,
     meals: d.entries.filter(isQueuedMeal),
-    makes: d.entries.filter(isQueuedMake)
+    makes: d.entries.filter(isQueuedMake),
+    tasks: d.entries.filter(isQueuedPrep)
   }))
 
   const ordered = [...flowDays, ...fixedDays].toSorted((a, b) => (a.date < b.date ? -1 : 1))

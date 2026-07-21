@@ -7,7 +7,8 @@
     ".": "./src/index.ts",
     "./primitives": "./src/primitives.ts",
     "./entities": "./src/entities.ts",
-    "./rules": "./src/rules.ts"
+    "./rules": "./src/rules.ts",
+    "./sequence": "./src/sequence.ts"
   },
   "scripts": {
     "typecheck": "tsgo --noEmit",

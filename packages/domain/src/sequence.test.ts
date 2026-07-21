@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest"
 import { Schema } from "effect"
 import { addDays } from "./rules.ts"
-import { makeDateISO } from "./primitives.ts"
-import { DayShape, FlowPlan, projectQueue } from "./sequence.ts"
+import {
+  makeDateISO,
+  makeMealId,
+  makePortionCount,
+  makeRecipeId,
+  makeTaskId
+} from "./primitives.ts"
+import { DayShape, FlowPlan, projectQueue, queueFromDatedItems } from "./sequence.ts"
 
 const decode = Schema.decodeUnknownSync(FlowPlan)
 const shape = Schema.decodeUnknownSync(DayShape)({ slots: ["lunch", "dinner", "dessert"] })
@@ -100,6 +106,51 @@ describe("projectQueue", () => {
     expect(() =>
       plan([{ ...meal("m-1", "r-a"), state: { _tag: "Cooked", on: "2026-07-20" } }])
     ).toThrow()
+  })
+
+  it("adapts dated items into a queue: settled work drops out, slot order is preserved", () => {
+    const dated = [
+      {
+        _tag: "Cook" as const,
+        id: makeMealId("m-dinner"),
+        date: makeDateISO("2026-07-21"),
+        slot: "dinner" as const,
+        recipeId: makeRecipeId("r-b"),
+        cookKind: "cook" as const,
+        portions: makePortionCount(1),
+        state: { _tag: "Planned" as const }
+      },
+      {
+        _tag: "Cook" as const,
+        id: makeMealId("m-lunch"),
+        date: makeDateISO("2026-07-21"),
+        slot: "lunch" as const,
+        recipeId: makeRecipeId("r-a"),
+        cookKind: "cook" as const,
+        portions: makePortionCount(1),
+        state: { _tag: "Planned" as const }
+      },
+      {
+        _tag: "Cook" as const,
+        id: makeMealId("m-done"),
+        date: makeDateISO("2026-07-20"),
+        slot: "dinner" as const,
+        recipeId: makeRecipeId("r-old"),
+        cookKind: "cook" as const,
+        portions: makePortionCount(1),
+        state: { _tag: "Cooked" as const, on: makeDateISO("2026-07-20") }
+      },
+      {
+        _tag: "Prep" as const,
+        id: makeTaskId("t-1"),
+        date: makeDateISO("2026-07-21"),
+        title: "Whisk pints",
+        state: { _tag: "Open" as const }
+      }
+    ]
+    const queue = queueFromDatedItems(dated)
+    expect(queue.map((e) => e.id)).toEqual(["t-1", "m-lunch", "m-dinner"])
+    expect(queue.every((e) => !("date" in e))).toBe(true)
   })
 
   it("refuses two fixed days on the same date", () => {
