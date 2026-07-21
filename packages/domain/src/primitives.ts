@@ -38,6 +38,9 @@ export type TaskId = typeof TaskId.Type
 export const NoteId = Schema.String.check(Schema.isNonEmpty()).pipe(Schema.brand("NoteId"))
 export type NoteId = typeof NoteId.Type
 
+export const DayId = Schema.String.check(Schema.isNonEmpty()).pipe(Schema.brand("DayId"))
+export type DayId = typeof DayId.Type
+
 export const Grams = Schema.Number.check(
   Schema.isFinite(),
   Schema.isGreaterThanOrEqualTo(0)
