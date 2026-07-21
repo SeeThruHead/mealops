@@ -74,5 +74,50 @@ Cost: two concepts instead of one; pin semantics need care.
 - **Drift visibility.** If the head auto-advances with today, an uncooked item
   slides forever unnoticed. Surface "this has slid N days".
 - **Placed orders never float** — they own real dates.
-- **No dependency links** (AGENT.md doctrine). Prep rides *inside* its meal's
-  node as composition, not as a link, so it moves with the meal for free.
+- Prep rides *inside* its meal's node as composition, so it moves with the meal
+  for free and carries a lead offset (the Creami pint's 24 h freeze).
+
+## Settled decomposition (stakeholder pick)
+
+Storage is a **normalised queue** of meals and makes — pure content order, no
+dates, no buckets — plus a set of **fixed days** overlaid on the calendar. The
+bucketing into "three meals a day" is a **view parameter**, not stored
+structure, so changing it re-buckets everything with no writes.
+
+A fixed day with contents is "Sunday is roast day". A fixed day with *no*
+contents is "I'm not eating from the plan that day" — one concept covers both,
+and the queue simply flows around it.
+
+**The queue only ever holds unfinished work.** Cooking pops an entry out of the
+queue into history, where its `Cooked { on }` stamp is the record. A settled
+item can therefore never sit in the queue claiming a future position.
+
+## Dependencies are real, but inferred — never authored
+
+Supersedes the old "tasks carry no dependency links" doctrine in AGENT.md.
+
+Shane: "I can't cook chicken thighs if all I have in the pantry is whole
+chicken." That ordering constraint is real. But it is **not** a task→task edge
+to be hand-maintained — it is already derivable from data the model holds:
+
+- a Make recipe declares `yields` (kitchen.ts:140) and produces pantry stock
+- a Cook consumes ingredients from stock (`consumeForCook`)
+
+So the constraint is *cook-after-the-make-that-yields-its-inputs*, and it falls
+out of simulating the pantry across the projection rather than from any stored
+link. Hand-authored edges would duplicate the ingredient graph and rot.
+
+**Consequence for the queue: it is FIFO subject to feasibility.** An entry whose
+inputs do not yet exist is not eligible to be pulled forward; the projection
+runs a pantry simulation day by day and defers or flags it. The queue expresses
+intent; the pantry simulation gates what is actually possible.
+
+## Open consequences to settle
+
+- **Macro fitting drifts.** Days are fitted to 1800/140 at plan time, but if
+  bucketing is dynamic the composition of any given day changes as things shift.
+  Either days stop carrying a macro guarantee, or fitted meals must travel in
+  groups. The projection should at minimum report each projected day's macros so
+  the drift is visible.
+- **Leftover staleness.** Queue order keeps a reheat after its cook, but dynamic
+  bucketing can stretch the gap. Needs a max-gap check on food-safety grounds.
