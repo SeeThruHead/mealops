@@ -1,0 +1,1737 @@
+[
+  {
+    "name": "Reuben Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 11,
+    "calories": 425,
+    "proteinG": 38,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "6 oz deli sliced corn beef", "qty": 6, "unit": "oz", "item": "deli sliced corned beef" },
+      { "raw": "1/4 cup sauerkraut", "qty": 0.25, "unit": "cup", "item": "sauerkraut" },
+      { "raw": "2 tbsp thousand island dressing", "qty": 2, "unit": "tbsp", "item": "thousand island dressing" },
+      { "raw": "2 slices of Swiss cheese", "qty": 2, "unit": "slice", "item": "swiss cheese" },
+      { "raw": "2 layers of iceberg lettuce", "qty": 2, "unit": "layer", "item": "iceberg lettuce" }
+    ],
+    "steps": [
+      "Prepare lettuce layers: Remove iceberg lettuce layers off head.",
+      "Assemble wrap: Place corn beef, sauerkraut, Swiss cheese, and thousand island dressing into lettuce layers.",
+      "Fold, roll & wrap: Roll the wrap tightly and secure with deli paper.",
+      "Place wrap in fridge: Place wrap in fridge for 10-15 minutes to firm up.",
+      "Cut & Enjoy: Cut the wrap in half if you wish, and enjoy!"
+    ]
+  },
+  {
+    "name": "Chicken Bruschetta Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 12,
+    "calories": 400,
+    "proteinG": 48,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4 oz chicken breast", "qty": 4, "unit": "oz", "item": "chicken breast" },
+      { "raw": "2 oz fresh mozzarella", "qty": 2, "unit": "oz", "item": "fresh mozzarella" },
+      { "raw": "1 small tomato (sliced)", "qty": 1, "unit": null, "item": "tomato" },
+      { "raw": "4 basil leaves", "qty": 4, "unit": "leaf", "item": "basil" },
+      { "raw": "1 tbsp Italian seasoning", "qty": 1, "unit": "tbsp", "item": "italian seasoning" },
+      { "raw": "1 tbsp black pepper", "qty": 1, "unit": "tbsp", "item": "black pepper" },
+      { "raw": "1 tbsp garlic powder", "qty": 1, "unit": "tbsp", "item": "garlic powder" },
+      { "raw": "1 tbsp balsamic glaze", "qty": 1, "unit": "tbsp", "item": "balsamic glaze" },
+      { "raw": "1/2 tbsp olive oil", "qty": 0.5, "unit": "tbsp", "item": "olive oil" },
+      { "raw": "2 layers iceberg lettuce", "qty": 2, "unit": "layer", "item": "iceberg lettuce" }
+    ],
+    "steps": [
+      "Cut chicken breast: Cut chicken breast to desired size. (I usually do large strips)",
+      "Season & cook chicken: Season chicken with Italian seasoning, black pepper, garlic powder, and then rub olive oil and 1/2 your balsamic glaze. Cook in air fryer on 350F for 15-20M (each air fryer is different so please watch or measure temperature)",
+      "Slice tomatoes: Cut tomatoes into thin slices.",
+      "Assemble the wrap: Layer your iceberg lettuce and place fillings inside wrap.",
+      "Fold, roll & wrap: Roll the wrap tightly and secure with deli paper.",
+      "Place wrap in fridge: Place wrap in fridge for 10-15 minutes to firm up.",
+      "Cut & Enjoy: Cut the wrap in half if you wish, and enjoy!"
+    ]
+  },
+  {
+    "name": "Korean BBQ Beef",
+    "section": "wrap",
+    "pdfPage": 13,
+    "calories": 650,
+    "proteinG": 37,
+    "servingsNote": "1 lb skirt steak yields ~4 wraps (calories/protein stated per serving)",
+    "ingredients": [
+      { "raw": "1 lbs. thinly sliced skirt steak", "qty": 1, "unit": "lb", "item": "skirt steak" },
+      { "raw": "1/4 cup of soy sauce", "qty": 0.25, "unit": "cup", "item": "soy sauce" },
+      { "raw": "2 tbsp brown sugar (or honey)", "qty": 2, "unit": "tbsp", "item": "brown sugar" },
+      { "raw": "1 tbsp sesame oil", "qty": 1, "unit": "tbsp", "item": "sesame oil" },
+      { "raw": "3 cloves garlic, minced", "qty": 3, "unit": "clove", "item": "garlic" },
+      { "raw": "1 tsp grated ginger", "qty": 1, "unit": "tsp", "item": "ginger" },
+      { "raw": "1/2 small onion, grated or finely minced", "qty": 0.5, "unit": null, "item": "onion" },
+      { "raw": "1-2 green onions, sliced for garnish", "qty": 2, "unit": null, "item": "green onion" },
+      { "raw": "Optional: 1 tbsp gochujang or chili pepper flakes (for spice)", "qty": 1, "unit": "tbsp", "item": "gochujang" },
+      { "raw": "2 cups broccoli", "qty": 2, "unit": "cup", "item": "broccoli" },
+      { "raw": "Sesame seeds", "qty": null, "unit": null, "item": "sesame seeds" },
+      { "raw": "1 cup white rice", "qty": 1, "unit": "cup", "item": "white rice" },
+      { "raw": "2 iceberg lettuce layers", "qty": 2, "unit": "layer", "item": "iceberg lettuce" }
+    ],
+    "steps": [
+      "Make the marinade: In a bowl, mix soy sauce, brown sugar, sesame oil, garlic, ginger, and grated onion. Stir until sugar is dissolved. Add gochujang if used.",
+      "Marinate the beef: Add thinly sliced beef to the marinade. Mix well. Let it marinate for at least 15-30 minutes (or up to 24 hours in the fridge for deeper flavor).",
+      "Cook: Heat a pan or grill over medium-high heat. Once hot, add the marinated beef in a single layer. Cook in batches if needed to avoid crowding. Sear for about 2-3 minutes per side until nicely caramelized and cooked through.",
+      "Prepare Rice: Boil water, cook white rice.",
+      "Garnish, wrap and serve: Top with green onions and sesame seeds. Serve with rice and broccoli in two layers of iceberg lettuce leaves."
+    ]
+  },
+  {
+    "name": "Cucumber Salad Italian Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 14,
+    "calories": 600,
+    "proteinG": 40,
+    "servingsNote": "1 wrap (uses 1/4 of cucumber salad mixture)",
+    "ingredients": [
+      { "raw": "1 cucumber", "qty": 1, "unit": null, "item": "cucumber" },
+      { "raw": "1 red onion", "qty": 1, "unit": null, "item": "red onion" },
+      { "raw": "1 large tomato", "qty": 1, "unit": null, "item": "tomato" },
+      { "raw": "1/2 cup banana peppers", "qty": 0.5, "unit": "cup", "item": "banana peppers" },
+      { "raw": "1/4 cup light mayo", "qty": 0.25, "unit": "cup", "item": "light mayo" },
+      { "raw": "1 tbsp red wine vinegar", "qty": 1, "unit": "tbsp", "item": "red wine vinegar" },
+      { "raw": "1 tbsp olive oil", "qty": 1, "unit": "tbsp", "item": "olive oil" },
+      { "raw": "2 tbsp pepper flakes", "qty": 2, "unit": "tbsp", "item": "pepper flakes" },
+      { "raw": "2 tbsp Italian seasoning", "qty": 2, "unit": "tbsp", "item": "italian seasoning" },
+      { "raw": "1 tbsp oregano", "qty": 1, "unit": "tbsp", "item": "oregano" },
+      { "raw": "2 iceberg lettuce layers", "qty": 2, "unit": "layer", "item": "iceberg lettuce" },
+      { "raw": "2 slices of ham", "qty": 2, "unit": "slice", "item": "ham" },
+      { "raw": "4 slices of large pepperoni", "qty": 4, "unit": "slice", "item": "pepperoni" },
+      { "raw": "2 slices of salami", "qty": 2, "unit": "slice", "item": "salami" },
+      { "raw": "2 slices of provolone cheese", "qty": 2, "unit": "slice", "item": "provolone cheese" },
+      { "raw": "1/4 of cucumber salad mixture", "qty": 0.25, "unit": null, "item": "cucumber salad mixture" }
+    ],
+    "steps": [
+      "Slice veggies into smaller thin pieces",
+      "Pour veggies into deli container.",
+      "Mix rest of ingredients together (seasonings, red wine vinegar, light mayo and olive oil).",
+      "Shake Well.",
+      "Assemble the wrap: Layer your iceberg lettuce and place fillings inside wrap.",
+      "Fold, roll & wrap: Roll the wrap tightly and secure with deli paper.",
+      "Place wrap in fridge: Place wrap in fridge for 10-15 minutes to firm up.",
+      "Cut & Enjoy: Cut the wrap in half if you wish and enjoy!"
+    ]
+  },
+  {
+    "name": "BLT Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 15,
+    "calories": 400,
+    "proteinG": 32,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4 slices of bacon (or turkey bacon)", "qty": 4, "unit": "slice", "item": "bacon" },
+      { "raw": "1 medium tomato", "qty": 1, "unit": null, "item": "tomato" },
+      { "raw": "1 slice of sharp cheddar cheese", "qty": 1, "unit": "slice", "item": "sharp cheddar cheese" },
+      { "raw": "1.5 tbsp light mayo", "qty": 1.5, "unit": "tbsp", "item": "light mayo" },
+      { "raw": "Dash of pepper and salt to taste", "qty": null, "unit": null, "item": "salt and pepper" },
+      { "raw": "2 iceberg lettuce layers", "qty": 2, "unit": "layer", "item": "iceberg lettuce" }
+    ],
+    "steps": [
+      "Slice tomatoes into thin slices.",
+      "Air fry Bacon (I do 370F for 7 min).",
+      "Assemble the wrap: Layer your iceberg lettuce and place fillings inside wrap.",
+      "Fold, roll & wrap: Roll the wrap tightly and secure with deli paper.",
+      "Place wrap in fridge: Place wrap in fridge for 10-15 minutes to firm up.",
+      "Cut & Enjoy: Cut the wrap in half if you wish, and enjoy!"
+    ]
+  },
+  {
+    "name": "Fish 'n' Chips Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 16,
+    "calories": 715,
+    "proteinG": 25,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "One walleye fillet (or fish of your choice)", "qty": 1, "unit": "fillet", "item": "walleye fillet" },
+      { "raw": "1 tbsp chopped pickles", "qty": 1, "unit": "tbsp", "item": "pickles" },
+      { "raw": "2 tsp hot honey (optional)", "qty": 2, "unit": "tsp", "item": "hot honey" },
+      { "raw": "Fish batter", "qty": null, "unit": null, "item": "fish batter" },
+      { "raw": "1/2 can light beer (I use Coors)", "qty": 0.5, "unit": "can", "item": "light beer" },
+      { "raw": "2 iceberg lettuce layers", "qty": 2, "unit": "layer", "item": "iceberg lettuce" },
+      { "raw": "2 tbsp olive oil", "qty": 2, "unit": "tbsp", "item": "olive oil" },
+      { "raw": "3 oz thick cut fries", "qty": 3, "unit": "oz", "item": "thick cut fries" },
+      { "raw": "1/2 of an avocado", "qty": 0.5, "unit": null, "item": "avocado" },
+      { "raw": "2 tbsp light mayo", "qty": 2, "unit": "tbsp", "item": "light mayo" },
+      { "raw": "Juice of 1/4 lemon", "qty": 0.25, "unit": null, "item": "lemon" },
+      { "raw": "1 tbsp fresh dill", "qty": 1, "unit": "tbsp", "item": "fresh dill" },
+      { "raw": "Salt pepper to taste", "qty": null, "unit": null, "item": "salt and pepper" }
+    ],
+    "steps": [
+      "Mix fish batter with light beer.",
+      "Batter and fry your fish in oil. (I use minimal oil to decrease calories)",
+      "Fry until fully cooked.",
+      "Air fry fries until golden brown.",
+      "Chop up pickles, dill and lemon.",
+      "Pour tartar sauce ingredients in a bowl.",
+      "Mix together with mayo, and seasoning.",
+      "Slice avocado into thin slices for wrap.",
+      "Assemble the wrap: Layer your iceberg lettuce and place fillings inside wrap.",
+      "Fold, roll & wrap: Roll the wrap tightly and secure with deli paper.",
+      "Place wrap in fridge: Place wrap in fridge for 10-15 minutes to firm up.",
+      "Cut & Enjoy: Cut the wrap in half if you wish, and enjoy!"
+    ]
+  },
+  {
+    "name": "Crispy Chicken Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 17,
+    "calories": 480,
+    "proteinG": 44,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4 oz boneless skinless chicken breast / strips", "qty": 4, "unit": "oz", "item": "boneless skinless chicken breast" },
+      { "raw": "1/2 cup Corn Flake crumbs", "qty": 0.5, "unit": "cup", "item": "corn flake crumbs" },
+      { "raw": "1 egg", "qty": 1, "unit": null, "item": "egg" },
+      { "raw": "2 tbsp all-purpose flour", "qty": 2, "unit": "tbsp", "item": "all-purpose flour" },
+      { "raw": "1 small tomato", "qty": 1, "unit": null, "item": "tomato" },
+      { "raw": "1/4 cup shredded colby jack cheese", "qty": 0.25, "unit": "cup", "item": "colby jack cheese" },
+      { "raw": "2 tbsp honey mustard", "qty": 2, "unit": "tbsp", "item": "honey mustard" },
+      { "raw": "2 iceberg lettuce layers", "qty": 2, "unit": "layer", "item": "iceberg lettuce" },
+      { "raw": "Salt and pepper to taste", "qty": null, "unit": null, "item": "salt and pepper" }
+    ],
+    "steps": [
+      "Cut chicken into strips.",
+      "Season the chicken in salt, pepper, and garlic.",
+      "Dip chicken into flour, then egg, then corn flakes.",
+      "Air fry at 375F for about 15 minutes (every air fryer varies).",
+      "Slice tomatoes into small pieces.",
+      "Assemble the wrap: Layer your iceberg lettuce and place fillings inside wrap.",
+      "Fold, roll & wrap: Roll the wrap tightly and secure with deli paper.",
+      "Place wrap in fridge: Place wrap in fridge for 10-15 minutes to firm up.",
+      "Cut & Enjoy: Cut the wrap in half if you wish, and enjoy!"
+    ]
+  },
+  {
+    "name": "Taco Hot Cheeto Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 18,
+    "calories": 478,
+    "proteinG": 37,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "1/4 small bag of hot Cheetos", "qty": 0.25, "unit": "bag", "item": "hot cheetos" },
+      { "raw": "4 oz ground beef", "qty": 4, "unit": "oz", "item": "ground beef" },
+      { "raw": "1/4 cup of cheddar cheese", "qty": 0.25, "unit": "cup", "item": "cheddar cheese" },
+      { "raw": "2 tbsp Crazy Fresh guac", "qty": 2, "unit": "tbsp", "item": "guacamole" },
+      { "raw": "2 tbsp fresh chopped cilantro", "qty": 2, "unit": "tbsp", "item": "cilantro" },
+      { "raw": "2 tbsp diced white onions", "qty": 2, "unit": "tbsp", "item": "white onion" },
+      { "raw": "2 tbsp light sour cream", "qty": 2, "unit": "tbsp", "item": "light sour cream" },
+      { "raw": "2 tbsp low sodium taco seasoning", "qty": 2, "unit": "tbsp", "item": "taco seasoning" },
+      { "raw": "2 layers iceberg lettuce", "qty": 2, "unit": "layer", "item": "iceberg lettuce" }
+    ],
+    "steps": [
+      "Brown / cook your ground beef.",
+      "Sprinkle taco seasoning in with 2 tbsp of water.",
+      "Chop onions, and cilantro.",
+      "Assemble the wrap: Layer your iceberg lettuce and place fillings inside wrap.",
+      "Fold, roll & wrap: Roll the wrap tightly and secure with deli paper.",
+      "Place wrap in fridge: Place wrap in fridge for 10-15 minutes to firm up.",
+      "Cut & Enjoy: Cut the wrap in half if you wish, and enjoy!"
+    ]
+  },
+  {
+    "name": "Minnesota Sushi Wrap",
+    "section": "wrap",
+    "pdfPage": 19,
+    "calories": 210,
+    "proteinG": 14,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4 slices of ham", "qty": 4, "unit": "slice", "item": "ham" },
+      { "raw": "3 tbsp reduced fat cream cheese", "qty": 3, "unit": "tbsp", "item": "reduced fat cream cheese" },
+      { "raw": "6-10 pickle slices", "qty": 10, "unit": "slice", "item": "pickle" },
+      { "raw": "1 tbsp Ranch seasoning", "qty": 1, "unit": "tbsp", "item": "ranch seasoning" },
+      { "raw": "2 (two) iceberg lettuce layers", "qty": 2, "unit": "layer", "item": "iceberg lettuce" }
+    ],
+    "steps": [
+      "Assemble the wrap: Layer your iceberg lettuce and place fillings inside wrap.",
+      "Fold, roll & wrap: Roll the wrap tightly and secure with deli paper.",
+      "Place wrap in fridge: Place wrap in fridge for 10-15 minutes to firm up.",
+      "Cut & Enjoy: Cut the wrap in half if you wish, and enjoy!"
+    ]
+  },
+  {
+    "name": "Avocado Bacon Tuna Salad",
+    "section": "wrap",
+    "pdfPage": 20,
+    "calories": 530,
+    "proteinG": 48,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "2 cans large tuna, drained", "qty": 2, "unit": "can", "item": "tuna" },
+      { "raw": "1/4 cup light mayo", "qty": 0.25, "unit": "cup", "item": "light mayo" },
+      { "raw": "1/2 tbsp hot honey", "qty": 0.5, "unit": "tbsp", "item": "hot honey" },
+      { "raw": "1/4 cup chopped dill", "qty": 0.25, "unit": "cup", "item": "dill" },
+      { "raw": "2 tbsp chopped chives", "qty": 2, "unit": "tbsp", "item": "chives" },
+      { "raw": "2 tbsp diced celery", "qty": 2, "unit": "tbsp", "item": "celery" },
+      { "raw": "1/4 English cucumber, diced", "qty": 0.25, "unit": null, "item": "english cucumber" },
+      { "raw": "Juice from 1/2 lemon", "qty": 0.5, "unit": null, "item": "lemon" },
+      { "raw": "Black pepper, to taste", "qty": null, "unit": null, "item": "black pepper" },
+      { "raw": "White pepper, to taste", "qty": null, "unit": null, "item": "white pepper" },
+      { "raw": "2 slices bacon, cooked", "qty": 2, "unit": "slice", "item": "bacon" },
+      { "raw": "1/3 avocado, sliced", "qty": 0.33, "unit": null, "item": "avocado" },
+      { "raw": "2 pieces iceberg lettuce", "qty": 2, "unit": "piece", "item": "iceberg lettuce" }
+    ],
+    "steps": [
+      "Drain the Tuna: Drain tuna completely and add to a bowl. Break it up with a fork.",
+      "Mix Base: Add mayo & hot honey and mix until evenly coated.",
+      "Add Veggies: Mix in dill, chives, celery, and cucumber.",
+      "Add Lemon: Squeeze lemon juice over the top and stir again.",
+      "Season: Season with black and white pepper to taste.",
+      "Final Mix: Mix until everything is fully combined and creamy.",
+      "Assemble & Enjoy: Throw the tuna salad into the iceberg lettuce leaves with bacon, avocado, and a drizzle of more hot honey."
+    ]
+  },
+  {
+    "name": "Pool Day Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 21,
+    "calories": 505,
+    "proteinG": 17,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "2 slices of turkey lunch meat", "qty": 2, "unit": "slice", "item": "turkey lunch meat" },
+      { "raw": "2 slices of ham lunch meat", "qty": 2, "unit": "slice", "item": "ham lunch meat" },
+      { "raw": "2 slices of Kraft singles", "qty": 2, "unit": "slice", "item": "kraft singles cheese" },
+      { "raw": "1/2 medium tomato", "qty": 0.5, "unit": null, "item": "tomato" },
+      { "raw": "4-6 pickle slices", "qty": 6, "unit": "slice", "item": "pickle" },
+      { "raw": "5-7 nacho cheese Doritos chips", "qty": 7, "unit": "chip", "item": "nacho cheese doritos" },
+      { "raw": "2 tbsp light mayo", "qty": 2, "unit": "tbsp", "item": "light mayo" },
+      { "raw": "1 tbsp yellow mustard", "qty": 1, "unit": "tbsp", "item": "yellow mustard" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" }
+    ],
+    "steps": [
+      "Chop tomato.",
+      "Assemble the wrap: Layer your iceberg lettuce and place fillings inside wrap.",
+      "Fold, roll & wrap: Roll the wrap tightly and secure with deli paper.",
+      "Place wrap in fridge: Place wrap in fridge for 10-15 minutes to firm up.",
+      "Cut & Enjoy: Cut the wrap in half if you wish, and enjoy!"
+    ]
+  },
+  {
+    "name": "Dill Pickle Chicken Wrap",
+    "section": "wrap",
+    "pdfPage": 22,
+    "calories": 575,
+    "proteinG": 43,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4 oz cut chicken breast", "qty": 4, "unit": "oz", "item": "chicken breast" },
+      { "raw": "2 slices of bacon", "qty": 2, "unit": "slice", "item": "bacon" },
+      { "raw": "1/4 avocado", "qty": 0.25, "unit": null, "item": "avocado" },
+      { "raw": "1/4 cup dill pickles", "qty": 0.25, "unit": "cup", "item": "dill pickles" },
+      { "raw": "1/2 cup alfalfa sprouts", "qty": 0.5, "unit": "cup", "item": "alfalfa sprouts" },
+      { "raw": "1/4 cup banana peppers", "qty": 0.25, "unit": "cup", "item": "banana peppers" },
+      { "raw": "2 tbsp light ranch dressing", "qty": 2, "unit": "tbsp", "item": "light ranch dressing" },
+      { "raw": "1 tbsp finely chopped dill", "qty": 1, "unit": "tbsp", "item": "dill" },
+      { "raw": "1 tsp ranch seasoning", "qty": 1, "unit": "tsp", "item": "ranch seasoning" },
+      { "raw": "2 iceberg lettuce heads", "qty": 2, "unit": "head", "item": "iceberg lettuce" },
+      { "raw": "Salt, pepper, garlic, onion powder", "qty": null, "unit": null, "item": "salt, pepper, garlic, onion powder" },
+      { "raw": "1 tsp olive oil", "qty": 1, "unit": "tsp", "item": "olive oil" }
+    ],
+    "steps": [
+      "Chop Veggies (Avocado, dill)",
+      "Season & oil chicken breast",
+      "Air fry @ 360F for about 15 minutes flipping halfway through. (Each air fryer varies)",
+      "Cook bacon (I use air fryer)",
+      "Assemble the wrap: Layer your iceberg lettuce and place fillings inside wrap.",
+      "Fold, roll & wrap: Roll the wrap tightly and secure with deli paper.",
+      "Place wrap in fridge: Place wrap in fridge for 10-15 minutes to firm up.",
+      "Cut & Enjoy: Cut the wrap in half if you wish, and enjoy!"
+    ]
+  },
+  {
+    "name": "Buffalo Chicken Wrap",
+    "section": "wrap",
+    "pdfPage": 23,
+    "calories": 530,
+    "proteinG": 55,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "5 oz chicken breast", "qty": 5, "unit": "oz", "item": "chicken breast" },
+      { "raw": "2 tbsp chopped dill", "qty": 2, "unit": "tbsp", "item": "dill" },
+      { "raw": "1/4 avocado", "qty": 0.25, "unit": null, "item": "avocado" },
+      { "raw": "1/4 cup pickles", "qty": 0.25, "unit": "cup", "item": "pickles" },
+      { "raw": "2 tbsp blue cheese crumbles", "qty": 2, "unit": "tbsp", "item": "blue cheese crumbles" },
+      { "raw": "1/3 cup alfalfa sprouts", "qty": 0.33, "unit": "cup", "item": "alfalfa sprouts" },
+      { "raw": "1/4 cup of your favorite buffalo sauce", "qty": 0.25, "unit": "cup", "item": "buffalo sauce" },
+      { "raw": "1 tsp olive oil", "qty": 1, "unit": "tsp", "item": "olive oil" },
+      { "raw": "2 iceberg lettuce heads", "qty": 2, "unit": "head", "item": "iceberg lettuce" },
+      { "raw": "2 tbsp protein ranch (recipe on page 36)", "qty": 2, "unit": "tbsp", "item": "protein ranch" },
+      { "raw": "Salt, pepper, garlic", "qty": null, "unit": null, "item": "salt, pepper, garlic" }
+    ],
+    "steps": [
+      "Season & Oil your chicken",
+      "Air fry chicken at 360F for 15 minutes",
+      "Chop Veggies (avocado, dill)",
+      "Assemble the wrap: Layer your iceberg lettuce and place fillings inside wrap.",
+      "Fold, roll & wrap: Roll the wrap tightly and secure with deli paper.",
+      "Place wrap in fridge: Place wrap in fridge for 10-15 minutes to firm up.",
+      "Cut & Enjoy: Cut the wrap in half if you wish, and enjoy!"
+    ]
+  },
+  {
+    "name": "Hibachi Wrap",
+    "section": "wrap",
+    "pdfPage": 24,
+    "calories": 1100,
+    "proteinG": 62,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "3 oz steak of your choice", "qty": 3, "unit": "oz", "item": "steak" },
+      { "raw": "4 oz cooked shrimp", "qty": 4, "unit": "oz", "item": "shrimp" },
+      { "raw": "1/2 cup zucchini", "qty": 0.5, "unit": "cup", "item": "zucchini" },
+      { "raw": "1/2 cup onions", "qty": 0.5, "unit": "cup", "item": "onion" },
+      { "raw": "1/2 cup mushrooms", "qty": 0.5, "unit": "cup", "item": "mushrooms" },
+      { "raw": "1/2 cup of dry white rice", "qty": 0.5, "unit": "cup", "item": "white rice" },
+      { "raw": "1 egg", "qty": 1, "unit": null, "item": "egg" },
+      { "raw": "1 tbsp low sodium soy sauce", "qty": 1, "unit": "tbsp", "item": "soy sauce" },
+      { "raw": "2 tbsp Yum Yum sauce", "qty": 2, "unit": "tbsp", "item": "yum yum sauce" },
+      { "raw": "2 iceberg lettuce layers", "qty": 2, "unit": "layer", "item": "iceberg lettuce" },
+      { "raw": "1 tbsp olive oil", "qty": 1, "unit": "tbsp", "item": "olive oil" },
+      { "raw": "Salt, pepper, garlic, pepper flakes", "qty": null, "unit": null, "item": "salt, pepper, garlic, pepper flakes" }
+    ],
+    "steps": [
+      "Season steak & shrimp.",
+      "Chop Veggies (Mushrooms, Zucchini, Onions).",
+      "Cook protein & veggies on pan of your choice over medium heat with olive oil.",
+      "Boil water & cook rice.",
+      "Scramble egg on frying pan & add cooked rice and soy sauce.",
+      "Combine all hot ingredients and let stand for 10 minutes.",
+      "Assemble the wrap: Layer your iceberg lettuce and place fillings inside wrap.",
+      "Fold, roll & wrap: Roll the wrap tightly and secure with deli paper.",
+      "Place wrap in fridge: Place wrap in fridge for 10-15 minutes to firm up.",
+      "Cut & Enjoy: Cut the wrap in half if you wish, and enjoy!"
+    ]
+  },
+  {
+    "name": "Prosciutto Mozzarella Wrap",
+    "section": "wrap",
+    "pdfPage": 25,
+    "calories": 535,
+    "proteinG": 20,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4 pieces of prosciutto", "qty": 4, "unit": "piece", "item": "prosciutto" },
+      { "raw": "4 slices fresh mozzarella (2 oz)", "qty": 4, "unit": "slice", "item": "fresh mozzarella" },
+      { "raw": "1/4 cup of arugula", "qty": 0.25, "unit": "cup", "item": "arugula" },
+      { "raw": "1/2 medium tomato", "qty": 0.5, "unit": null, "item": "tomato" },
+      { "raw": "2 tbsp Créme Fraiche", "qty": 2, "unit": "tbsp", "item": "creme fraiche" },
+      { "raw": "1 tbsp chili oil (optional)", "qty": 1, "unit": "tbsp", "item": "chili oil" },
+      { "raw": "1 tbsp black pepper", "qty": 1, "unit": "tbsp", "item": "black pepper" },
+      { "raw": "1 tbsp Italian seasoning", "qty": 1, "unit": "tbsp", "item": "italian seasoning" },
+      { "raw": "1/2 tbsp olive oil", "qty": 0.5, "unit": "tbsp", "item": "olive oil" },
+      { "raw": "2 iceberg lettuce heads", "qty": 2, "unit": "head", "item": "iceberg lettuce" }
+    ],
+    "steps": [
+      "Chop up mozzarella & tomatoes.",
+      "Season tomato slices with black pepper & Italian seasoning.",
+      "Assemble the wrap: Layer your iceberg lettuce and place fillings inside wrap.",
+      "Pour olive oil on fillings before rolling.",
+      "Fold, roll & wrap: Roll the wrap tightly and secure with deli paper.",
+      "Place wrap in fridge: Place wrap in fridge for 10-15 minutes to firm up.",
+      "Cut & Enjoy: Cut the wrap in half if you wish, and enjoy!"
+    ]
+  },
+  {
+    "name": "BBQ Chicken Wrap",
+    "section": "wrap",
+    "pdfPage": 26,
+    "calories": 1000,
+    "proteinG": 55,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4 oz chicken breast", "qty": 4, "unit": "oz", "item": "chicken breast" },
+      { "raw": "1 egg", "qty": 1, "unit": null, "item": "egg" },
+      { "raw": "3 oz fries", "qty": 3, "unit": "oz", "item": "fries" },
+      { "raw": "1 tbsp lemon juice", "qty": 1, "unit": "tbsp", "item": "lemon juice" },
+      { "raw": "1/2 cup cole slaw mix", "qty": 0.5, "unit": "cup", "item": "cole slaw mix" },
+      { "raw": "Salt, pepper, garlic, pepper flakes", "qty": null, "unit": null, "item": "salt, pepper, garlic, pepper flakes" },
+      { "raw": "2 tbsp light mayo", "qty": 2, "unit": "tbsp", "item": "light mayo" },
+      { "raw": "1 tbsp hot honey", "qty": 1, "unit": "tbsp", "item": "hot honey" },
+      { "raw": "2 iceberg lettuce layers", "qty": 2, "unit": "layer", "item": "iceberg lettuce" },
+      { "raw": "5 slices pickles", "qty": 5, "unit": "slice", "item": "pickle" },
+      { "raw": "1/4 diced red onions", "qty": 0.25, "unit": null, "item": "red onion" },
+      { "raw": "1/4 cup blue cheese crumbles", "qty": 0.25, "unit": "cup", "item": "blue cheese crumbles" },
+      { "raw": "2 tbsp low sugar BBQ sauce", "qty": 2, "unit": "tbsp", "item": "bbq sauce" },
+      { "raw": "1/4 cup Corn Flake breading", "qty": 0.25, "unit": "cup", "item": "corn flake breading" }
+    ],
+    "steps": [
+      "Season & cut chicken.",
+      "Dip chicken in egg, and then corn flakes.",
+      "Air Fry chicken & fries @ 360F for 15 min flipping halfway through.",
+      "Add Cole slaw mix, light mayo & lemon juice to a bowl and mix well.",
+      "Chop up onions.",
+      "Assemble the wrap: Layer your iceberg lettuce and place fillings inside wrap.",
+      "Fold, roll & wrap: Roll the wrap tightly and secure with deli paper.",
+      "Place wrap in fridge: Place wrap in fridge for 10-15 minutes to firm up.",
+      "Cut & Enjoy: Cut the wrap in half if you wish, and enjoy!"
+    ]
+  },
+  {
+    "name": "Spam Musubi Wrap",
+    "section": "wrap",
+    "pdfPage": 27,
+    "calories": 645,
+    "proteinG": 13,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4 pieces of Hormel Spam", "qty": 4, "unit": "piece", "item": "spam" },
+      { "raw": "1/2 cup sushi rice", "qty": 0.5, "unit": "cup", "item": "sushi rice" },
+      { "raw": "4 pieces of small cut nori (seaweed)", "qty": 4, "unit": "piece", "item": "nori" },
+      { "raw": "1/3 avocado", "qty": 0.33, "unit": null, "item": "avocado" },
+      { "raw": "2 tbsp Yum Yum sauce", "qty": 2, "unit": "tbsp", "item": "yum yum sauce" },
+      { "raw": "1 tbsp low sodium soy sauce", "qty": 1, "unit": "tbsp", "item": "soy sauce" },
+      { "raw": "2 iceberg lettuce layers", "qty": 2, "unit": "layer", "item": "iceberg lettuce" },
+      { "raw": "1 tsp olive oil", "qty": 1, "unit": "tsp", "item": "olive oil" }
+    ],
+    "steps": [
+      "Fry spam on frying pan or cast iron.",
+      "Cook sushi rice as directed.",
+      "Place Spam & rice aside & cool for about 10 minutes.",
+      "Wrap Spam & Rice in nori seaweed and set aside.",
+      "Add Yum yum sauce to iceberg lettuce layers.",
+      "Assemble the wrap: Layer your iceberg lettuce and place fillings inside wrap.",
+      "Fold, roll & wrap: Roll the wrap tightly and secure with deli paper.",
+      "Place wrap in fridge: Place wrap in fridge for 10-15 minutes to firm up.",
+      "Cut & Enjoy: Cut the wrap in half if you wish, and enjoy!"
+    ]
+  },
+  {
+    "name": "Chicken Teriyaki Wrap",
+    "section": "wrap",
+    "pdfPage": 28,
+    "calories": 700,
+    "proteinG": 47,
+    "servingsNote": "1 wrap (uses 4 lettuce layers)",
+    "ingredients": [
+      { "raw": "8 oz chicken breast", "qty": 8, "unit": "oz", "item": "chicken breast" },
+      { "raw": "3 tbsp House of Tsang Teriyaki sauce", "qty": 3, "unit": "tbsp", "item": "teriyaki sauce" },
+      { "raw": "One fresno pepper", "qty": 1, "unit": null, "item": "fresno pepper" },
+      { "raw": "1/2 cup finely chopped green onion", "qty": 0.5, "unit": "cup", "item": "green onion" },
+      { "raw": "1 tbsp sesame seeds", "qty": 1, "unit": "tbsp", "item": "sesame seeds" },
+      { "raw": "Pepper, salt, garlic, pepper flakes", "qty": null, "unit": null, "item": "pepper, salt, garlic, pepper flakes" },
+      { "raw": "1 cup of dry white rice", "qty": 1, "unit": "cup", "item": "white rice" },
+      { "raw": "2 cups of broccoli florets", "qty": 2, "unit": "cup", "item": "broccoli florets" },
+      { "raw": "1/2 cup of wanton strips", "qty": 0.5, "unit": "cup", "item": "wonton strips" },
+      { "raw": "1 tsp olive oil", "qty": 1, "unit": "tsp", "item": "olive oil" },
+      { "raw": "4 iceberg lettuce layers", "qty": 4, "unit": "layer", "item": "iceberg lettuce" },
+      { "raw": "One deli container", "qty": 1, "unit": null, "item": "deli container" }
+    ],
+    "steps": [
+      "Oil & season your chicken.",
+      "Cook on pan until fully done.",
+      "Chop pepper, & onions fine.",
+      "Cut up broccoli and throw it in with the chicken until both are fully cooked.",
+      "Mix chicken, pepper, onions, broccoli, seasoning & sauce in a deli container and shake well.",
+      "Assemble the wrap: Layer your iceberg lettuce and place fillings inside wrap.",
+      "Fold, roll & wrap: Roll the wrap tightly and secure with deli paper.",
+      "Place wrap in fridge: Place wrap in fridge for 10-15 minutes to firm up.",
+      "Cut & Enjoy: Cut the wrap in half if you wish, and enjoy!"
+    ]
+  },
+  {
+    "name": "Bang Bang Shrimp Wrap",
+    "section": "wrap",
+    "pdfPage": 29,
+    "calories": 700,
+    "proteinG": 38,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4 oz jumbo tail off shrimp", "qty": 4, "unit": "oz", "item": "jumbo shrimp" },
+      { "raw": "1/2 medium tomato", "qty": 0.5, "unit": null, "item": "tomato" },
+      { "raw": "1/2 cup Corn Flake breading", "qty": 0.5, "unit": "cup", "item": "corn flake breading" },
+      { "raw": "1/3 avocado", "qty": 0.33, "unit": null, "item": "avocado" },
+      { "raw": "2 tbsp all-purpose flour", "qty": 2, "unit": "tbsp", "item": "all-purpose flour" },
+      { "raw": "Salt, pepper, garlic", "qty": null, "unit": null, "item": "salt, pepper, garlic" },
+      { "raw": "1 egg 1 tsp of pepper flakes", "qty": 1, "unit": null, "item": "egg" },
+      { "raw": "1/4 cup light mayo", "qty": 0.25, "unit": "cup", "item": "light mayo" },
+      { "raw": "2 iceberg lettuce heads", "qty": 2, "unit": "head", "item": "iceberg lettuce" },
+      { "raw": "1 tbsp sweet chili sauce", "qty": 1, "unit": "tbsp", "item": "sweet chili sauce" },
+      { "raw": "1 tbsp sriracha", "qty": 1, "unit": "tbsp", "item": "sriracha" },
+      { "raw": "1/2 cup Cole slaw mix", "qty": 0.5, "unit": "cup", "item": "cole slaw mix" }
+    ],
+    "steps": [
+      "Thaw shrimp.",
+      "Season and clean shrimp.",
+      "Bread shrimp in flour, then egg, then corn flakes.",
+      "Air fry shrimp at 360F for about 15 minutes flipping halfway through.",
+      "Make sauce: Combining light mayo, sweet chili, sriracha & crushed red pepper flakes.",
+      "Cool breaded shrimp for 5 minutes.",
+      "Lather shrimp with half of sauce mixture and set aside.",
+      "Combine slaw mix with half of bang bang sauce.",
+      "Chop up tomato and avocado.",
+      "Assemble the wrap: Layer your iceberg lettuce and place fillings inside wrap.",
+      "Fold, roll & wrap: Roll the wrap tightly and secure with deli paper.",
+      "Place wrap in fridge: Place wrap in fridge for 10-15 minutes to firm up.",
+      "Cut & Enjoy: Cut the wrap in half if you wish, and enjoy!"
+    ]
+  },
+  {
+    "name": "Veggie Wrap",
+    "section": "wrap",
+    "pdfPage": 30,
+    "calories": 400,
+    "proteinG": 6,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "1 tomato", "qty": 1, "unit": null, "item": "tomato" },
+      { "raw": "1/2 English cucumber", "qty": 0.5, "unit": null, "item": "english cucumber" },
+      { "raw": "1/4 red onion", "qty": 0.25, "unit": null, "item": "red onion" },
+      { "raw": "1 full habanero (completely optional)", "qty": 1, "unit": null, "item": "habanero" },
+      { "raw": "1/2 avocado", "qty": 0.5, "unit": null, "item": "avocado" },
+      { "raw": "1/2 yellow bell pepper", "qty": 0.5, "unit": null, "item": "yellow bell pepper" },
+      { "raw": "3 tbsp light mayo", "qty": 3, "unit": "tbsp", "item": "light mayo" },
+      { "raw": "1/2 tbsp olive oil", "qty": 0.5, "unit": "tbsp", "item": "olive oil" },
+      { "raw": "1/2 tbsp red wine vinegar", "qty": 0.5, "unit": "tbsp", "item": "red wine vinegar" },
+      { "raw": "Black pepper & Italian seasoning", "qty": null, "unit": null, "item": "black pepper and italian seasoning" },
+      { "raw": "2 iceberg lettuce heads", "qty": 2, "unit": "head", "item": "iceberg lettuce" }
+    ],
+    "steps": [
+      "Chop up veggies.",
+      "Assemble the wrap: Layer your iceberg lettuce and place fillings inside wrap.",
+      "Fold, roll & wrap: Roll the wrap tightly and secure with deli paper.",
+      "Place wrap in fridge: Place wrap in fridge for 10-15 minutes to firm up.",
+      "Cut & Enjoy: Cut the wrap in half if you wish, and enjoy!"
+    ]
+  },
+  {
+    "name": "Chicken and Blue Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 31,
+    "calories": 420,
+    "proteinG": 42,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4-5 oz boneless, skinless chicken thighs", "qty": 5, "unit": "oz", "item": "boneless skinless chicken thighs" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "2 tbsp blue cheese crumbles", "qty": 2, "unit": "tbsp", "item": "blue cheese crumbles" },
+      { "raw": "1/4 cup cherry tomatoes, halved", "qty": 0.25, "unit": "cup", "item": "cherry tomatoes" },
+      { "raw": "2 tbsp light ranch dressing", "qty": 2, "unit": "tbsp", "item": "light ranch dressing" },
+      { "raw": "1/4 cup red onion, thinly sliced", "qty": 0.25, "unit": "cup", "item": "red onion" },
+      { "raw": "1/2 tbsp olive oil", "qty": 0.5, "unit": "tbsp", "item": "olive oil" },
+      { "raw": "Salt, pepper, garlic powder to taste", "qty": null, "unit": null, "item": "salt, pepper, garlic powder" }
+    ],
+    "steps": [
+      "Season the Chicken: Season chicken thighs with salt, pepper, and garlic powder.",
+      "Air Fry the Chicken: Air fry at 375°F for 18-22 minutes until internal temperature reaches 165°F (74°C). Adjust cooking time based on your air fryer.",
+      "Slice the Chicken: Once cooked, slice or shred the chicken.",
+      "Assemble the Wrap: Lay the lettuce leaves flat. Add chicken, blue cheese crumbles, cherry tomatoes, red onion, and drizzle with light ranch dressing.",
+      "Roll and Serve: Roll the lettuce wrap tightly, slice in half if desired, and enjoy!"
+    ]
+  },
+  {
+    "name": "Chicken Fajita Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 32,
+    "calories": 680,
+    "proteinG": 33,
+    "servingsNote": "1 wrap (uses 8 lettuce leaves)",
+    "ingredients": [
+      { "raw": "4 chicken thighs (boneless, skinless)", "qty": 4, "unit": null, "item": "boneless skinless chicken thighs" },
+      { "raw": "1 red bell pepper", "qty": 1, "unit": null, "item": "red bell pepper" },
+      { "raw": "1 yellow bell pepper", "qty": 1, "unit": null, "item": "yellow bell pepper" },
+      { "raw": "1 green bell pepper", "qty": 1, "unit": null, "item": "green bell pepper" },
+      { "raw": "1 white onion", "qty": 1, "unit": null, "item": "white onion" },
+      { "raw": "2 tbsp olive oil", "qty": 2, "unit": "tbsp", "item": "olive oil" },
+      { "raw": "1 tbsp black pepper", "qty": 1, "unit": "tbsp", "item": "black pepper" },
+      { "raw": "1 cup dry white rice", "qty": 1, "unit": "cup", "item": "white rice" },
+      { "raw": "1 tbsp chili powder", "qty": 1, "unit": "tbsp", "item": "chili powder" },
+      { "raw": "1 tbsp garlic powder", "qty": 1, "unit": "tbsp", "item": "garlic powder" },
+      { "raw": "1 tbsp onion powder", "qty": 1, "unit": "tbsp", "item": "onion powder" },
+      { "raw": "1 tsp cumin", "qty": 1, "unit": "tsp", "item": "cumin" },
+      { "raw": "1 tsp seasoned salt", "qty": 1, "unit": "tsp", "item": "seasoned salt" },
+      { "raw": "1 tsp cayenne pepper", "qty": 1, "unit": "tsp", "item": "cayenne pepper" },
+      { "raw": "8 iceberg lettuce leaves", "qty": 8, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "1/3 avocado", "qty": 0.33, "unit": null, "item": "avocado" }
+    ],
+    "steps": [
+      "Cook the Rice: Boil water and cook rice.",
+      "Prepare the Vegetables: Slice the bell peppers and onion into your desired size.",
+      "Heat the Pan: Heat olive oil in a pan over medium heat (6/10).",
+      "Cook the Vegetables: Add the sliced onions and bell peppers to the pan, cooking until soft.",
+      "Season the Chicken: Season chicken thighs with black pepper, chili powder, garlic powder, onion powder, cumin, seasoned salt, and cayenne.",
+      "Cook the Chicken: Place the seasoned chicken thighs in the pan and cook for 15 minutes on low heat (4/10), flipping occasionally until the chicken is fully cooked.",
+      "Slice the Chicken: Once cooked, remove the chicken from the pan and slice into strips.",
+      "Assemble the Wrap: Assemble chicken, rice and peppers into lettuce leaves and roll."
+    ]
+  },
+  {
+    "name": "Carnivore Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 33,
+    "calories": 675,
+    "proteinG": 43,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4 oz 93/7 lean ground beef", "qty": 4, "unit": "oz", "item": "lean ground beef" },
+      { "raw": "2 large hard-boiled eggs", "qty": 2, "unit": null, "item": "hard-boiled egg" },
+      { "raw": "1.5 oz fresh Parmesan cheese, chopped", "qty": 1.5, "unit": "oz", "item": "parmesan cheese" },
+      { "raw": "1/2 ripe avocado, sliced", "qty": 0.5, "unit": null, "item": "avocado" },
+      { "raw": "1 tbsp pure honey", "qty": 1, "unit": "tbsp", "item": "honey" },
+      { "raw": "Salt and pepper, to taste", "qty": null, "unit": null, "item": "salt and pepper" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" }
+    ],
+    "steps": [
+      "Prepare the Eggs: Air fry the eggs at 250°F (120°C) for 15 minutes. Immediately transfer them to an ice bath to cool. Once cooled, peel and slice them.",
+      "Cook the Beef: In a skillet sprayed with nonstick cooking spray, brown the ground beef over medium heat. Season with salt and pepper. Remove from heat once fully cooked.",
+      "Chop the Cheese: Weigh and finely chop the parmesan cheese into small pieces.",
+      "Prepare the Ingredients: Cut the avocado in half and slice it into thin pieces.",
+      "Assemble the Wrap: Layer the iceberg lettuce leaves to form sturdy wraps. Add the ground beef, sliced eggs, Parmesan cheese, avocado, and drizzle with honey.",
+      "Wrap and Serve: Roll the lettuce wraps tightly and secure them with deli paper. Cut in half and serve fresh."
+    ]
+  },
+  {
+    "name": "Egg Salad and Avocado Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 34,
+    "calories": 585,
+    "proteinG": 25,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "2 hard-boiled eggs", "qty": 2, "unit": null, "item": "hard-boiled egg" },
+      { "raw": "1 tbsp fresh dill, chopped", "qty": 1, "unit": "tbsp", "item": "fresh dill" },
+      { "raw": "1/2 fresh jalapeño, finely diced", "qty": 0.5, "unit": null, "item": "jalapeno" },
+      { "raw": "2 tbsp light mayo", "qty": 2, "unit": "tbsp", "item": "light mayo" },
+      { "raw": "2 tsp yellow mustard", "qty": 2, "unit": "tsp", "item": "yellow mustard" },
+      { "raw": "1 tsp paprika", "qty": 1, "unit": "tsp", "item": "paprika" },
+      { "raw": "1/2 ripe avocado, sliced", "qty": 0.5, "unit": null, "item": "avocado" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "1/2 small tomato", "qty": 0.5, "unit": null, "item": "tomato" },
+      { "raw": "1/3 English cucumber", "qty": 0.33, "unit": null, "item": "english cucumber" },
+      { "raw": "Salt and pepper to taste", "qty": null, "unit": null, "item": "salt and pepper" }
+    ],
+    "steps": [
+      "Prepare the Eggs: Air fry eggs at 250°F for 15 minutes. Transfer to an ice bath, cool, peel, and slice.",
+      "Mix the Egg Salad: In a bowl, combine the sliced eggs, dill, jalapeño, mayo, mustard, paprika, salt, and pepper. Mix well to create the egg salad.",
+      "Prepare the Avocado: Slice the avocado into thin pieces.",
+      "Assemble the Wrap: Layer the iceberg lettuce leaves to form sturdy wraps. Add the egg salad and avocado slices.",
+      "Wrap and Serve: Roll the lettuce wraps tightly and secure them with deli paper. Cut in half and serve fresh."
+    ]
+  },
+  {
+    "name": "Mushroom Swiss Burger Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 35,
+    "calories": 550,
+    "proteinG": 32,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4 oz ground beef (80/20)", "qty": 4, "unit": "oz", "item": "ground beef" },
+      { "raw": "1 cup sliced mushrooms", "qty": 1, "unit": "cup", "item": "mushrooms" },
+      { "raw": "2 slices Swiss cheese", "qty": 2, "unit": "slice", "item": "swiss cheese" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "1/2 tbsp olive oil", "qty": 0.5, "unit": "tbsp", "item": "olive oil" },
+      { "raw": "Salt, pepper, and garlic powder to taste", "qty": null, "unit": null, "item": "salt, pepper, garlic powder" },
+      { "raw": "1/4 avocado", "qty": 0.25, "unit": null, "item": "avocado" }
+    ],
+    "steps": [
+      "Cook the Mushrooms: Heat olive oil in a skillet over medium heat. Add mushrooms and sauté until tender and golden, about 5-7 minutes. Remove and set aside.",
+      "Form the Burger Patty: Season the ground beef with salt, pepper, and garlic powder. Form into a patty.",
+      "Cook the Burger: In the same skillet, cook the burger patty for 4-5 minutes per side or until cooked to your desired doneness.",
+      "Add Cheese: Top the patty with Swiss cheese slices during the last minute of cooking, allowing them to melt.",
+      "Assemble the Wrap: Lay the lettuce leaves flat, add the mushroom Swiss burger, and top with sautéed mushrooms.",
+      "Roll and Serve: Roll the lettuce wrap tightly, slice in half if desired, and enjoy!"
+    ]
+  },
+  {
+    "name": "Cobb Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 36,
+    "calories": 430,
+    "proteinG": 28,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "3 oz boneless, skinless chicken breast", "qty": 3, "unit": "oz", "item": "boneless skinless chicken breast" },
+      { "raw": "2 slices turkey bacon", "qty": 2, "unit": "slice", "item": "turkey bacon" },
+      { "raw": "1 hard-boiled egg, sliced", "qty": 1, "unit": null, "item": "hard-boiled egg" },
+      { "raw": "1/2 avocado, diced", "qty": 0.5, "unit": null, "item": "avocado" },
+      { "raw": "1/4 cup cherry tomatoes, halved", "qty": 0.25, "unit": "cup", "item": "cherry tomatoes" },
+      { "raw": "2 tbsp blue cheese crumbles", "qty": 2, "unit": "tbsp", "item": "blue cheese crumbles" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "2 tbsp light ranch dressing", "qty": 2, "unit": "tbsp", "item": "light ranch dressing" },
+      { "raw": "Salt and pepper to taste", "qty": null, "unit": null, "item": "salt and pepper" }
+    ],
+    "steps": [
+      "Cook the Chicken: Air fry the chicken at 375°F for 18-22 minutes or until the internal temperature reaches 165°F (74°C).",
+      "Cook the Bacon: In a skillet, cook the turkey bacon until crispy.",
+      "Prepare the Egg: Hard-boil the egg for 10 minutes, then cool, peel, and slice.",
+      "Prepare the Vegetables: Dice the avocado and halve the cherry tomatoes.",
+      "Assemble the Wrap: Lay the lettuce leaves flat. Add the chicken, bacon, egg slices, avocado, tomatoes, and blue cheese crumbles. Drizzle with ranch dressing.",
+      "Roll and Serve: Roll the lettuce wrap tightly, slice in half if desired, and enjoy!"
+    ]
+  },
+  {
+    "name": "Chicken Salad Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 37,
+    "calories": 550,
+    "proteinG": 40,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4 oz boneless, skinless chicken breast", "qty": 4, "unit": "oz", "item": "boneless skinless chicken breast" },
+      { "raw": "2 tbsp light mayo", "qty": 2, "unit": "tbsp", "item": "light mayo" },
+      { "raw": "1/4 cup diced celery", "qty": 0.25, "unit": "cup", "item": "celery" },
+      { "raw": "1/4 cup red grapes, halved", "qty": 0.25, "unit": "cup", "item": "red grapes" },
+      { "raw": "1 tbsp slivered almonds (optional)", "qty": 1, "unit": "tbsp", "item": "slivered almonds" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "Salt and pepper to taste", "qty": null, "unit": null, "item": "salt and pepper" },
+      { "raw": "2 pieces of bacon", "qty": 2, "unit": "piece", "item": "bacon" },
+      { "raw": "1/3 avocado", "qty": 0.33, "unit": null, "item": "avocado" },
+      { "raw": "1/2 tomato", "qty": 0.5, "unit": null, "item": "tomato" }
+    ],
+    "steps": [
+      "Cook the Chicken: Air fry the chicken at 375°F for 18-22 minutes or until the internal temperature reaches 165°F (74°C). Let it cool, then shred or dice.",
+      "Make the Chicken Salad: In a bowl, combine the chicken, mayo, celery, grapes, almonds, salt, and pepper. Mix well.",
+      "Assemble the Wrap: Lay the lettuce leaves flat and add the chicken salad.",
+      "Roll and Serve: Roll the lettuce wrap tightly, slice in half if desired, and enjoy!"
+    ]
+  },
+  {
+    "name": "Egg Salad Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 38,
+    "calories": 450,
+    "proteinG": 23,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "3 hard-boiled eggs", "qty": 3, "unit": null, "item": "hard-boiled egg" },
+      { "raw": "2 tbsp light mayo", "qty": 2, "unit": "tbsp", "item": "light mayo" },
+      { "raw": "1 tsp Dijon mustard", "qty": 1, "unit": "tsp", "item": "dijon mustard" },
+      { "raw": "1 tsp paprika", "qty": 1, "unit": "tsp", "item": "paprika" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "Salt and pepper to taste", "qty": null, "unit": null, "item": "salt and pepper" },
+      { "raw": "1/3 avocado", "qty": 0.33, "unit": null, "item": "avocado" },
+      { "raw": "2 pieces of bacon", "qty": 2, "unit": "piece", "item": "bacon" }
+    ],
+    "steps": [
+      "Prepare the Eggs: Air fry eggs at 250°F for 15 minutes. Transfer to an ice bath, cool, peel, and chop.",
+      "Make the Egg Salad: In a bowl, combine the chopped eggs, mayo, Dijon mustard, paprika, salt, and pepper. Mix well.",
+      "Assemble the Wrap: Lay the lettuce leaves flat and add the egg salad.",
+      "Roll and Serve: Roll the lettuce wrap tightly, slice in half if desired, and enjoy!"
+    ]
+  },
+  {
+    "name": "Nashville Hot Chicken Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 39,
+    "calories": 530,
+    "proteinG": 36,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4 oz boneless, skinless chicken breast", "qty": 4, "unit": "oz", "item": "boneless skinless chicken breast" },
+      { "raw": "1/4 cup panko breadcrumbs", "qty": 0.25, "unit": "cup", "item": "panko breadcrumbs" },
+      { "raw": "1 egg, beaten", "qty": 1, "unit": null, "item": "egg" },
+      { "raw": "2 tbsp hot sauce", "qty": 2, "unit": "tbsp", "item": "hot sauce" },
+      { "raw": "1 tbsp butter, melted", "qty": 1, "unit": "tbsp", "item": "butter" },
+      { "raw": "1 tbsp brown sugar", "qty": 1, "unit": "tbsp", "item": "brown sugar" },
+      { "raw": "1/2 tsp cayenne pepper", "qty": 0.5, "unit": "tsp", "item": "cayenne pepper" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "Pickle slices (optional)", "qty": null, "unit": "slice", "item": "pickle" }
+    ],
+    "steps": [
+      "Bread the Chicken: Dip the chicken in the beaten egg, then coat with panko breadcrumbs.",
+      "Air Fry the Chicken: Air fry at 375°F for 18-22 minutes or until the internal temperature reaches 165°F (74°C).",
+      "Make the Hot Sauce: In a bowl, mix hot sauce, melted butter, brown sugar, and cayenne pepper.",
+      "Coat the Chicken: Toss the cooked chicken in the hot sauce mixture until well coated.",
+      "Assemble the Wrap: Lay the lettuce leaves flat, add the Nashville hot chicken and pickle slices.",
+      "Roll and Serve: Roll the lettuce wrap tightly, slice in half if desired, and enjoy!"
+    ]
+  },
+  {
+    "name": "Chopped Cheese Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 40,
+    "calories": 525,
+    "proteinG": 34,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4 oz ground beef (80/20)", "qty": 4, "unit": "oz", "item": "ground beef" },
+      { "raw": "1/4 onion, diced", "qty": 0.25, "unit": null, "item": "onion" },
+      { "raw": "1/4 bell pepper, diced", "qty": 0.25, "unit": null, "item": "bell pepper" },
+      { "raw": "2 slices American cheese", "qty": 2, "unit": "slice", "item": "american cheese" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "2 tbsp ketchup", "qty": 2, "unit": "tbsp", "item": "ketchup" },
+      { "raw": "1 tbsp mayo", "qty": 1, "unit": "tbsp", "item": "mayo" },
+      { "raw": "1/4 avocado", "qty": 0.25, "unit": null, "item": "avocado" },
+      { "raw": "Salt and pepper to taste", "qty": null, "unit": null, "item": "salt and pepper" }
+    ],
+    "steps": [
+      "Cook the Vegetables: In a skillet over medium heat, sauté the diced onion and bell pepper until softened.",
+      "Cook the Beef: Add the ground beef to the skillet, breaking it up as it cooks. Season with salt and pepper.",
+      "Add Cheese: Once the beef is cooked, chop the American cheese and mix it into the beef mixture until melted.",
+      "Add Sauces: Stir in ketchup and mayo.",
+      "Assemble the Wrap: Lay the lettuce leaves flat and add the chopped cheese mixture.",
+      "Roll and Serve: Roll the lettuce wrap tightly, slice in half if desired, and enjoy!"
+    ]
+  },
+  {
+    "name": "Egg and Bacon Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 41,
+    "calories": 515,
+    "proteinG": 30,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "3 large eggs", "qty": 3, "unit": null, "item": "egg" },
+      { "raw": "4 slices turkey bacon", "qty": 4, "unit": "slice", "item": "turkey bacon" },
+      { "raw": "1 slice cheddar cheese", "qty": 1, "unit": "slice", "item": "cheddar cheese" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "1/2 tbsp olive oil", "qty": 0.5, "unit": "tbsp", "item": "olive oil" },
+      { "raw": "Salt and pepper to taste", "qty": null, "unit": null, "item": "salt and pepper" },
+      { "raw": "1/3 avocado", "qty": 0.33, "unit": null, "item": "avocado" },
+      { "raw": "1/2 small tomato", "qty": 0.5, "unit": null, "item": "tomato" }
+    ],
+    "steps": [
+      "Cook the Bacon: In a skillet over medium heat, cook the turkey bacon until crispy. Remove and set aside.",
+      "Scramble the Eggs: In the same skillet, heat olive oil. Crack the eggs into a bowl, season with salt and pepper, and scramble until fully cooked.",
+      "Assemble the Wrap: Lay the lettuce leaves flat. Add the scrambled eggs, turkey bacon, and cheddar cheese.",
+      "Roll and Serve: Roll the lettuce wrap tightly, slice in half if desired, and enjoy!"
+    ]
+  },
+  {
+    "name": "Cheeseburger and Fries Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 42,
+    "calories": 580,
+    "proteinG": 32,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4 oz ground beef (80/20)", "qty": 4, "unit": "oz", "item": "ground beef" },
+      { "raw": "3 oz frozen fries (cooked)", "qty": 3, "unit": "oz", "item": "frozen fries" },
+      { "raw": "1 slice American cheese", "qty": 1, "unit": "slice", "item": "american cheese" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "2 tbsp ketchup", "qty": 2, "unit": "tbsp", "item": "ketchup" },
+      { "raw": "1 tbsp mustard", "qty": 1, "unit": "tbsp", "item": "mustard" },
+      { "raw": "Pickle slices", "qty": null, "unit": "slice", "item": "pickle" },
+      { "raw": "Salt and pepper to taste", "qty": null, "unit": null, "item": "salt and pepper" }
+    ],
+    "steps": [
+      "Cook the Fries: Cook frozen fries according to package instructions (air fry or bake).",
+      "Cook the Burger: Season the ground beef with salt and pepper. Form into a patty and cook in a skillet for 4-5 minutes per side until done.",
+      "Add Cheese: Top the burger with American cheese during the last minute of cooking.",
+      "Assemble the Wrap: Lay the lettuce leaves flat. Add the burger patty, fries, pickle slices, ketchup, and mustard.",
+      "Roll and Serve: Roll the lettuce wrap tightly, slice in half if desired, and enjoy!"
+    ]
+  },
+  {
+    "name": "Chicken Bacon Ranch Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 43,
+    "calories": 465,
+    "proteinG": 42,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4 oz breaded bare chicken", "qty": 4, "unit": "oz", "item": "breaded chicken" },
+      { "raw": "2 slices turkey bacon", "qty": 2, "unit": "slice", "item": "turkey bacon" },
+      { "raw": "2 tbsp light ranch dressing", "qty": 2, "unit": "tbsp", "item": "light ranch dressing" },
+      { "raw": "1/4 cup shredded cheddar cheese", "qty": 0.25, "unit": "cup", "item": "cheddar cheese" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "Cherry tomatoes, halved", "qty": null, "unit": null, "item": "cherry tomatoes" },
+      { "raw": "2 tbsp red onions", "qty": 2, "unit": "tbsp", "item": "red onion" }
+    ],
+    "steps": [
+      "Cook the Chicken: Air fry the chicken at 375°F for 18-22 minutes or until the internal temperature reaches 165°F (74°C).",
+      "Cook the Bacon: In a skillet, cook the turkey bacon until crispy.",
+      "Slice the Chicken: Slice or shred the cooked chicken.",
+      "Assemble the Wrap: Lay the lettuce leaves flat. Add the chicken, bacon, cheddar cheese, cherry tomatoes, and drizzle with ranch dressing.",
+      "Roll and Serve: Roll the lettuce wrap tightly, slice in half if desired, and enjoy!"
+    ]
+  },
+  {
+    "name": "Big Mac Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 44,
+    "calories": 545,
+    "proteinG": 34,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4 oz ground beef (80/20)", "qty": 4, "unit": "oz", "item": "ground beef" },
+      { "raw": "1 slice American cheese", "qty": 1, "unit": "slice", "item": "american cheese" },
+      { "raw": "2 tbsp Big Mac sauce (see directions)", "qty": 2, "unit": "tbsp", "item": "big mac sauce" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "Diced onions", "qty": null, "unit": null, "item": "onion" },
+      { "raw": "Pickle slices", "qty": null, "unit": "slice", "item": "pickle" },
+      { "raw": "Sesame seeds", "qty": null, "unit": null, "item": "sesame seeds" },
+      { "raw": "2 tbsp light mayo", "qty": 2, "unit": "tbsp", "item": "light mayo" },
+      { "raw": "1 tbsp sweet relish", "qty": 1, "unit": "tbsp", "item": "sweet relish" },
+      { "raw": "1 tsp yellow mustard", "qty": 1, "unit": "tsp", "item": "yellow mustard" },
+      { "raw": "1/2 tsp white vinegar", "qty": 0.5, "unit": "tsp", "item": "white vinegar" },
+      { "raw": "1/2 tsp onion powder", "qty": 0.5, "unit": "tsp", "item": "onion powder" },
+      { "raw": "1/2 tsp paprika", "qty": 0.5, "unit": "tsp", "item": "paprika" }
+    ],
+    "steps": [
+      "Make the Sauce: Mix mayo, relish, mustard, vinegar, onion powder, and paprika in a bowl.",
+      "Cook the Beef: Divide beef into two thin patties. Cook in a skillet until done.",
+      "Add Cheese: Top one patty with American cheese.",
+      "Assemble the Wrap: Lay the lettuce leaves flat. Stack both patties, add sauce, diced onions, and pickle slices.",
+      "Garnish and Serve: Sprinkle with sesame seeds, roll tightly, slice in half, and enjoy!"
+    ]
+  },
+  {
+    "name": "Tuna Salad Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 45,
+    "calories": 370,
+    "proteinG": 28,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "1 can (5 oz) tuna, drained", "qty": 1, "unit": "can", "item": "tuna" },
+      { "raw": "2 tbsp light mayo", "qty": 2, "unit": "tbsp", "item": "light mayo" },
+      { "raw": "1/4 cup diced celery", "qty": 0.25, "unit": "cup", "item": "celery" },
+      { "raw": "1 tbsp lemon juice", "qty": 1, "unit": "tbsp", "item": "lemon juice" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "Salt and pepper to taste", "qty": null, "unit": null, "item": "salt and pepper" },
+      { "raw": "1/3 avocado", "qty": 0.33, "unit": null, "item": "avocado" }
+    ],
+    "steps": [
+      "Make the Tuna Salad: In a bowl, combine tuna, mayo, celery, lemon juice, salt, and pepper. Mix well.",
+      "Assemble the Wrap: Lay the lettuce leaves flat and add the tuna salad.",
+      "Roll and Serve: Roll the lettuce wrap tightly, slice in half if desired, and enjoy!"
+    ]
+  },
+  {
+    "name": "Chicken Caesar Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 46,
+    "calories": 425,
+    "proteinG": 38,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4 oz breaded bare chicken", "qty": 4, "unit": "oz", "item": "breaded chicken" },
+      { "raw": "2 tbsp light Caesar dressing", "qty": 2, "unit": "tbsp", "item": "caesar dressing" },
+      { "raw": "2 tbsp Parmesan cheese, grated", "qty": 2, "unit": "tbsp", "item": "parmesan cheese" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "Croutons (optional)", "qty": null, "unit": null, "item": "croutons" },
+      { "raw": "2 tbsp red onions", "qty": 2, "unit": "tbsp", "item": "red onion" }
+    ],
+    "steps": [
+      "Cook the Chicken: Air fry the chicken at 375°F for 18-22 minutes or until the internal temperature reaches 165°F (74°C).",
+      "Slice the Chicken: Let the chicken rest, then slice or dice.",
+      "Assemble the Wrap: Lay the lettuce leaves flat. Add the chicken, Caesar dressing, Parmesan cheese, and croutons.",
+      "Roll and Serve: Roll the lettuce wrap tightly, slice in half if desired, and enjoy!"
+    ]
+  },
+  {
+    "name": "Philly Cheesesteak Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 47,
+    "calories": 485,
+    "proteinG": 36,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4 oz ribeye steak, thinly sliced", "qty": 4, "unit": "oz", "item": "ribeye steak" },
+      { "raw": "1/4 bell pepper, sliced", "qty": 0.25, "unit": null, "item": "bell pepper" },
+      { "raw": "1/4 onion, sliced", "qty": 0.25, "unit": null, "item": "onion" },
+      { "raw": "2 slices provolone cheese", "qty": 2, "unit": "slice", "item": "provolone cheese" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "1/2 tbsp olive oil", "qty": 0.5, "unit": "tbsp", "item": "olive oil" },
+      { "raw": "Salt and pepper to taste", "qty": null, "unit": null, "item": "salt and pepper" }
+    ],
+    "steps": [
+      "Cook the Vegetables: Heat olive oil in a skillet over medium heat. Sauté bell pepper and onion until soft.",
+      "Cook the Steak: Add the thinly sliced ribeye to the skillet. Season with salt and pepper and cook until done.",
+      "Add Cheese: Top with provolone cheese and let it melt.",
+      "Assemble the Wrap: Lay the lettuce leaves flat and add the Philly cheese steak mixture.",
+      "Roll and Serve: Roll the lettuce wrap tightly, slice in half if desired, and enjoy!"
+    ]
+  },
+  {
+    "name": "Sushi Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 48,
+    "calories": 385,
+    "proteinG": 22,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4 oz sushi-grade salmon or tuna", "qty": 4, "unit": "oz", "item": "sushi-grade salmon or tuna" },
+      { "raw": "1/4 avocado, sliced", "qty": 0.25, "unit": null, "item": "avocado" },
+      { "raw": "1/4 cucumber, sliced", "qty": 0.25, "unit": null, "item": "cucumber" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "2 tbsp soy sauce", "qty": 2, "unit": "tbsp", "item": "soy sauce" },
+      { "raw": "1 tsp wasabi", "qty": 1, "unit": "tsp", "item": "wasabi" },
+      { "raw": "Pickled ginger", "qty": null, "unit": null, "item": "pickled ginger" }
+    ],
+    "steps": [
+      "Slice the Fish: Cut sushi-grade fish into thin strips.",
+      "Prepare the Vegetables: Slice avocado and julienne cucumber.",
+      "Assemble the Wrap: Lay the lettuce leaves flat. Add fish, avocado, and cucumber.",
+      "Add Condiments: Serve with soy sauce, wasabi, and pickled ginger on the side.",
+      "Roll and Serve: Roll the lettuce wrap tightly, slice in half if desired, and enjoy!"
+    ]
+  },
+  {
+    "name": "Italian Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 49,
+    "calories": 440,
+    "proteinG": 28,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "2 oz salami slices", "qty": 2, "unit": "oz", "item": "salami" },
+      { "raw": "2 oz pepperoni slices", "qty": 2, "unit": "oz", "item": "pepperoni" },
+      { "raw": "2 oz provolone cheese", "qty": 2, "unit": "oz", "item": "provolone cheese" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "Sliced tomatoes", "qty": null, "unit": null, "item": "tomato" },
+      { "raw": "Sliced red onions", "qty": null, "unit": null, "item": "red onion" },
+      { "raw": "2 tbsp Italian dressing", "qty": 2, "unit": "tbsp", "item": "italian dressing" },
+      { "raw": "Banana peppers (optional)", "qty": null, "unit": null, "item": "banana peppers" }
+    ],
+    "steps": [
+      "Layer the Meats: Lay the lettuce leaves flat. Layer salami and pepperoni slices.",
+      "Add Cheese: Add provolone cheese slices.",
+      "Add Vegetables: Add tomato slices, red onion, and banana peppers.",
+      "Drizzle Dressing: Drizzle with Italian dressing.",
+      "Roll and Serve: Roll the lettuce wrap tightly, slice in half if desired, and enjoy!"
+    ]
+  },
+  {
+    "name": "Taco Salad Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 50,
+    "calories": 475,
+    "proteinG": 32,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4 oz ground turkey", "qty": 4, "unit": "oz", "item": "ground turkey" },
+      { "raw": "1 tbsp taco seasoning", "qty": 1, "unit": "tbsp", "item": "taco seasoning" },
+      { "raw": "2 tbsp light sour cream", "qty": 2, "unit": "tbsp", "item": "light sour cream" },
+      { "raw": "1/4 cup shredded cheddar cheese", "qty": 0.25, "unit": "cup", "item": "cheddar cheese" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "Diced tomatoes", "qty": null, "unit": null, "item": "tomato" },
+      { "raw": "Sliced jalapeños", "qty": null, "unit": null, "item": "jalapeno" },
+      { "raw": "Crushed tortilla chips", "qty": null, "unit": null, "item": "tortilla chips" },
+      { "raw": "1/3 avocado", "qty": 0.33, "unit": null, "item": "avocado" },
+      { "raw": "1/4 tomato", "qty": 0.25, "unit": null, "item": "tomato" },
+      { "raw": "1/2 jalapeno", "qty": 0.5, "unit": null, "item": "jalapeno" },
+      { "raw": "1/4 cup corn chips", "qty": 0.25, "unit": "cup", "item": "corn chips" }
+    ],
+    "steps": [
+      "Cook the Turkey: In a skillet over medium heat, brown the ground turkey. Add taco seasoning and cook according to package directions.",
+      "Prepare Toppings: Dice tomatoes and slice jalapeños.",
+      "Assemble the Wrap: Lay the lettuce leaves flat. Add the seasoned turkey, cheddar cheese, sour cream, tomatoes, and jalapeños.",
+      "Add Crunch: Top with crushed tortilla chips.",
+      "Roll and Serve: Roll the lettuce wrap tightly, slice in half if desired, and enjoy!"
+    ]
+  },
+  {
+    "name": "Steak and Avocado Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 51,
+    "calories": 510,
+    "proteinG": 38,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4 oz sirloin steak", "qty": 4, "unit": "oz", "item": "sirloin steak" },
+      { "raw": "1/2 avocado, sliced", "qty": 0.5, "unit": null, "item": "avocado" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "2 tbsp chimichurri sauce", "qty": 2, "unit": "tbsp", "item": "chimichurri sauce" },
+      { "raw": "Cherry tomatoes, halved", "qty": null, "unit": null, "item": "cherry tomatoes" },
+      { "raw": "Salt and pepper to taste", "qty": null, "unit": null, "item": "salt and pepper" }
+    ],
+    "steps": [
+      "Season and Cook the Steak: Season steak with salt and pepper. Cook in a skillet over high heat to desired doneness (3-4 minutes per side for medium-rare).",
+      "Rest and Slice: Let the steak rest for 5 minutes, then slice thinly against the grain.",
+      "Slice the Avocado: Cut avocado into thin slices.",
+      "Assemble the Wrap: Lay the lettuce leaves flat. Add sliced steak, avocado, cherry tomatoes, and drizzle with chimichurri sauce.",
+      "Roll and Serve: Roll the lettuce wrap tightly, slice in half if desired, and enjoy!"
+    ]
+  },
+  {
+    "name": "High Protein Egg Salad Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 52,
+    "calories": 395,
+    "proteinG": 32,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4 large hard-boiled eggs", "qty": 4, "unit": null, "item": "hard-boiled egg" },
+      { "raw": "2 tbsp plain Greek yogurt", "qty": 2, "unit": "tbsp", "item": "plain greek yogurt" },
+      { "raw": "1 tsp Dijon mustard", "qty": 1, "unit": "tsp", "item": "dijon mustard" },
+      { "raw": "1 tsp paprika", "qty": 1, "unit": "tsp", "item": "paprika" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "Salt and pepper to taste", "qty": null, "unit": null, "item": "salt and pepper" },
+      { "raw": "1/3 avocado", "qty": 0.33, "unit": null, "item": "avocado" },
+      { "raw": "2 pieces of bacon", "qty": 2, "unit": "piece", "item": "bacon" }
+    ],
+    "steps": [
+      "Prepare the Eggs: Air fry eggs at 250°F for 15 minutes. Transfer to an ice bath, cool, peel, and chop.",
+      "Make the Egg Salad: In a bowl, combine chopped eggs, Greek yogurt, Dijon mustard, paprika, salt, and pepper. Mix well.",
+      "Assemble the Wrap: Lay the lettuce leaves flat and add the egg salad.",
+      "Roll and Serve: Roll the lettuce wrap tightly, slice in half if desired, and enjoy!"
+    ]
+  },
+  {
+    "name": "California Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 53,
+    "calories": 445,
+    "proteinG": 21,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4 oz steak", "qty": 4, "unit": "oz", "item": "steak" },
+      { "raw": "2 slices turkey bacon", "qty": 2, "unit": "slice", "item": "turkey bacon" },
+      { "raw": "1/4 avocado, sliced", "qty": 0.25, "unit": null, "item": "avocado" },
+      { "raw": "1/4 cucumber, sliced", "qty": 0.25, "unit": null, "item": "cucumber" },
+      { "raw": "2 tbsp light mayo", "qty": 2, "unit": "tbsp", "item": "light mayo" },
+      { "raw": "2 tbsp Parmesan cheese, grated", "qty": 2, "unit": "tbsp", "item": "parmesan cheese" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "Salt, pepper, and garlic to taste", "qty": null, "unit": null, "item": "salt, pepper, garlic" }
+    ],
+    "steps": [
+      "Cook the Chicken: Air fry the chicken at 375°F for 18-22 minutes or until the internal temperature reaches 165°F (74°C).",
+      "Prepare the Turkey Bacon: In a skillet over medium heat, cook the turkey bacon slices until crispy, about 2-3 minutes per side.",
+      "Slice the Veggies: Thinly slice the cucumbers and avocado.",
+      "Assemble the Wrap: Lay the iceberg lettuce leaves flat. Add the turkey bacon, chicken thigh (sliced or shredded), cucumber, avocado slices, Parmesan cheese, and a dollop of light mayo.",
+      "Roll and Serve: Gently roll the lettuce wrap, slice in half if desired, and enjoy immediately!"
+    ]
+  },
+  {
+    "name": "Breaded Shrimp Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 54,
+    "calories": 475,
+    "proteinG": 30,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "6 large shrimp, peeled and deveined", "qty": 6, "unit": null, "item": "shrimp" },
+      { "raw": "1/4 cup panko breadcrumbs", "qty": 0.25, "unit": "cup", "item": "panko breadcrumbs" },
+      { "raw": "1 egg, beaten", "qty": 1, "unit": null, "item": "egg" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "2 tbsp cocktail sauce", "qty": 2, "unit": "tbsp", "item": "cocktail sauce" },
+      { "raw": "Lemon wedges", "qty": null, "unit": null, "item": "lemon" },
+      { "raw": "1/3 avocado", "qty": 0.33, "unit": null, "item": "avocado" },
+      { "raw": "Salt and pepper to taste", "qty": null, "unit": null, "item": "salt and pepper" }
+    ],
+    "steps": [
+      "Bread the Shrimp: Dip each shrimp in beaten egg, then coat with panko breadcrumbs.",
+      "Air Fry the Shrimp: Air fry at 375°F for 8-10 minutes until golden and crispy.",
+      "Assemble the Wrap: Lay the lettuce leaves flat and add the breaded shrimp.",
+      "Add Sauce: Drizzle with cocktail sauce and squeeze lemon over the shrimp.",
+      "Roll and Serve: Roll the lettuce wrap tightly, slice in half if desired, and enjoy!"
+    ]
+  },
+  {
+    "name": "Flying Dutchman Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 55,
+    "calories": 520,
+    "proteinG": 44,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4 oz ground beef (80/20)", "qty": 4, "unit": "oz", "item": "ground beef" },
+      { "raw": "2 slices American cheese", "qty": 2, "unit": "slice", "item": "american cheese" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "1/3 tomato", "qty": 0.33, "unit": null, "item": "tomato" },
+      { "raw": "2 tbsp spicy yellow peppers", "qty": 2, "unit": "tbsp", "item": "spicy yellow peppers" },
+      { "raw": "1/4 cup caramelized onions", "qty": 0.25, "unit": "cup", "item": "caramelized onions" },
+      { "raw": "Salt and pepper to taste", "qty": null, "unit": null, "item": "salt and pepper" }
+    ],
+    "steps": [
+      "Caramelize onions: on low heat.",
+      "Form the Patties: Divide the ground beef into two thin patties. Season with salt and pepper.",
+      "Cook the Patties: Cook in a skillet over medium-high heat until done (about 3-4 minutes per side).",
+      "Add Cheese: Place one slice of American cheese on each patty, then stack them together to create a double-cheese burger.",
+      "Assemble the Wrap: Lay the lettuce leaves flat and add the stacked cheeseburger patties.",
+      "Roll and Serve: Roll the lettuce wrap tightly, slice in half if desired, and enjoy!"
+    ]
+  },
+  {
+    "name": "Chicken Avocado Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 56,
+    "calories": 420,
+    "proteinG": 36,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4 oz boneless, skinless chicken breast", "qty": 4, "unit": "oz", "item": "boneless skinless chicken breast" },
+      { "raw": "1/2 avocado, mashed", "qty": 0.5, "unit": null, "item": "avocado" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "Cherry tomatoes, halved", "qty": null, "unit": null, "item": "cherry tomatoes" },
+      { "raw": "2 tbsp light mayo", "qty": 2, "unit": "tbsp", "item": "light mayo" },
+      { "raw": "1 tbsp lime juice", "qty": 1, "unit": "tbsp", "item": "lime juice" },
+      { "raw": "Salt and pepper to taste", "qty": null, "unit": null, "item": "salt and pepper" }
+    ],
+    "steps": [
+      "Cook the Chicken: Air fry the chicken at 375°F for 18-22 minutes or until the internal temperature reaches 165°F (74°C).",
+      "Prepare the Avocado: Mash the avocado with lime juice, salt, and pepper.",
+      "Slice the Chicken: Let the chicken rest, then slice.",
+      "Assemble the Wrap: Lay the lettuce leaves flat. Add chicken, mashed avocado, cherry tomatoes, and a dollop of mayo.",
+      "Roll and Serve: Roll the lettuce wrap tightly, slice in half if desired, and enjoy!"
+    ]
+  },
+  {
+    "name": "Breakfast Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 57,
+    "calories": 445,
+    "proteinG": 21,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "2 large eggs", "qty": 2, "unit": null, "item": "egg" },
+      { "raw": "2 slices turkey bacon", "qty": 2, "unit": "slice", "item": "turkey bacon" },
+      { "raw": "3 oz seasoned fries (cooked as per package instructions)", "qty": 3, "unit": "oz", "item": "seasoned fries" },
+      { "raw": "1 slice pepper jack cheese", "qty": 1, "unit": "slice", "item": "pepper jack cheese" },
+      { "raw": "1 tbsp hot sauce", "qty": 1, "unit": "tbsp", "item": "hot sauce" },
+      { "raw": "1/2 tbsp olive oil", "qty": 0.5, "unit": "tbsp", "item": "olive oil" },
+      { "raw": "Salt and pepper, to taste", "qty": null, "unit": null, "item": "salt and pepper" },
+      { "raw": "Optional: Light sour cream for dipping", "qty": null, "unit": null, "item": "light sour cream" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" }
+    ],
+    "steps": [
+      "Prepare the Fries: Cook the seasoned fries according to the instructions on the package. Set them aside.",
+      "Scramble the Eggs: Heat olive oil in a frying pan over medium heat. Crack the eggs into a bowl, season with salt and pepper, and whisk well. Pour the eggs into the pan and scramble until fully cooked.",
+      "Cook the Bacon: In the same pan, cook the turkey bacon until crisp.",
+      "Assemble the Wrap: Take your lettuce leaves and layer them with scrambled eggs, turkey bacon, cooked fries, a slice of pepper jack cheese, and a drizzle of hot sauce.",
+      "Add Sour Cream for Dipping: Add a dollop of light sour cream on the side for dipping.",
+      "Wrap and Enjoy: Roll the lettuce leaves tightly, cut in half if desired, and serve immediately."
+    ]
+  },
+  {
+    "name": "Fish Fillet Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 58,
+    "calories": 500,
+    "proteinG": 32,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "1 cod fillet (3-5 oz)", "qty": 1, "unit": "fillet", "item": "cod fillet" },
+      { "raw": "1/3 cup shredded cheddar cheese", "qty": 0.33, "unit": "cup", "item": "cheddar cheese" },
+      { "raw": "1/2 cup alfalfa sprouts", "qty": 0.5, "unit": "cup", "item": "alfalfa sprouts" },
+      { "raw": "1/4 cup panko breadcrumbs", "qty": 0.25, "unit": "cup", "item": "panko breadcrumbs" },
+      { "raw": "1 egg, beaten", "qty": 1, "unit": null, "item": "egg" },
+      { "raw": "2 tbsp all-purpose flour", "qty": 2, "unit": "tbsp", "item": "all-purpose flour" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "2 tbsp light mayo", "qty": 2, "unit": "tbsp", "item": "light mayo" },
+      { "raw": "1 tbsp light sour cream", "qty": 1, "unit": "tbsp", "item": "light sour cream" },
+      { "raw": "1 tbsp fresh lemon juice", "qty": 1, "unit": "tbsp", "item": "lemon juice" },
+      { "raw": "1 tbsp fresh dill, chopped", "qty": 1, "unit": "tbsp", "item": "fresh dill" },
+      { "raw": "1 tsp Worcestershire sauce", "qty": 1, "unit": "tsp", "item": "worcestershire sauce" },
+      { "raw": "1 tbsp caviar", "qty": 1, "unit": "tbsp", "item": "caviar" },
+      { "raw": "1 tsp minced garlic", "qty": 1, "unit": "tsp", "item": "garlic" },
+      { "raw": "1/4 tsp black pepper", "qty": 0.25, "unit": "tsp", "item": "black pepper" }
+    ],
+    "steps": [
+      "Prepare the Sauce: Combine mayo, sour cream, dill, Worcestershire, caviar, garlic, and pepper in a bowl and set aside or in fridge while cooking the fish.",
+      "Bread the Fish: Dip fish fillet in flour, egg, and then breadcrumbs.",
+      "Cook the Fish: Air fry fish at 375°F for 15-20 minutes.",
+      "Assemble the Wrap: Assemble wrap with fish, then cheese, sauce, and sprouts.",
+      "Add Lemon and Roll: Then squeeze a little lemon juice into wrap before rolling (optional).",
+      "Roll and Serve: Roll, cut, enjoy!"
+    ]
+  },
+  {
+    "name": "Sweet Potato Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 59,
+    "calories": 500,
+    "proteinG": 32,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "1 medium sweet potato (130g)", "qty": 1, "unit": null, "item": "sweet potato" },
+      { "raw": "1/2 avocado (75g)", "qty": 0.5, "unit": null, "item": "avocado" },
+      { "raw": "1 tbsp (15g) light mayo", "qty": 1, "unit": "tbsp", "item": "light mayo" },
+      { "raw": "1 tsp (7g) hot honey", "qty": 1, "unit": "tsp", "item": "hot honey" },
+      { "raw": "1/2 tbsp (7g) olive oil", "qty": 0.5, "unit": "tbsp", "item": "olive oil" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "4 oz (113g) ground turkey (93/7 lean-to-fat ratio)", "qty": 4, "unit": "oz", "item": "ground turkey" },
+      { "raw": "Salt, pepper, garlic (to taste)", "qty": null, "unit": null, "item": "salt, pepper, garlic" },
+      { "raw": "Optional: 1 tbsp (14g) butter", "qty": 1, "unit": "tbsp", "item": "butter" }
+    ],
+    "steps": [
+      "Air Fry the Sweet Potatoes: Air fry sweet potatoes at 375°F for 35-40 minutes, checking for doneness.",
+      "Cook the Ground Turkey: Heat a pan over medium heat and add olive oil. Cook the ground turkey with a pinch of salt, pepper, and garlic until fully cooked and browned.",
+      "Slice the Avocado: Slice the avocado into thin slices.",
+      "Mash the Sweet Potatoes: Once the sweet potato is cooked, remove the skin and mash it with a dash of salt and pepper. For extra creaminess, stir in butter if desired.",
+      "Assemble the Wrap: Lay the lettuce leaves flat, add ground turkey, mashed sweet potato, avocado slices, a drizzle of mayo, and hot honey.",
+      "Roll and Serve: Gently roll up the lettuce leaves into wraps, cut in half if desired, and enjoy!"
+    ]
+  },
+  {
+    "name": "Nacho Lettuce Wrap",
+    "section": "wrap",
+    "pdfPage": 60,
+    "calories": 675,
+    "proteinG": 34,
+    "servingsNote": "1 wrap",
+    "ingredients": [
+      { "raw": "4 oz ground turkey", "qty": 4, "unit": "oz", "item": "ground turkey" },
+      { "raw": "1 tsp low-sodium taco seasoning", "qty": 1, "unit": "tsp", "item": "taco seasoning" },
+      { "raw": "2 tbsp water", "qty": 2, "unit": "tbsp", "item": "water" },
+      { "raw": "1/3 avocado, diced", "qty": 0.33, "unit": null, "item": "avocado" },
+      { "raw": "1/4 cup diced tomatoes", "qty": 0.25, "unit": "cup", "item": "tomato" },
+      { "raw": "1/4 cup corn (fresh or frozen)", "qty": 0.25, "unit": "cup", "item": "corn" },
+      { "raw": "1/4 cup shredded Mexican cheese", "qty": 0.25, "unit": "cup", "item": "mexican cheese" },
+      { "raw": "2 tbsp light sour cream", "qty": 2, "unit": "tbsp", "item": "light sour cream" },
+      { "raw": "1 serving of Doritos (140 calories)", "qty": 1, "unit": "serving", "item": "doritos" },
+      { "raw": "2 iceberg lettuce leaves", "qty": 2, "unit": "leaf", "item": "iceberg lettuce" },
+      { "raw": "1 tbsp finely chopped cilantro", "qty": 1, "unit": "tbsp", "item": "cilantro" },
+      { "raw": "1/2 tbsp olive oil", "qty": 0.5, "unit": "tbsp", "item": "olive oil" },
+      { "raw": "Salt, pepper, and garlic powder to taste", "qty": null, "unit": null, "item": "salt, pepper, garlic powder" }
+    ],
+    "steps": [
+      "Brown the Meat: Brown ground turkey with olive oil and seasoning.",
+      "Simmer with Seasoning: Once 90% cooked, add taco seasoning and water, and simmer on low for 5-10 minutes.",
+      "Cook the Corn: Cook corn in microwave.",
+      "Prepare the Veggies: Cut tomatoes, avocado, and cilantro.",
+      "Assemble the Wrap: Assemble lettuce wrap with taco meat, veggies, Doritos, cheese, sour cream.",
+      "Roll and Serve: Roll, cut, enjoy!"
+    ]
+  },
+  {
+    "name": "Big Mac Sauce",
+    "section": "sauce",
+    "pdfPage": 62,
+    "calories": 35,
+    "proteinG": null,
+    "servingsNote": "Total batch 420 cal; per Tbsp 35 cal",
+    "ingredients": [
+      { "raw": "1/4 cup light mayo", "qty": 0.25, "unit": "cup", "item": "light mayo" },
+      { "raw": "1/4 cup blended cottage cheese", "qty": 0.25, "unit": "cup", "item": "cottage cheese" },
+      { "raw": "2 tablespoons French dressing (like Kraft)", "qty": 2, "unit": "tbsp", "item": "french dressing" },
+      { "raw": "2 tablespoons sweet pickle relish", "qty": 2, "unit": "tbsp", "item": "sweet pickle relish" },
+      { "raw": "1 tablespoon finely minced white onion", "qty": 1, "unit": "tbsp", "item": "white onion" },
+      { "raw": "1 teaspoon white vinegar", "qty": 1, "unit": "tsp", "item": "white vinegar" },
+      { "raw": "1 teaspoon granulated sugar or sweetener", "qty": 1, "unit": "tsp", "item": "sugar" },
+      { "raw": "1/8 teaspoon salt", "qty": 0.125, "unit": "tsp", "item": "salt" }
+    ],
+    "steps": [
+      "Peel and very finely mince white onion (almost a paste). Measure out 1 tablespoon.",
+      "If your sweet pickle relish is watery, drain or press out excess liquid (or chop it a bit finer).",
+      "Add mayonnaise, French dressing, sweet relish, minced onion, white vinegar, sugar, and salt to a small bowl.",
+      "Whisk until completely smooth and uniform, scraping the sides.",
+      "Taste & tweak: add a pinch of salt for more savoriness, a tiny splash of vinegar for tang, or a pinch of sugar for sweetness if needed.",
+      "Cover and refrigerate at least 1 hour (12-24 hours is best for flavor).",
+      "Stir before using. Store airtight in the fridge up to 1 week.",
+      "If you ever run out of relish, sub 2 Tbsp finely chopped sweet pickles and a 1/2 tsp sugar (adjust to taste)."
+    ]
+  },
+  {
+    "name": "Bang Bang Shrimp Sauce",
+    "section": "sauce",
+    "pdfPage": 63,
+    "calories": 52,
+    "proteinG": null,
+    "servingsNote": "Total batch 515 cal; per Tbsp 52 cal",
+    "ingredients": [
+      { "raw": "1/2 cup light mayo", "qty": 0.5, "unit": "cup", "item": "light mayo" },
+      { "raw": "2 tbsp sweet chili sauce", "qty": 2, "unit": "tbsp", "item": "sweet chili sauce" },
+      { "raw": "2 tbsp sriracha", "qty": 2, "unit": "tbsp", "item": "sriracha" },
+      { "raw": "1 tsp raw honey", "qty": 1, "unit": "tsp", "item": "raw honey" },
+      { "raw": "1 tsp crushed red pepper flakes", "qty": 1, "unit": "tsp", "item": "crushed red pepper flakes" }
+    ],
+    "steps": [
+      "Mix all ingredients in a bowl",
+      "Let sit in the fridge for an hour before adding to shrimp.",
+      "You can also add blended cottage cheese and less mayo for extra protein"
+    ]
+  },
+  {
+    "name": "High Protein Chick-Fil-A Sauce",
+    "section": "sauce",
+    "pdfPage": 64,
+    "calories": 28,
+    "proteinG": 2,
+    "servingsNote": "Batch 193 cal / 14g protein; per Tbsp 28 cal / 2g protein",
+    "ingredients": [
+      { "raw": "1/4 cup blended up cottage cheese (or light mayo)", "qty": 0.25, "unit": "cup", "item": "cottage cheese" },
+      { "raw": "2 tbsp sugar free BBQ sauce", "qty": 2, "unit": "tbsp", "item": "sugar free bbq sauce" },
+      { "raw": "2 tbsp honey", "qty": 2, "unit": "tbsp", "item": "honey" },
+      { "raw": "1 tbsp yellow mustard", "qty": 1, "unit": "tbsp", "item": "yellow mustard" },
+      { "raw": "1 tbsp lemon juice", "qty": 1, "unit": "tbsp", "item": "lemon juice" },
+      { "raw": "Dash of garlic powder", "qty": null, "unit": null, "item": "garlic powder" }
+    ],
+    "steps": [
+      "Blend cottage cheese in blender until it is fully smooth.",
+      "Add BBQ sauce, honey, mustard, lemon juice, garlic powder",
+      "Blend until fully mixed.",
+      "Place it in a bowl & set it in fridge for an hour."
+    ]
+  },
+  {
+    "name": "Spicy Italian Dressing",
+    "section": "sauce",
+    "pdfPage": 65,
+    "calories": 44,
+    "proteinG": null,
+    "servingsNote": "Total batch 265 cal; per Tbsp 44 cal",
+    "ingredients": [
+      { "raw": "1/4 cup light mayo", "qty": 0.25, "unit": "cup", "item": "light mayo" },
+      { "raw": "1 tbsp red wine vinegar", "qty": 1, "unit": "tbsp", "item": "red wine vinegar" },
+      { "raw": "1/2 tbsp olive oil", "qty": 0.5, "unit": "tbsp", "item": "olive oil" },
+      { "raw": "1 tsp black pepper", "qty": 1, "unit": "tsp", "item": "black pepper" },
+      { "raw": "1 tsp Oregano", "qty": 1, "unit": "tsp", "item": "oregano" },
+      { "raw": "1 tsp Italian seasoning", "qty": 1, "unit": "tsp", "item": "italian seasoning" },
+      { "raw": "1 tsp garlic powder", "qty": 1, "unit": "tsp", "item": "garlic powder" }
+    ],
+    "steps": [
+      "Combine all ingredients in a bowl,",
+      "Mix the ingredients well",
+      "Set in fridge until ready to eat."
+    ]
+  },
+  {
+    "name": "Chili Oil",
+    "section": "sauce",
+    "pdfPage": 66,
+    "calories": 115,
+    "proteinG": null,
+    "servingsNote": "Total batch 2067 cal; per Tbsp 115 cal",
+    "ingredients": [
+      { "raw": "1 cup olive oil", "qty": 1, "unit": "cup", "item": "olive oil" },
+      { "raw": "1/2 cup Crushed red pepper", "qty": 0.5, "unit": "cup", "item": "crushed red pepper" },
+      { "raw": "1/4 cup chopped green onions", "qty": 0.25, "unit": "cup", "item": "green onion" },
+      { "raw": "2 tbsp Sesame seeds", "qty": 2, "unit": "tbsp", "item": "sesame seeds" },
+      { "raw": "1 (one) habanero", "qty": 1, "unit": null, "item": "habanero" },
+      { "raw": "1/2 jalapeno", "qty": 0.5, "unit": null, "item": "jalapeno" },
+      { "raw": "2 tbsp minced garlic", "qty": 2, "unit": "tbsp", "item": "garlic" }
+    ],
+    "steps": [
+      "Chop Veggies.",
+      "Add veggies and seasoning to a bowl.",
+      "Heat olive oil on pan (low - to medium heat until it's bubbling but not boiling).",
+      "Pour warm oil into bowl with seasoning and veggies.",
+      "Mix very well and store in fridge!"
+    ]
+  },
+  {
+    "name": "High Protein Hot Honey Ranch",
+    "section": "sauce",
+    "pdfPage": 67,
+    "calories": 32,
+    "proteinG": 2,
+    "servingsNote": "Batch 443 cal / 28g protein; per Tbsp 32 cal / 2g protein",
+    "ingredients": [
+      { "raw": "1/2 cup cottage cheese", "qty": 0.5, "unit": "cup", "item": "cottage cheese" },
+      { "raw": "3 tbsp light mayo", "qty": 3, "unit": "tbsp", "item": "light mayo" },
+      { "raw": "1 tbsp habanero chili oil (any chili oil works great)", "qty": 1, "unit": "tbsp", "item": "habanero chili oil" },
+      { "raw": "2 tbsp minced garlic / juice", "qty": 2, "unit": "tbsp", "item": "garlic" },
+      { "raw": "3 tbsp finely chopped fresh dill", "qty": 3, "unit": "tbsp", "item": "fresh dill" },
+      { "raw": "1 tbsp ranch seasoning", "qty": 1, "unit": "tbsp", "item": "ranch seasoning" },
+      { "raw": "1 tbsp pepper", "qty": 1, "unit": "tbsp", "item": "pepper" },
+      { "raw": "1 tbsp hot honey", "qty": 1, "unit": "tbsp", "item": "hot honey" }
+    ],
+    "steps": [
+      "Blend up cottage cheese until fully smooth.",
+      "Add the rest of the ingredients to a bowl and mix well.",
+      "Set in fridge for an hour.",
+      "Enjoy!"
+    ]
+  },
+  {
+    "name": "Wingstop Protein Ranch",
+    "section": "sauce",
+    "pdfPage": 68,
+    "calories": 27,
+    "proteinG": 1.2,
+    "servingsNote": "Batch 270 cal / 12g protein; per Tbsp 27 cal / 1.2g protein",
+    "ingredients": [
+      { "raw": "1/2 cup low fat buttermilk", "qty": 0.5, "unit": "cup", "item": "low fat buttermilk" },
+      { "raw": "1/2 cup regular Greek yogurt", "qty": 0.5, "unit": "cup", "item": "greek yogurt" },
+      { "raw": "1.5 tbsp fresh finely chopped dill", "qty": 1.5, "unit": "tbsp", "item": "fresh dill" },
+      { "raw": "1.5 tbsp ranch seasoning", "qty": 1.5, "unit": "tbsp", "item": "ranch seasoning" },
+      { "raw": "1 tbsp finely cut dill", "qty": 1, "unit": "tbsp", "item": "dill" },
+      { "raw": "1 tbsp Kewpie mayo", "qty": 1, "unit": "tbsp", "item": "kewpie mayo" },
+      { "raw": "1 tsp black pepper", "qty": 1, "unit": "tsp", "item": "black pepper" }
+    ],
+    "steps": [
+      "Chop dill up finely.",
+      "Mix everything in a bowl & chill in fridge for an hour before serving.",
+      "The whole bottle is 270 calories & 5x more protein than normal ranch"
+    ]
+  },
+  {
+    "name": "Korean BBQ Sauce",
+    "section": "sauce",
+    "pdfPage": 69,
+    "calories": 35,
+    "proteinG": null,
+    "servingsNote": "Total batch 282 cal; per Tbsp 35 cal",
+    "ingredients": [
+      { "raw": "2 tbsp brown sugar (or honey)", "qty": 2, "unit": "tbsp", "item": "brown sugar" },
+      { "raw": "1/4 cup of soy sauce", "qty": 0.25, "unit": "cup", "item": "soy sauce" },
+      { "raw": "1 tbsp sesame oil", "qty": 1, "unit": "tbsp", "item": "sesame oil" },
+      { "raw": "3 cloves garlic, minced", "qty": 3, "unit": "clove", "item": "garlic" },
+      { "raw": "1 tsp grated ginger", "qty": 1, "unit": "tsp", "item": "ginger" },
+      { "raw": "1/2 small onion, grated or finely minced", "qty": 0.5, "unit": null, "item": "onion" },
+      { "raw": "1-2 green onions, sliced for garnish", "qty": 2, "unit": null, "item": "green onion" },
+      { "raw": "1 tbsp gochujang or chili pepper flakes, optional", "qty": 1, "unit": "tbsp", "item": "gochujang" }
+    ],
+    "steps": [
+      "Chop up green onions, ginger, and garlic.",
+      "Combine all ingredients in a bowl and mix well.",
+      "Store in fridge for an hour before serving."
+    ]
+  },
+  {
+    "name": "Zesty Ranch",
+    "section": "sauce",
+    "pdfPage": 70,
+    "calories": 33,
+    "proteinG": null,
+    "servingsNote": "Total batch 653 cal; per Tbsp 33 cal",
+    "ingredients": [
+      { "raw": "1/2 cup light mayo", "qty": 0.5, "unit": "cup", "item": "light mayo" },
+      { "raw": "1/2 cup low fat buttermilk", "qty": 0.5, "unit": "cup", "item": "low fat buttermilk" },
+      { "raw": "1/2 cup light sour cream", "qty": 0.5, "unit": "cup", "item": "light sour cream" },
+      { "raw": "1/2 cup pico de gallo", "qty": 0.5, "unit": "cup", "item": "pico de gallo" },
+      { "raw": "2 tbsp fresh dill", "qty": 2, "unit": "tbsp", "item": "fresh dill" },
+      { "raw": "1 tbsp ranch seasoning", "qty": 1, "unit": "tbsp", "item": "ranch seasoning" },
+      { "raw": "1 tbsp lemon juice", "qty": 1, "unit": "tbsp", "item": "lemon juice" },
+      { "raw": "1 tsp pepper, salt, and garlic", "qty": 1, "unit": "tsp", "item": "pepper, salt, garlic" }
+    ],
+    "steps": [
+      "Chop dill.",
+      "Blend all ingredients together until smooth.",
+      "Store in fridge for an hour before serving."
+    ]
+  },
+  {
+    "name": "High Protein Cheese Sauce",
+    "section": "sauce",
+    "pdfPage": 71,
+    "calories": 34,
+    "proteinG": 3,
+    "servingsNote": "Batch 205 cal / 18g protein; per Tbsp 34 cal / 3g protein",
+    "ingredients": [
+      { "raw": "1/2 cup blended cottage cheese", "qty": 0.5, "unit": "cup", "item": "cottage cheese" },
+      { "raw": "1/2 tbsp of cheddar cheese seasoning", "qty": 0.5, "unit": "tbsp", "item": "cheddar cheese seasoning" },
+      { "raw": "1/4 cup of freshly grated cheddar cheese", "qty": 0.25, "unit": "cup", "item": "cheddar cheese" },
+      { "raw": "1 tbsp fat free skim milk", "qty": 1, "unit": "tbsp", "item": "skim milk" }
+    ],
+    "steps": [
+      "Mix sauce combination in a saucepan on low heat until you get desired consistency.",
+      "Place ingredients in blender and blend until cottage cheese is fully smooth.",
+      "Serve with noodles, protein or whatever you wish."
+    ]
+  },
+  {
+    "name": "High Protein Fruity Pebble Ice Cream Muffins",
+    "section": "dessert",
+    "pdfPage": 73,
+    "calories": 92,
+    "proteinG": 9,
+    "servingsNote": "6 muffins (per serving)",
+    "ingredients": [
+      { "raw": "60g protein Powder", "qty": 60, "unit": "g", "item": "protein powder" },
+      { "raw": "1 tbsp no sugar sweetener", "qty": 1, "unit": "tbsp", "item": "no sugar sweetener" },
+      { "raw": "1/4 cup almond milk", "qty": 0.25, "unit": "cup", "item": "almond milk" },
+      { "raw": "1/2 cup crushed fruity pebbles", "qty": 0.5, "unit": "cup", "item": "fruity pebbles" },
+      { "raw": "1 container no sugar Cool Whip", "qty": 1, "unit": "container", "item": "no sugar cool whip" }
+    ],
+    "steps": [
+      "Mix dry ingredients together & then wet. (Half of fruity pebbles)",
+      "Place in muffin tin (6 equal parts)",
+      "Crush up remaining fruity pebbles and add to the top of muffins.",
+      "Freeze or refrigerate after and enjoy!"
+    ]
+  },
+  {
+    "name": "Reese's Banana Bread",
+    "section": "dessert",
+    "pdfPage": 74,
+    "calories": 215,
+    "proteinG": 6.5,
+    "servingsNote": "8 servings (per serving)",
+    "ingredients": [
+      { "raw": "3 ripe bananas", "qty": 3, "unit": null, "item": "banana" },
+      { "raw": "2 cups blended oats", "qty": 2, "unit": "cup", "item": "blended oats" },
+      { "raw": "2 eggs", "qty": 2, "unit": null, "item": "egg" },
+      { "raw": "1/4 cup light syrup", "qty": 0.25, "unit": "cup", "item": "light syrup" },
+      { "raw": "1 tsp baking soda", "qty": 1, "unit": "tsp", "item": "baking soda" },
+      { "raw": "8 sugar free Reese's cups", "qty": 8, "unit": null, "item": "sugar free reese's cups" }
+    ],
+    "steps": [
+      "Blend oats until they are fine.",
+      "Add bananas, oats, eggs, syrup, and baking soda to a dish and mix well.",
+      "Place it in an oven safe container.",
+      "Bake at 350F for 30 minutes.",
+      "Place Reese's on top & let cool for 15 minutes.",
+      "Enjoy!"
+    ]
+  },
+  {
+    "name": "Chocolate Peanut Butter Muffins",
+    "section": "dessert",
+    "pdfPage": 75,
+    "calories": 222,
+    "proteinG": 7.4,
+    "servingsNote": "per serving (yields ~16 muffins, 16 Reese's cups used)",
+    "ingredients": [
+      { "raw": "3 medium ripe bananas", "qty": 3, "unit": null, "item": "banana" },
+      { "raw": "3/4 cup of organic peanut butter", "qty": 0.75, "unit": "cup", "item": "peanut butter" },
+      { "raw": "2 eggs", "qty": 2, "unit": null, "item": "egg" },
+      { "raw": "1/4 cup pure maple syrup", "qty": 0.25, "unit": "cup", "item": "maple syrup" },
+      { "raw": "2 teaspoons vanilla extract", "qty": 2, "unit": "tsp", "item": "vanilla extract" },
+      { "raw": "1/2 tbsp almond milk", "qty": 0.5, "unit": "tbsp", "item": "almond milk" },
+      { "raw": "1 cup blended oats", "qty": 1, "unit": "cup", "item": "blended oats" },
+      { "raw": "1 tsp baking powder", "qty": 1, "unit": "tsp", "item": "baking powder" },
+      { "raw": "1/2 tsp cinnamon", "qty": 0.5, "unit": "tsp", "item": "cinnamon" },
+      { "raw": "1/4 tsp salt", "qty": 0.25, "unit": "tsp", "item": "salt" },
+      { "raw": "16 sugar free Reese's cups", "qty": 16, "unit": null, "item": "sugar free reese's cups" }
+    ],
+    "steps": [
+      "Blend up oats until it is very fine.",
+      "Add ingredients to a bowl and mix well (besides Reese's)",
+      "Place in muffin tin.",
+      "Bake @ 350F for 25 minutes. (This may vary)",
+      "Place one Reese's on each muffin and let cool."
+    ]
+  },
+  {
+    "name": "No Sugar Reese's Salad",
+    "section": "dessert",
+    "pdfPage": 76,
+    "calories": 265,
+    "proteinG": 6.8,
+    "servingsNote": "per serving",
+    "ingredients": [
+      { "raw": "1 diced Granny Smith apple", "qty": 1, "unit": null, "item": "granny smith apple" },
+      { "raw": "10 chopped sugar free Reese's cups", "qty": 10, "unit": null, "item": "sugar free reese's cups" },
+      { "raw": "1/2 container zero sugar Cool Whip", "qty": 0.5, "unit": "container", "item": "zero sugar cool whip" },
+      { "raw": "2 tbsp sugar free caramel", "qty": 2, "unit": "tbsp", "item": "sugar free caramel" },
+      { "raw": "Sugar free low fat whipped cream on top", "qty": null, "unit": null, "item": "sugar free low fat whipped cream" }
+    ],
+    "steps": [
+      "Chop up apple into small pieces.",
+      "Chop up Reese's cups into small pieces.",
+      "Add all ingredients to the bowl.",
+      "Squirt caramel on top.",
+      "Squirt sugar free whipped cream on top.",
+      "Enjoy!"
+    ]
+  },
+  {
+    "name": "Chocolate Peanut Butter Donuts",
+    "section": "dessert",
+    "pdfPage": 77,
+    "calories": 395,
+    "proteinG": 20,
+    "servingsNote": "per serving",
+    "ingredients": [
+      { "raw": "1 cup almond flour", "qty": 1, "unit": "cup", "item": "almond flour" },
+      { "raw": "1/2 cup vanilla or unflavored protein powder", "qty": 0.5, "unit": "cup", "item": "protein powder" },
+      { "raw": "1/2 cup natural creamy peanut butter", "qty": 0.5, "unit": "cup", "item": "peanut butter" },
+      { "raw": "2 tbsp maple syrup", "qty": 2, "unit": "tbsp", "item": "maple syrup" },
+      { "raw": "1 tsp vanilla extract or paste", "qty": 1, "unit": "tsp", "item": "vanilla extract" },
+      { "raw": "1/3 cup dairy-free milk", "qty": 0.33, "unit": "cup", "item": "dairy-free milk" },
+      { "raw": "Pinch of sea salt", "qty": null, "unit": null, "item": "sea salt" },
+      { "raw": "1/2 cup dark chocolate chips or chopped chocolate", "qty": 0.5, "unit": "cup", "item": "dark chocolate chips" },
+      { "raw": "1 tsp coconut oil (optional, for melting)", "qty": 1, "unit": "tsp", "item": "coconut oil" }
+    ],
+    "steps": [
+      "Combine ingredients in a bowl & then add peanut butter + milk & syrup and mix.",
+      "Make peanut butter mixture into donut shapes.",
+      "Combine coconut oil & chocolate in a bowl and microwave in 30 second increments until fully melted and smooth.",
+      "Dip the peanut butter donuts into the melted chocolate and set on parchment paper to dry.",
+      "Sprinkle flakey sea salt on top of each donut while they are drying.",
+      "Enjoy!"
+    ]
+  }
+]
