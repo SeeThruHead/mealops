@@ -1,0 +1,23 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: homelab
+    env:
+      DAGGER_NO_NAG: "1"
+      # Job containers run inside gitea-dind; act_runner ignores the runner's
+      # DOCKER_HOST, so point dagger at dind's bridge gateway explicitly.
+      DOCKER_HOST: tcp://172.17.0.1:2375
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dagger
+        run: curl -fsSL https://dl.dagger.io/dagger/install.sh | BIN_DIR=/usr/local/bin sh
+
+      - name: Check
+        run: dagger call check --source .
