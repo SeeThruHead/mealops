@@ -19,16 +19,25 @@ export class MealopsCi {
         "*.db-shm"
       ]
     })
-    source: Directory
+    source: Directory,
+    npmRegistry = "https://registry.npmjs.org/",
+    aptMirror = ""
   ): Promise<string> {
     return dag
       .container()
       .from("node:22-bookworm")
+      .withEnvVariable("NPM_CONFIG_REGISTRY", npmRegistry)
+      .withEnvVariable("COREPACK_NPM_REGISTRY", npmRegistry)
+      .withEnvVariable("APT_MIRROR", aptMirror)
       .withMountedCache("/root/.local/share/pnpm", dag.cacheVolume("mealops-pnpm"))
       .withMountedCache("/root/.bun/install/cache", dag.cacheVolume("mealops-bun"))
       .withMountedCache("/ms-playwright", dag.cacheVolume("mealops-playwright"))
       .withEnvVariable("PLAYWRIGHT_BROWSERS_PATH", "/ms-playwright")
-      .withExec(["sh", "-c", "apt-get update -qq && apt-get install -y -qq unzip >/dev/null"])
+      .withExec([
+        "sh",
+        "-c",
+        '[ -z "$APT_MIRROR" ] || sed -i "s#http://deb.debian.org#$APT_MIRROR#g" /etc/apt/sources.list.d/debian.sources && apt-get update -qq && apt-get install -y -qq unzip >/dev/null'
+      ])
       .withExec(["sh", "-c", "curl -fsSL https://bun.sh/install | bash"])
       .withExec(["sh", "-c", "curl -fsSL https://moonrepo.dev/install/moon.sh | bash"])
       .withEnvVariable(
