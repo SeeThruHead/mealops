@@ -17,4 +17,4 @@ jobs:
         run: install -m 755 /usr/local/lib/ci-tools/dagger /usr/local/bin/dagger && dagger version
 
       - name: Check
-        run: dagger call check --source . --npm-registry "${NPM_CONFIG_REGISTRY:-https://registry.npmjs.org/}" --apt-mirror "${CI_APT_MIRROR:-}"
+        run: dagger call check --source . --npm-registry "${NPM_CONFIG_REGISTRY:-https://registry.npmjs.org/}" --apt-mirror "${CI_APT_MIRROR:-}" --files-cache "${CI_FILES_CACHE:-}" --moon-registry "${MOON_BUILTIN_REGISTRY_HOST:-}"
