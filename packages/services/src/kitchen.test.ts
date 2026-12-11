@@ -233,7 +233,7 @@ describe("Kitchen.makeItem (produce recipes)", () => {
     expect(rtkFind(result.pantry, "i-chuck")?.quantity).toEqual(grams(1100))
     expect(result.rep.shortfalls).toHaveLength(0)
     const item = result.rep.plan.items.at(0)
-    expect(item?._tag === "Make" && item.state).toEqual({ _tag: "Done", on: "2026-07-20" })
+    expect(item).toEqual(expect.objectContaining({ _tag: "Make", state: { _tag: "Done", on: "2026-07-20" } }))
   })
 
   it("a make against a recipe without yields is a typed error", async () => {

@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, Option } from "effect"
 import type { IngredientStock, Quantity, StockHolding, StockLocation } from "@mealops/domain/entities"
 import type { IngredientId, StockItemId } from "@mealops/domain/primitives"
-import { isBelowPar, parFraction, quantityIsEmpty, withAmount } from "@mealops/domain/rules"
+import { amountOf, isBelowPar, isSameUnit, parFraction, quantityIsEmpty, withAmount } from "@mealops/domain/rules"
 import { StockRepo, StockNotFound } from "./repos.ts"
 
 export interface PantryApi {
@@ -61,15 +61,9 @@ export const pantryLive: Layer.Layer<Pantry, never, StockRepo> = Layer.effect(Pa
           Effect.map((items) =>
             [...parLevels].flatMap(([ingredientId, par]) => {
               const total = items
-                .filter((i) => i.ingredientId === ingredientId && i.quantity._tag === par._tag)
+                .filter((i) => i.ingredientId === ingredientId && isSameUnit(i.quantity, par))
                 .reduce(
-                  (sum, i) =>
-                    sum +
-                    (i.quantity._tag === "Mass"
-                      ? i.quantity.grams
-                      : i.quantity._tag === "Volume"
-                        ? i.quantity.millilitres
-                        : i.quantity.count),
+                  (sum, i) => sum + amountOf(i.quantity),
                   0
                 )
               const have: Quantity = withAmount(par, total)

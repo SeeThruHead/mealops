@@ -25,9 +25,7 @@ export const forecastLive: Layer.Layer<
     const api = {
       depletion: (today) =>
         Effect.gen(function* () {
-          const stock = (yield* stockRepo.all()).filter(
-            (h): h is import("@mealops/domain/entities").IngredientStock => h._tag === "IngredientStock"
-          )
+          const stock = yield* stockRepo.all()
           const plans = yield* planRepo.all()
           const recipes = yield* recipeRepo.all()
           const ingredients = yield* ingredientRepo.all()

@@ -1,6 +1,6 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
-import type { Ingredient, Quantity, Recipe, StockHolding, Vendor, WeekPlan } from "@mealops/domain/entities"
+import { OrderState, type Ingredient, type Quantity, type Recipe, type StockHolding, type Vendor, type WeekPlan } from "@mealops/domain/entities"
 import {
   makeCount,
   makeDateISO,
@@ -145,8 +145,8 @@ describe("Procurement", () => {
         }
       })
     )
-    expect(fridge.some((s) => s._tag === "IngredientStock" && s.ingredientId === "i-salmon")).toBe(true)
-    expect(pantry.some((s) => s._tag === "IngredientStock" && s.ingredientId === "i-rice")).toBe(true)
+    expect(fridge.some((s) => s.ingredientId === "i-salmon")).toBe(true)
+    expect(pantry.some((s) => s.ingredientId === "i-rice")).toBe(true)
   })
 
   it("refuses to re-arrive an arrived order", async () => {
@@ -238,7 +238,7 @@ describe("procurement economics", () => {
         return yield* procurement.proposeOrders(plan.id, makeDateISO("2026-07-19"))
       }).pipe(Effect.provide(economicLayer), Effect.orDie)
     )
-    const proposed = result.orders.filter((o) => o.state._tag === "Proposed")
+    const proposed = result.orders.filter((o) => OrderState.isAnyOf(["Proposed"])(o.state))
     expect(proposed.map((o) => o.vendor)).toEqual(["loblaws"])
     const trip = proposed[0]
     if (trip === undefined) throw new Error("expected a trip order")

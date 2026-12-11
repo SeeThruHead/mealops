@@ -1,11 +1,14 @@
 import { Context, Data, Effect, Layer, Option } from "effect"
-import type {
-  MeasurementProfile,
-  OrderItem,
-  Quantity,
+import {
+  AcquisitionMethod,
+  CookState,
   IngredientStock,
-  VendorOrder,
-  WeekPlan
+  OrderState,
+  Quantity,
+  type MeasurementProfile,
+  type OrderItem,
+  type VendorOrder,
+  type WeekPlan
 } from "@mealops/domain/entities"
 
 interface Need {
@@ -20,7 +23,7 @@ interface VendorEntry {
 import type { DateISO, IngredientId, OrderId, PlanId, VendorId } from "@mealops/domain/primitives"
 import { makeOrderId, makeStockItemId } from "@mealops/domain/primitives"
 import { cooksOf } from "@mealops/domain/entities"
-import { convertQuantity, leadDaysFor, orderByDateFor, withAmount } from "@mealops/domain/rules"
+import { amountOf, convertQuantity, isSameUnit, leadDaysFor, orderByDateFor, withAmount } from "@mealops/domain/rules"
 import {
   HouseholdRepo,
   IngredientRepo,
@@ -41,17 +44,21 @@ export class OrderAlreadyArrived extends Data.TaggedError("OrderAlreadyArrived")
   readonly on: DateISO
 }> {}
 
-const amountOf = (q: Quantity): number =>
-  q._tag === "Mass" ? q.grams : q._tag === "Volume" ? q.millilitres : q.count
+const wholeForPieces = (q: Quantity, amount: number): number =>
+  Quantity.match(q, {
+    Mass: () => amount,
+    Volume: () => amount,
+    Pieces: () => Math.ceil(amount)
+  })
 
 const scaled = (q: Quantity, factor: number): Quantity =>
-  withAmount(q, q._tag === "Pieces" ? Math.ceil(q.count * factor) : amountOf(q) * factor)
+  withAmount(q, wholeForPieces(q, amountOf(q) * factor))
 
 const plus = (q: Quantity, n: number): Quantity =>
-  withAmount(q, q._tag === "Pieces" ? Math.ceil(q.count + n) : amountOf(q) + n)
+  withAmount(q, wholeForPieces(q, amountOf(q) + n))
 
 const minus = (q: Quantity, n: number): Quantity =>
-  withAmount(q, Math.max(0, q._tag === "Pieces" ? Math.ceil(q.count - n) : amountOf(q) - n))
+  withAmount(q, Math.max(0, wholeForPieces(q, amountOf(q) - n)))
 
 export interface ProcurementApi {
 
@@ -109,15 +116,12 @@ export const procurementLive: Layer.Layer<
 
           const onHandIn = (ingredientId: IngredientId, unit: Quantity, profile: Option.Option<MeasurementProfile>) =>
             stock
-              .filter(
-                (s): s is IngredientStock =>
-                  s._tag === "IngredientStock" && s.ingredientId === ingredientId
-              )
+              .filter((s) => s.ingredientId === ingredientId)
               .reduce(
                 (sum, s) =>
                   sum +
                   Option.match(
-                    s.quantity._tag === unit._tag
+                    isSameUnit(s.quantity, unit)
                       ? Option.some(s.quantity)
                       : convertQuantity(s.quantity, unit._tag, profile),
                     { onNone: () => 0, onSome: amountOf }
@@ -129,7 +133,7 @@ export const procurementLive: Layer.Layer<
             Option.fromUndefinedOr(catalog.get(ingredientId)?.measurement)
 
           const cookable = cooksOf(plan.items).filter(
-            (m) => m.state._tag !== "Cooked" && m.date >= today && m.cookKind !== "reheat"
+            (m) => !CookState.isAnyOf(["Cooked"])(m.state) && m.date >= today && m.cookKind !== "reheat"
           )
 
           const lines = (yield* Effect.forEach(cookable, (meal) =>
@@ -153,7 +157,7 @@ export const procurementLive: Layer.Layer<
               existing === undefined
                 ? Option.some({ qty: line.need, earliest: line.date })
                 : Option.map(
-                    existing.qty._tag === line.need._tag
+                    isSameUnit(existing.qty, line.need)
                       ? Option.some(line.need)
                       : convertQuantity(line.need, existing.qty._tag, profileOf(line.ingredientId)),
                     (addable) => ({
@@ -203,12 +207,12 @@ export const procurementLive: Layer.Layer<
 
           const foldsIntoTrip = (vendorId: VendorId, entry: VendorEntry, storeId: VendorId) => {
             const method = vendors.get(vendorId)?.method
-            return (
-              vendorId !== storeId &&
-              method?._tag === "Delivery" &&
-              method.foldBelow !== undefined &&
-              entry.items.length < method.foldBelow
-            )
+            if (vendorId === storeId || method === undefined) return false
+            return AcquisitionMethod.match(method, {
+              Delivery: (delivery) => delivery.foldBelow !== undefined && entry.items.length < delivery.foldBelow,
+              WalkUp: () => false,
+              SelfSourced: () => false
+            })
           }
 
           const parTopUps = (storeId: VendorId, current: ReadonlyMap<VendorId, VendorEntry>) => {
@@ -224,7 +228,7 @@ export const procurementLive: Layer.Layer<
                 : [
                     {
                       ingredientId: meta.id,
-                      quantity: withAmount(par, par._tag === "Pieces" ? Math.ceil(gap) : gap),
+                      quantity: withAmount(par, wholeForPieces(par, gap)),
                       note: "restock to par",
                       received: false
                     }
@@ -257,11 +261,11 @@ export const procurementLive: Layer.Layer<
 
           const orders = storeVendor === undefined ? byVendor : withStoreTrip(storeVendor.id)
 
-          const kept = plan.orders.filter((o) => o.state._tag !== "Proposed")
+          const kept = plan.orders.filter((o) => !OrderState.isAnyOf(["Proposed"])(o.state))
           const proposed: Array<VendorOrder> = [...orders].map(([vendor, o]) => ({
             id: makeOrderId(`order-${planId}-${vendor}`),
             vendor,
-            state: { _tag: "Proposed" },
+            state: OrderState.cases.Proposed.make({}),
             orderBy: o.orderBy,
             items: o.items
           }))
@@ -279,7 +283,7 @@ export const procurementLive: Layer.Layer<
             ...plan,
             orders: plan.orders.map((o) =>
               o.id === orderId
-                ? { ...o, state: { _tag: "Placed" as const, ...(eta !== undefined ? { eta } : {}) } }
+                ? { ...o, state: OrderState.cases.Placed.make(eta !== undefined ? { eta } : {}) }
                 : o
             )
           })
@@ -290,7 +294,7 @@ export const procurementLive: Layer.Layer<
           const plan = yield* planRepo.get(planId)
           const order = plan.orders.find((o) => o.id === orderId)
           if (!order) return yield* new OrderNotFound({ planId, orderId })
-          if (order.state._tag === "Arrived") {
+          if (OrderState.isAnyOf(["Arrived"])(order.state)) {
             return yield* new OrderAlreadyArrived({ orderId, on: order.state.on })
           }
           yield* Effect.forEach(
@@ -299,13 +303,14 @@ export const procurementLive: Layer.Layer<
               ingredientRepo.get(item.ingredientId).pipe(
                 Effect.orElseSucceed(() => null),
                 Effect.flatMap((meta) =>
-                  stockRepo.upsert({
-                    _tag: "IngredientStock",
-                    id: makeStockItemId(`arrived-${orderId}-${item.ingredientId}`),
-                    ingredientId: item.ingredientId,
-                    location: meta?.defaultLocation ?? "pantry",
-                    quantity: item.quantity
-                  })
+                  stockRepo.upsert(
+                    IngredientStock.make({
+                      id: makeStockItemId(`arrived-${orderId}-${item.ingredientId}`),
+                      ingredientId: item.ingredientId,
+                      location: meta?.defaultLocation ?? "pantry",
+                      quantity: item.quantity
+                    })
+                  )
                 )
               ),
             { discard: true }
@@ -316,7 +321,7 @@ export const procurementLive: Layer.Layer<
               o.id === orderId
                 ? {
                     ...o,
-                    state: { _tag: "Arrived" as const, on: arrivedOn },
+                    state: OrderState.cases.Arrived.make({ on: arrivedOn }),
                     items: o.items.map((i) => ({ ...i, received: true }))
                   }
                 : o
@@ -329,7 +334,7 @@ export const procurementLive: Layer.Layer<
           const plan = yield* planRepo.get(planId)
           const vendors = new Map((yield* vendorRepo.all()).map((v) => [v.id, v]))
           return plan.orders.filter((o) => {
-            if (o.state._tag !== "Placed" || o.state.eta === undefined) return false
+            if (!OrderState.isAnyOf(["Placed"])(o.state) || o.state.eta === undefined) return false
             const method = vendors.get(o.vendor)?.method
             if (method === undefined) return false
             const neededBy = addDaysRaw(o.orderBy, leadDaysFor(method))

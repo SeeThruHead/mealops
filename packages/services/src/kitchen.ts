@@ -1,9 +1,9 @@
 import { Context, Data, Effect, Layer } from "effect"
-import type { IngredientStock, WeekPlan } from "@mealops/domain/entities"
+import { CookState, IngredientStock, MakeState, TaskState, type WeekPlan } from "@mealops/domain/entities"
 import type { DateISO, MealId, PlanId, RecipeId, TaskId } from "@mealops/domain/primitives"
 import { makePortionCount, makeStockItemId } from "@mealops/domain/primitives"
 import { isCookItem, isMakeItem, isPrepItem } from "@mealops/domain/entities"
-import { consumeForCook, withAmount, type InsufficientStock } from "@mealops/domain/rules"
+import { amountOf, consumeForCook, withAmount, type InsufficientStock } from "@mealops/domain/rules"
 import {
   IngredientRepo,
   PlanNotFound,
@@ -83,7 +83,7 @@ export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | Rec
             const plan = yield* planRepo.get(planId)
             const meal = plan.items.filter(isCookItem).find((m) => m.id === mealId)
             if (!meal) return yield* new MealNotFound({ planId, mealId })
-            if (meal.state._tag === "Cooked") return yield* new MealAlreadyCooked({ mealId })
+            if (CookState.isAnyOf(["Cooked"])(meal.state)) return yield* new MealAlreadyCooked({ mealId })
             const recipe = yield* recipeRepo.get(meal.recipeId)
 
             let shortfalls: ReadonlyArray<InsufficientStock> = []
@@ -108,7 +108,7 @@ export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | Rec
             const updated: WeekPlan = {
               ...plan,
               items: plan.items.map((m) =>
-                isCookItem(m) && m.id === mealId ? { ...m, state: { _tag: "Cooked", on: cookedOn } } : m
+                isCookItem(m) && m.id === mealId ? { ...m, state: CookState.cases.Cooked.make({ on: cookedOn }) } : m
               )
             }
             const saved = yield* planRepo.upsert(updated)
@@ -124,7 +124,7 @@ export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | Rec
             const updated: WeekPlan = {
               ...plan,
               items: plan.items.map((t) =>
-                isPrepItem(t) && t.id === taskId ? { ...t, state: { _tag: "Done" } } : t
+                isPrepItem(t) && t.id === taskId ? { ...t, state: TaskState.cases.Done.make({}) } : t
               )
             }
             return yield* planRepo.upsert(updated)
@@ -135,7 +135,7 @@ export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | Rec
             const plan = yield* planRepo.get(planId)
             const make = plan.items.filter(isMakeItem).find((m) => m.id === makeId)
             if (!make) return yield* new MakeNotFound({ planId, makeId })
-            if (make.state._tag === "Done") return yield* new MakeAlreadyDone({ makeId })
+            if (MakeState.isAnyOf(["Done"])(make.state)) return yield* new MakeAlreadyDone({ makeId })
             const recipe = yield* recipeRepo.get(make.recipeId)
             const yields = recipe.yields
             if (yields === undefined) {
@@ -160,28 +160,20 @@ export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | Rec
             const meta = yield* ingredientRepo
               .get(yields.ingredientId)
               .pipe(Effect.orElseSucceed(() => null))
-            const produced: IngredientStock = {
-              _tag: "IngredientStock",
+            const produced = IngredientStock.make({
               id: makeStockItemId(`made-${planId}-${makeId}`),
               ingredientId: yields.ingredientId,
               location: meta?.defaultLocation ?? "fridge",
-              quantity: withAmount(
-                yields.quantity,
-                (yields.quantity._tag === "Mass"
-                  ? yields.quantity.grams
-                  : yields.quantity._tag === "Volume"
-                    ? yields.quantity.millilitres
-                    : yields.quantity.count) * make.batches
-              ),
+              quantity: withAmount(yields.quantity, amountOf(yields.quantity) * make.batches),
               note: `made ${madeOn} — ${recipe.name}`
-            }
+            })
             yield* stockRepo.upsert(produced)
 
             const updated: WeekPlan = {
               ...plan,
               items: plan.items.map((m) =>
                 isMakeItem(m) && m.id === makeId
-                  ? { ...m, state: { _tag: "Done", on: madeOn } }
+                  ? { ...m, state: MakeState.cases.Done.make({ on: madeOn }) }
                   : m
               )
             }

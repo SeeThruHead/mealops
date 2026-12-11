@@ -13,14 +13,14 @@ export class InsufficientStock extends Data.TaggedError("InsufficientStock")<{
   readonly available: Option.Option<Quantity>
 }> {}
 
-const amountOf = (q: Quantity): number =>
+export const amountOf = (q: Quantity): number =>
   Quantity.match(q, {
     Mass: (mass) => mass.grams,
     Volume: (volume) => volume.millilitres,
     Pieces: (pieces) => pieces.count
   })
 
-const isSameUnit = (left: Quantity, right: Quantity): boolean => Quantity.isAnyOf([right._tag])(left)
+export const isSameUnit = (left: Quantity, right: Quantity): boolean => Quantity.isAnyOf([right._tag])(left)
 
 export const withAmount = (q: Quantity, amount: number): Quantity =>
   Quantity.match(q, {

@@ -1,5 +1,5 @@
 import { Context, Data, Effect, Layer, Schema } from "effect"
-import { CookKind as CookKindSchema, WeekPlan as WeekPlanSchema } from "@mealops/domain/entities"
+import { CookKind as CookKindSchema, CookState, WeekPlan as WeekPlanSchema } from "@mealops/domain/entities"
 import type { CookKind, DayItem, PrepItem, WeekPlan } from "@mealops/domain/entities"
 import { RecipeId as RecipeIdSchema } from "@mealops/domain/primitives"
 import type { DateISO, MealId, PlanId, RecipeId, TaskId, WeekStart } from "@mealops/domain/primitives"
@@ -141,7 +141,7 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
           const plan = yield* repo.get(planId)
           const meal = plan.items.filter(isCookItem).find((m) => m.id === mealId)
           if (!meal) return yield* new MealNotFound({ planId, mealId })
-          if (meal.state._tag === "Cooked") return yield* new MealAlreadyHappened({ mealId })
+          if (CookState.isAnyOf(["Cooked"])(meal.state)) return yield* new MealAlreadyHappened({ mealId })
           return yield* repo.upsert({
             ...plan,
             items: plan.items.map((i) =>
@@ -197,7 +197,7 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
           const plan = yield* repo.get(planId)
           const meal = plan.items.filter(isCookItem).find((m) => m.id === mealId)
           if (!meal) return yield* new MealNotFound({ planId, mealId })
-          if (meal.state._tag === "Cooked") return yield* new MealAlreadyHappened({ mealId })
+          if (CookState.isAnyOf(["Cooked"])(meal.state)) return yield* new MealAlreadyHappened({ mealId })
           return yield* repo.upsert({
             ...plan,
             items: plan.items.filter((i) => !(isCookItem(i) && i.id === mealId))

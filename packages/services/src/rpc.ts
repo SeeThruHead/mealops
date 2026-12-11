@@ -36,13 +36,12 @@ import { Pantry } from "./pantry.ts"
 import { Planning } from "./planning.ts"
 import { Procurement } from "./procurement.ts"
 
-export class RpcFailure extends Schema.ErrorClass<RpcFailure>("mealops/RpcFailure")({
-  _tag: Schema.tag("RpcFailure"),
+export class RpcFailure extends Schema.TaggedErrorClass<RpcFailure>("mealops/RpcFailure")("RpcFailure", {
   reason: Schema.String,
   detail: Schema.optionalKey(Schema.String)
 }) {}
 
-const failWith = (error: { _tag: string }) => {
+const failWith = <E extends { _tag: string }>(error: E) => {
   const { _tag, ...props } = { ...error }
   const detail = JSON.stringify(props)
   return Effect.fail(

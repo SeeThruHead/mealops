@@ -7,7 +7,7 @@ import {
   makePortionCount,
   makeRecipeId
 } from "@mealops/domain/primitives"
-import { Journal, journalLive, RecipeCatalog, recipeCatalogLive, Vendors, vendorsLive } from "./catalog.ts"
+import { Journal, journalLive, RecipeCatalog, recipeCatalogLive, VendorInUse, Vendors, vendorsLive } from "./catalog.ts"
 import {
   ingredientRepoInMemory,
   journalRepoInMemory,
@@ -136,7 +136,7 @@ describe("Vendors", () => {
         return { blocked, remaining: yield* vendors.vendors() }
       })
     )
-    if (result.blocked._tag !== "VendorInUse") throw new Error("expected VendorInUse")
+    if (!(result.blocked instanceof VendorInUse)) throw new Error("expected VendorInUse")
     expect(result.blocked.ingredientIds).toEqual(["i-rice"])
     expect(result.remaining.map((v) => v.id)).toEqual(["voila"])
   })

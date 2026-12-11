@@ -68,11 +68,18 @@
     },
     {
       "files": [
+        "packages/persistence/src/migrations.ts"
+      ],
+      "rules": {
+        "sth/unknown-at-edge": "off",
+        "sth/no-tag-literal": "off"
+      }
+    },
+    {
+      "files": [
         "apps/cli/**",
         "apps/server/**",
         "apps/web/**",
-        "packages/persistence/**",
-        "packages/services/**",
         "packages/ui/**"
       ],
       "rules": {
