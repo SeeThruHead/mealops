@@ -36,7 +36,7 @@ export const AcquisitionMethod = Schema.Union([
   }),
   Schema.TaggedStruct("WalkUp", {}),
   Schema.TaggedStruct("SelfSourced", { note: Schema.optionalKey(Schema.String) })
-])
+]).pipe(Schema.toTaggedUnion("_tag"))
 export type AcquisitionMethod = typeof AcquisitionMethod.Type
 
 export const Vendor = Schema.Struct({
@@ -56,7 +56,7 @@ export const Quantity = Schema.Union([
   Schema.TaggedStruct("Mass", { grams: Grams }),
   Schema.TaggedStruct("Volume", { millilitres: Millilitres }),
   Schema.TaggedStruct("Pieces", { count: Count })
-])
+]).pipe(Schema.toTaggedUnion("_tag"))
 export type Quantity = typeof Quantity.Type
 
 export const Member = Schema.Struct({
@@ -215,7 +215,7 @@ export type DepletionLine = typeof DepletionLine.Type
 export const CookState = Schema.Union([
   Schema.TaggedStruct("Planned", {}),
   Schema.TaggedStruct("Cooked", { on: DateISO })
-])
+]).pipe(Schema.toTaggedUnion("_tag"))
 export type CookState = typeof CookState.Type
 
 export const CookItem = Schema.TaggedStruct("Cook", {
@@ -232,13 +232,13 @@ export type CookItem = typeof CookItem.Type
 export const TaskState = Schema.Union([
   Schema.TaggedStruct("Open", {}),
   Schema.TaggedStruct("Done", {})
-])
+]).pipe(Schema.toTaggedUnion("_tag"))
 export type TaskState = typeof TaskState.Type
 
 export const MakeState = Schema.Union([
   Schema.TaggedStruct("Open", {}),
   Schema.TaggedStruct("Done", { on: DateISO })
-])
+]).pipe(Schema.toTaggedUnion("_tag"))
 export type MakeState = typeof MakeState.Type
 
 export const MakeItem = Schema.TaggedStruct("Make", {
@@ -272,7 +272,7 @@ export const OrderState = Schema.Union([
   Schema.TaggedStruct("Proposed", {}),
   Schema.TaggedStruct("Placed", { eta: Schema.optionalKey(DateISO) }),
   Schema.TaggedStruct("Arrived", { on: DateISO })
-])
+]).pipe(Schema.toTaggedUnion("_tag"))
 export type OrderState = typeof OrderState.Type
 
 export const VendorOrder = Schema.Struct({
@@ -295,7 +295,7 @@ const dayOffset = (weekStart: string, date: string): number =>
 
 const allUnique = (ids: ReadonlyArray<string>): boolean => new Set(ids).size === ids.length
 
-export const DayItem = Schema.Union([CookItem, PrepItem, MakeItem])
+export const DayItem = Schema.Union([CookItem, PrepItem, MakeItem]).pipe(Schema.toTaggedUnion("_tag"))
 export type DayItem = typeof DayItem.Type
 
 export const isCookItem = Schema.is(CookItem)
@@ -303,7 +303,11 @@ export const isPrepItem = Schema.is(PrepItem)
 export const isMakeItem = Schema.is(MakeItem)
 
 export const isSettled = (item: DayItem): boolean =>
-  item._tag === "Cook" ? item.state._tag === "Cooked" : item.state._tag === "Done"
+  DayItem.match(item, {
+    Cook: (cook) => CookState.isAnyOf(["Cooked"])(cook.state),
+    Prep: (prep) => TaskState.isAnyOf(["Done"])(prep.state),
+    Make: (make) => MakeState.isAnyOf(["Done"])(make.state)
+  })
 
 export const movedTo = (item: DayItem, date: DateISO): DayItem => ({ ...item, date })
 
@@ -325,10 +329,10 @@ export const WeekPlan = Schema.Struct({
   orders: Schema.Array(VendorOrder)
 }).check(
   Schema.makeFilter(
-    (p: { weekStart: string; items: ReadonlyArray<{ _tag: string; date: string }> }) =>
+    (p: { weekStart: string; items: ReadonlyArray<DayItem> }) =>
       p.items.every((i) => {
         const d = dayOffset(p.weekStart, i.date)
-        return i._tag === "Cook" ? d >= 0 && d <= PLAN_HORIZON_DAYS : d >= -7 && d <= PLAN_HORIZON_DAYS
+        return DayItem.isAnyOf(["Cook"])(i) ? d >= 0 && d <= PLAN_HORIZON_DAYS : d >= -7 && d <= PLAN_HORIZON_DAYS
       }) ||
       `cook items must start on or after the week start and run no more than ${PLAN_HORIZON_DAYS} days past it; prep items may run up to seven days early`
   ),

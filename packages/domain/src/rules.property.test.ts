@@ -1,7 +1,7 @@
 import { Option, Result } from "effect"
 import { FastCheck as fc } from "effect/testing"
 import { describe, expect, it } from "vitest"
-import type { IngredientStock, Quantity, Recipe, RecipeIngredient } from "./entities.ts"
+import { Quantity, type IngredientStock, type Recipe, type RecipeIngredient } from "./entities.ts"
 import {
   makeCount,
   makeGrams,
@@ -20,7 +20,11 @@ import {
 } from "./rules.ts"
 
 const amountOf = (q: Quantity): number =>
-  q._tag === "Mass" ? q.grams : q._tag === "Volume" ? q.millilitres : q.count
+  Quantity.match(q, {
+    Mass: (mass) => mass.grams,
+    Volume: (volume) => volume.millilitres,
+    Pieces: (pieces) => pieces.count
+  })
 
 const unitArb = fc.constantFrom("Mass", "Volume", "Pieces" as const)
 const amountArb = fc.integer({ min: 0, max: 10_000 })
@@ -69,7 +73,7 @@ describe("quantity arithmetic properties", () => {
   it("cross-unit arithmetic always fails typed, never coerces", () => {
     fc.assert(
       fc.property(quantityArb, quantityArb, (a, b) => {
-        fc.pre(a._tag !== b._tag)
+        fc.pre(!Quantity.isAnyOf([b._tag])(a))
         expect(Result.isFailure(addQuantities(a, b))).toBe(true)
         expect(Result.isFailure(subtractQuantity(a, b))).toBe(true)
       })
@@ -81,7 +85,7 @@ describe("quantity arithmetic properties", () => {
       fc.property(quantityArb, quantityArb, (have, par) =>
         Option.match(parFraction(have, par), {
           onNone: () => {
-            expect(have._tag !== par._tag || amountOf(par) === 0).toBe(true)
+            expect(!Quantity.isAnyOf([par._tag])(have) || amountOf(par) === 0).toBe(true)
           },
           onSome: (f) => {
             expect(f).toBeGreaterThanOrEqual(0)

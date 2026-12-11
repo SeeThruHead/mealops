@@ -1,5 +1,5 @@
 import { Data, Option, Result } from "effect"
-import type { DepletionTier, Ingredient, IngredientStock, MeasurementProfile, CookItem, PrepItem, Quantity, Recipe, RecipeIngredient, VendorOrder } from "./entities.ts"
+import { AcquisitionMethod, CookState, OrderState, Quantity, type DepletionTier, type Ingredient, type IngredientStock, type MeasurementProfile, type CookItem, type PrepItem, type Recipe, type RecipeIngredient, type VendorOrder } from "./entities.ts"
 import { makeCount, makeDateISO, makeGrams, makeLeadTimeDays, makeMillilitres, type DateISO, type IngredientId, type LeadTimeDays, type PortionCount, type WeekStart } from "./primitives.ts"
 
 export class UnitMismatch extends Data.TaggedError("UnitMismatch")<{
@@ -14,14 +14,20 @@ export class InsufficientStock extends Data.TaggedError("InsufficientStock")<{
 }> {}
 
 const amountOf = (q: Quantity): number =>
-  q._tag === "Mass" ? q.grams : q._tag === "Volume" ? q.millilitres : q.count
+  Quantity.match(q, {
+    Mass: (mass) => mass.grams,
+    Volume: (volume) => volume.millilitres,
+    Pieces: (pieces) => pieces.count
+  })
+
+const isSameUnit = (left: Quantity, right: Quantity): boolean => Quantity.isAnyOf([right._tag])(left)
 
 export const withAmount = (q: Quantity, amount: number): Quantity =>
-  q._tag === "Mass"
-    ? { _tag: "Mass", grams: makeGrams(amount) }
-    : q._tag === "Volume"
-      ? { _tag: "Volume", millilitres: makeMillilitres(amount) }
-      : { _tag: "Pieces", count: makeCount(amount) }
+  Quantity.match(q, {
+    Mass: (): Quantity => Quantity.cases.Mass.make({ grams: makeGrams(amount) }),
+    Volume: (): Quantity => Quantity.cases.Volume.make({ millilitres: makeMillilitres(amount) }),
+    Pieces: (): Quantity => Quantity.cases.Pieces.make({ count: makeCount(amount) })
+  })
 
 export const KitchenVolumeUnit = {
   tsp: 5,
@@ -30,10 +36,8 @@ export const KitchenVolumeUnit = {
 } as const
 export type KitchenVolumeUnitName = keyof typeof KitchenVolumeUnit
 
-export const volumeOf = (amount: number, unit: KitchenVolumeUnitName): Quantity => ({
-  _tag: "Volume",
-  millilitres: makeMillilitres(amount * KitchenVolumeUnit[unit])
-})
+export const volumeOf = (amount: number, unit: KitchenVolumeUnitName): Quantity =>
+  Quantity.cases.Volume.make({ millilitres: makeMillilitres(amount * KitchenVolumeUnit[unit]) })
 
 export const densityOf = (profile: MeasurementProfile): Option.Option<number> =>
   Option.fromUndefinedOr(profile.density)
@@ -45,32 +49,32 @@ export const tareOf = (profile: MeasurementProfile): Option.Option<number> =>
   Option.fromUndefinedOr(profile.tareGrams)
 
 const gramsOf = (q: Quantity, profile: MeasurementProfile): Option.Option<number> =>
-  q._tag === "Mass"
-    ? Option.some(q.grams)
-    : q._tag === "Volume"
-      ? Option.map(densityOf(profile), (d) => q.millilitres * d)
-      : Option.map(pieceMassOf(profile), (m) => q.count * m)
+  Quantity.match(q, {
+    Mass: (mass) => Option.some(mass.grams),
+    Volume: (volume) => Option.map(densityOf(profile), (d) => volume.millilitres * d),
+    Pieces: (pieces) => Option.map(pieceMassOf(profile), (m) => pieces.count * m)
+  })
 
 const gramsAs = (
   grams: number,
   target: Quantity["_tag"],
   profile: MeasurementProfile
-): Option.Option<Quantity> =>
-  target === "Mass"
-    ? Option.some({ _tag: "Mass", grams: makeGrams(grams) })
-    : target === "Volume"
-      ? Option.map(densityOf(profile), (d) => ({
-          _tag: "Volume" as const,
-          millilitres: makeMillilitres(grams / d)
-        }))
-      : Option.none()
+): Option.Option<Quantity> => {
+  const asUnit: Record<Quantity["_tag"], () => Option.Option<Quantity>> = {
+    Mass: () => Option.some(Quantity.cases.Mass.make({ grams: makeGrams(grams) })),
+    Volume: () =>
+      Option.map(densityOf(profile), (d) => Quantity.cases.Volume.make({ millilitres: makeMillilitres(grams / d) })),
+    Pieces: () => Option.none()
+  }
+  return asUnit[target]()
+}
 
 export const convertQuantity = (
   q: Quantity,
   target: Quantity["_tag"],
   profile: Option.Option<MeasurementProfile>
 ): Option.Option<Quantity> =>
-  q._tag === target
+  Quantity.isAnyOf([target])(q)
     ? Option.some(q)
     : Option.gen(function* () {
         const p = yield* profile
@@ -86,7 +90,7 @@ export const netOfTare = (
     const p = yield* profile
     const tare = yield* tareOf(p)
     return yield* Option.liftPredicate((g: number) => g >= tare)(grossGrams).pipe(
-      Option.map((g) => ({ _tag: "Mass" as const, grams: makeGrams(g - tare) }))
+      Option.map((g): Quantity => Quantity.cases.Mass.make({ grams: makeGrams(g - tare) }))
     )
   })
 
@@ -94,7 +98,7 @@ export const addQuantities = (
   left: Quantity,
   right: Quantity
 ): Result.Result<Quantity, UnitMismatch> =>
-  left._tag === right._tag
+  isSameUnit(left, right)
     ? Result.succeed(withAmount(left, amountOf(left) + amountOf(right)))
     : Result.fail(new UnitMismatch({ left: left._tag, right: right._tag }))
 
@@ -102,17 +106,17 @@ export const subtractQuantity = (
   from: Quantity,
   taken: Quantity
 ): Result.Result<Quantity, UnitMismatch> =>
-  from._tag === taken._tag
+  isSameUnit(from, taken)
     ? Result.succeed(withAmount(from, Math.max(0, amountOf(from) - amountOf(taken))))
     : Result.fail(new UnitMismatch({ left: from._tag, right: taken._tag }))
 
 export const quantityIsAtLeast = (have: Quantity, need: Quantity): boolean =>
-  have._tag === need._tag && amountOf(have) >= amountOf(need)
+  isSameUnit(have, need) && amountOf(have) >= amountOf(need)
 
 export const quantityIsEmpty = (q: Quantity): boolean => amountOf(q) === 0
 
 export const parFraction = (have: Quantity, par: Quantity): Option.Option<number> =>
-  have._tag === par._tag && amountOf(par) > 0
+  isSameUnit(have, par) && amountOf(par) > 0
     ? Option.some(Math.min(1, amountOf(have) / amountOf(par)))
     : Option.none()
 
@@ -165,7 +169,7 @@ const totalOf = (
   unit: Quantity["_tag"]
 ): Option.Option<Quantity> =>
   stock
-    .filter((s) => s.ingredientId === ingredientId && s.quantity._tag === unit)
+    .filter((s) => s.ingredientId === ingredientId && Quantity.isAnyOf([unit])(s.quantity))
     .reduce(
       (acc: Option.Option<Quantity>, s) =>
         Option.some(
@@ -182,7 +186,7 @@ const takeFrom = (
   remaining: Quantity,
   profile: Option.Option<MeasurementProfile>
 ): { readonly item: IngredientStock; readonly remaining: Quantity } => {
-  const sameUnit = item.quantity._tag === remaining._tag
+  const sameUnit = isSameUnit(item.quantity, remaining)
   const wanted = sameUnit
     ? Option.some(remaining)
     : convertQuantity(remaining, item.quantity._tag, profile)
@@ -243,7 +247,7 @@ export const projectDepletion = (
 ): ReadonlyArray<DepletionProjection> => {
   const recipeById = new Map(recipes.map((r) => [r.id, r]))
   const remaining = meals.filter(
-    (m) => m.state._tag === "Planned" && m.date >= today && m.cookKind !== "reheat"
+    (m) => CookState.isAnyOf(["Planned"])(m.state) && m.date >= today && m.cookKind !== "reheat"
   )
 
   const profileById = new Map(ingredients.map((i) => [i.id, i.measurement]))
@@ -267,7 +271,7 @@ export const projectDepletion = (
       onNone: () => Option.some(line.scaled),
       onSome: (prior) =>
         Option.map(
-          prior._tag === line.scaled._tag
+          isSameUnit(prior, line.scaled)
             ? Option.some(line.scaled)
             : convertQuantity(
                 line.scaled,
@@ -284,7 +288,7 @@ export const projectDepletion = (
   }, new Map<IngredientId, Quantity>())
 
   const inUnit = (q: Quantity, unit: Quantity, profile: Ingredient["measurement"]) =>
-    q._tag === unit._tag
+    isSameUnit(q, unit)
       ? Option.some(q)
       : convertQuantity(q, unit._tag, Option.fromUndefinedOr(profile))
 
@@ -316,7 +320,7 @@ export const projectDepletion = (
         const endOfWeek = available - needed
         const parAmount = Option.match(par, {
           onNone: () => 0,
-          onSome: (p) => (p._tag === u._tag ? amountOf(p) : 0)
+          onSome: (p) => (isSameUnit(p, u) ? amountOf(p) : 0)
         })
 
         const tier: DepletionTier | null =
@@ -355,8 +359,12 @@ export const addDays = (date: DateISO, days: number): DateISO => {
 export const orderByDateFor = (mealDate: DateISO, leadDays: LeadTimeDays): DateISO =>
   addDays(mealDate, -leadDays)
 
-export const leadDaysFor = (method: import("./entities.ts").AcquisitionMethod): LeadTimeDays =>
-  method._tag === "Delivery" ? method.leadTimeDays : makeLeadTimeDays(0)
+export const leadDaysFor = (method: AcquisitionMethod): LeadTimeDays =>
+  AcquisitionMethod.match(method, {
+    Delivery: (delivery) => delivery.leadTimeDays,
+    WalkUp: () => makeLeadTimeDays(0),
+    SelfSourced: () => makeLeadTimeDays(0)
+  })
 
 export const thawDateFor = (mealDate: DateISO): DateISO => addDays(mealDate, -1)
 
@@ -401,5 +409,9 @@ export const relevantPlan = <
 }
 
 export const orderSlipsPast = (order: VendorOrder, mealDate: DateISO): boolean =>
-  order.state._tag === "Placed" && order.state.eta !== undefined && order.state.eta > mealDate
+  OrderState.match(order.state, {
+    Proposed: () => false,
+    Placed: (placed) => placed.eta !== undefined && placed.eta > mealDate,
+    Arrived: () => false
+  })
 

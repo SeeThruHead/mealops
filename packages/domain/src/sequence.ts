@@ -2,15 +2,15 @@ import { Schema } from "effect"
 import {
   CookKind,
   CookState,
+  DayItem,
   MakeState,
   MealSlot,
   PlanStatus,
   TaskState,
   VendorOrder,
   isCookItem,
-  isMakeItem
+  isSettled
 } from "./entities.ts"
-import type { DayItem } from "./entities.ts"
 import { DateISO, MealId, PlanId, PortionCount, RecipeId, TaskId } from "./primitives.ts"
 
 export const LeadDays = Schema.Number.check(
@@ -55,7 +55,7 @@ export const QueuedPrep = Schema.TaggedStruct("Prep", {
 })
 export type QueuedPrep = typeof QueuedPrep.Type
 
-export const QueueEntry = Schema.Union([QueuedMeal, QueuedMake, QueuedPrep])
+export const QueueEntry = Schema.Union([QueuedMeal, QueuedMake, QueuedPrep]).pipe(Schema.toTaggedUnion("_tag"))
 export type QueueEntry = typeof QueueEntry.Type
 
 export const isQueuedMeal = Schema.is(QueuedMeal)
@@ -71,6 +71,13 @@ export type FixedDay = typeof FixedDay.Type
 
 const allUnique = (ids: ReadonlyArray<string>): boolean => new Set(ids).size === ids.length
 
+const isUnfinishedEntry = (entry: QueueEntry): boolean =>
+  QueueEntry.match(entry, {
+    Meal: (meal) => CookState.isAnyOf(["Planned"])(meal.state),
+    Make: (make) => MakeState.isAnyOf(["Open"])(make.state),
+    Prep: (prep) => TaskState.isAnyOf(["Open"])(prep.state)
+  })
+
 export const FlowPlan = Schema.Struct({
   id: PlanId,
   status: PlanStatus,
@@ -80,8 +87,8 @@ export const FlowPlan = Schema.Struct({
   orders: Schema.Array(VendorOrder)
 }).check(
   Schema.makeFilter(
-    (p: { queue: ReadonlyArray<{ state: { _tag: string } }> }) =>
-      p.queue.every((e) => e.state._tag === "Planned" || e.state._tag === "Open") ||
+    (p: { queue: ReadonlyArray<QueueEntry> }) =>
+      p.queue.every(isUnfinishedEntry) ||
       "the queue holds only unfinished work — settled entries belong to history"
   ),
   Schema.makeFilter(
@@ -104,35 +111,35 @@ const rankOf = (item: DayItem): number =>
 
 export const queueFromDatedItems = (items: ReadonlyArray<DayItem>): ReadonlyArray<QueueEntry> =>
   items
-    .filter((i) => i.state._tag === "Planned" || i.state._tag === "Open")
+    .filter((i) => !isSettled(i))
     .toSorted((a, b) => (a.date === b.date ? rankOf(a) - rankOf(b) : a.date < b.date ? -1 : 1))
-    .map((item): QueueEntry =>
-      isCookItem(item)
-        ? {
-            _tag: "Meal",
-            id: item.id,
-            slot: item.slot,
-            recipeId: item.recipeId,
-            cookKind: item.cookKind,
-            portions: item.portions,
+    .map((item) =>
+      DayItem.match(item, {
+        Cook: (cook): QueueEntry =>
+          QueueEntry.cases.Meal.make({
+            id: cook.id,
+            slot: cook.slot,
+            recipeId: cook.recipeId,
+            cookKind: cook.cookKind,
+            portions: cook.portions,
             prep: [],
-            state: item.state
-          }
-        : isMakeItem(item)
-          ? {
-              _tag: "Make",
-              id: item.id,
-              recipeId: item.recipeId,
-              batches: item.batches,
-              state: item.state
-            }
-          : {
-              _tag: "Prep",
-              id: item.id,
-              title: item.title,
-              ...(item.details === undefined ? {} : { details: item.details }),
-              state: item.state
-            }
+            state: cook.state
+          }),
+        Make: (make): QueueEntry =>
+          QueueEntry.cases.Make.make({
+            id: make.id,
+            recipeId: make.recipeId,
+            batches: make.batches,
+            state: make.state
+          }),
+        Prep: (prep): QueueEntry =>
+          QueueEntry.cases.Prep.make({
+            id: prep.id,
+            title: prep.title,
+            ...(prep.details === undefined ? {} : { details: prep.details }),
+            state: prep.state
+          })
+      })
     )
 
 export const DayShape = Schema.Struct({
@@ -223,7 +230,7 @@ export const projectQueue = (
   const placements = ordered.flatMap((day) =>
     day.meals.flatMap((meal) =>
       meal.prep
-        .filter((p) => p.state._tag !== "Done")
+        .filter((p) => !TaskState.isAnyOf(["Done"])(p.state))
         .map((prep) => {
           const wanted = addDays(day.date, -prep.leadDays)
           const late = wanted < today

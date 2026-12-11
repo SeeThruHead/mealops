@@ -71,7 +71,6 @@
         "apps/cli/**",
         "apps/server/**",
         "apps/web/**",
-        "packages/domain/**",
         "packages/persistence/**",
         "packages/services/**",
         "packages/ui/**"
