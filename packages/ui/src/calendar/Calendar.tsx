@@ -278,11 +278,10 @@ export function Calendar({
           {(() => {
             const start = anchor.startOf("month")
             const lead = start.day()
-            const cells: Array<ReactNode> = []
-            for (let i = 0; i < lead; i++) cells.push(<div key={`pad-${i}`} />)
-            for (let i = 0; i < anchor.daysInMonth(); i++) {
+            const padding: Array<ReactNode> = Array.from({ length: lead }, (_, i) => <div key={`pad-${i}`} />)
+            const days: Array<ReactNode> = Array.from({ length: anchor.daysInMonth() }, (_, i) => {
               const date = start.add(i, "day").format("YYYY-MM-DD")
-              cells.push(
+              return (
                 <MonthDay
                   key={date}
                   day={byDate.get(date) ?? emptyDay(date)}
@@ -290,8 +289,8 @@ export function Calendar({
                   onSelectDay={onSelectDay}
                 />
               )
-            }
-            return cells
+            })
+            return [...padding, ...days]
           })()}
         </SimpleGrid>
       )}

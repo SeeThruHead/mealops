@@ -32,10 +32,14 @@ if (values.today) {
   }, today)
 }
 await page.goto(values.url, { waitUntil: "networkidle" })
-for (const name of values.click) {
-  await page.getByRole("button", { name }).click()
-  await page.waitForTimeout(300)
-}
+await values.click.reduce(
+  (previous, name) =>
+    previous.then(async () => {
+      await page.getByRole("button", { name }).click()
+      await page.waitForTimeout(300)
+    }),
+  Promise.resolve()
+)
 await page.screenshot({ path: out })
 await browser.close()
 console.log(out)

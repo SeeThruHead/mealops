@@ -77,12 +77,13 @@ Bun.serve({
     if (url.pathname === "/otlp" && request.method === "POST") {
 
       const target = process.env.MEALOPS_OTLP
-      if (!target) return new Response(null, { status: 404 })
-      return fetch(target, {
-        method: "POST",
-        headers: { "content-type": request.headers.get("content-type") ?? "application/json" },
-        body: await request.arrayBuffer()
-      }).then((r) => new Response(null, { status: r.status }))
+      return target
+        ? fetch(target, {
+            method: "POST",
+            headers: { "content-type": request.headers.get("content-type") ?? "application/json" },
+            body: await request.arrayBuffer()
+          }).then((r) => new Response(null, { status: r.status }))
+        : new Response(null, { status: 404 })
     }
     if (url.pathname === "/api/me") {
 

@@ -19,6 +19,8 @@ const LOCATIONS: ReadonlyArray<StockLocation> = ["fridge", "freezer", "pantry"]
 
 const asPantrySort = memberOf(["name", "quantity", "par"] as const)
 
+const groupKeyOf = (item: PantryItem): string => item.category ?? "other"
+
 export function PantryBrowser({ items, onConfigure }: {
   items: ReadonlyArray<PantryItem>
   onConfigure?: (ingredientId: string) => void
@@ -41,11 +43,8 @@ export function PantryBrowser({ items, onConfigure }: {
 
   const count = (loc: StockLocation) => items.filter((i) => i.location === loc).length
 
-  const groups = new Map<string, Array<PantryItem>>()
-  for (const item of filtered) {
-    const key = item.category ?? "other"
-    groups.set(key, [...(groups.get(key) ?? []), item])
-  }
+  const groupKeys = [...new Set(filtered.map(groupKeyOf))]
+  const groups = new Map(groupKeys.map((key) => [key, filtered.filter((item) => groupKeyOf(item) === key)]))
 
   return (
     <Stack gap="sm">
