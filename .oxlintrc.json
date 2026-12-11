@@ -41,9 +41,46 @@
       {
         "assertionStyle": "never"
       }
-    ]
+    ],
+    "sth/no-tag-compare": "error",
+    "sth/no-tag-literal": "error",
+    "sth/unknown-at-edge": "error"
   },
   "jsPlugins": [
-    "./lint/mealops-plugin.ts"
+    "./lint/mealops-plugin.ts",
+    "@sth/lint"
+  ],
+  "overrides": [
+    {
+      "files": [
+        "**/*.test.ts",
+        "**/*.test.tsx",
+        "**/test/**",
+        "**/tests/**",
+        "**/e2e/**",
+        "**/*.stories.tsx",
+        "**/*.stories.ts"
+      ],
+      "rules": {
+        "sth/unknown-at-edge": "off",
+        "sth/no-tag-literal": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/cli/**",
+        "apps/server/**",
+        "apps/web/**",
+        "packages/domain/**",
+        "packages/persistence/**",
+        "packages/services/**",
+        "packages/ui/**"
+      ],
+      "rules": {
+        "sth/no-tag-compare": "off",
+        "sth/no-tag-literal": "off",
+        "sth/unknown-at-edge": "off"
+      }
+    }
   ]
 }

@@ -5,8 +5,10 @@
   "private": true,
   "packageManager": "pnpm@11.1.2",
   "devDependencies": {
+    "@sth/lint": "0.6.1",
     "@typescript/native-preview": "7.0.0-dev.20260707.2",
-    "oxlint": "1.74.0",
+    "effect": "4.2.0",
+    "oxlint": "1.91.0",
     "typescript": "^5.9.0"
   }
 }
