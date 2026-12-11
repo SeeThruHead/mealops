@@ -39,6 +39,9 @@ test("pantry shows the freezer holdings", async ({ page }) => {
 })
 
 test("orders page shows the derived vendor orders", async ({ page }) => {
+  await page.addInitScript(() => {
+    ;Object.assign(globalThis, { __MEALOPS_TODAY__: "2026-07-20" })
+  })
   await page.goto("/")
   await page.getByRole("navigation").getByRole("button", { name: "Orders" }).click()
   await expect(page.getByRole("heading", { name: /Orders — week of July 19/ })).toBeVisible()
