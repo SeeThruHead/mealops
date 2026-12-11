@@ -125,6 +125,7 @@ export function ShoppingList({ orders }: ShoppingListProps) {
       </Text>
     )
   }
+
   return (
     <Stack>
       {orders.map(({ id, ...order }) => (

@@ -85,7 +85,9 @@ function MarkerChip({
       {marker.label}
     </Badge>
   )
+
   if (!onSelect) return chip
+
   return (
     <UnstyledButton
       aria-label={`${marker.kind}: ${marker.label}`}
@@ -111,6 +113,7 @@ function WeekDay({
   onSelectMarker?: (date: string, marker: CalendarMarker) => void
 }) {
   const d = dayjs(day.date)
+
   const header = (
     <Group justify="space-between" wrap="nowrap" mb={6}>
       <div>
@@ -164,6 +167,7 @@ function WeekDay({
   )
 
   if (!onSelectDay) return cell
+
   return (
     <UnstyledButton
       onClick={() => onSelectDay(day.date)}
@@ -211,7 +215,9 @@ function MonthDay({
       </Group>
     </Paper>
   )
+
   if (!onSelectDay) return cell
+
   return (
     <UnstyledButton onClick={() => onSelectDay(day.date)} aria-label={`Open day ${day.date}`} style={{ display: "block" }}>
       {cell}
@@ -250,7 +256,11 @@ export function Calendar({
         </div>
         <SegmentedControl
           value={zoom}
-          onChange={(v) => { const z = asZoom(v); if (z) onZoomChange(z) }}
+          onChange={(v) => {
+            const z = asZoom(v)
+
+            if (z) onZoomChange(z)
+          }}
           data={[
             { label: "Week", value: "week" },
             { label: "Month", value: "month" }
@@ -262,6 +272,7 @@ export function Calendar({
         <SimpleGrid cols={{ base: 1, sm: 2, lg: 7 }} spacing="sm">
           {Array.from({ length: 7 }, (_, i) => {
             const date = anchor.startOf("week").add(i, "day").format("YYYY-MM-DD")
+
             return (
               <WeekDay
                 key={date}
@@ -279,8 +290,10 @@ export function Calendar({
             const start = anchor.startOf("month")
             const lead = start.day()
             const padding: Array<ReactNode> = Array.from({ length: lead }, (_, i) => <div key={`pad-${i}`} />)
+
             const days: Array<ReactNode> = Array.from({ length: anchor.daysInMonth() }, (_, i) => {
               const date = start.add(i, "day").format("YYYY-MM-DD")
+
               return (
                 <MonthDay
                   key={date}
@@ -290,6 +303,7 @@ export function Calendar({
                 />
               )
             })
+
             return [...padding, ...days]
           })()}
         </SimpleGrid>

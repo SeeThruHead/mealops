@@ -21,11 +21,13 @@ export const appearanceRepoInMemory = (
   Layer.effect(AppearanceRepo)(
     Effect.sync(() => {
       let current = initial
+
       return {
         get: () => Effect.sync(() => current),
         save: (s) =>
           Effect.sync(() => {
             current = s
+
             return s
           })
       } satisfies AppearanceRepoApi
@@ -42,10 +44,12 @@ export class Appearance extends Context.Service<Appearance, AppearanceApi>()("me
 export const appearanceLive: Layer.Layer<Appearance, never, AppearanceRepo> = Layer.effect(Appearance)(
   Effect.gen(function* () {
     const repo = yield* AppearanceRepo
+
     const api = {
       read: () => repo.get(),
       update: (settings) => repo.save(settings)
     } satisfies AppearanceApi
+
     return {
       read: Effect.fn("Appearance.read")(api.read),
       update: Effect.fn("Appearance.update")(api.update)

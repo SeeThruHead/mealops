@@ -21,6 +21,7 @@ export const MealChangeSchema = Schema.Union([
   Schema.Struct({ recipeId: RecipeIdSchema, cookKind: Schema.optionalKey(CookKindSchema) }),
   Schema.Struct({ recipeId: Schema.optionalKey(RecipeIdSchema), cookKind: CookKindSchema })
 ])
+
 export type MealChange = typeof MealChangeSchema.Type
 
 export interface PlanningApi {
@@ -80,6 +81,7 @@ export const SlipOutcomeSchema = Schema.Struct({
   moved: Schema.Array(Schema.String),
   stranded: Schema.Array(Schema.Struct({ itemId: Schema.String, reason: Schema.String }))
 })
+
 export type SlipOutcome = typeof SlipOutcomeSchema.Type
 
 export class MealAlreadyHappened extends Data.TaggedError("MealAlreadyHappened")<{
@@ -120,6 +122,7 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
       draftWeek: (plan) =>
         Effect.gen(function* () {
           const existing = (yield* repo.all()).find((p) => p.weekStart === plan.weekStart)
+
           if (existing && existing.status !== "draft") {
             return yield* new WeekAlreadyPlanned({
               weekStart: plan.weekStart,
@@ -133,6 +136,7 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
       activateWeek: (planId) =>
         Effect.gen(function* () {
           const plan = yield* repo.get(planId)
+
           return yield* repo.upsert({ ...plan, status: "active" })
         }),
 
@@ -140,8 +144,11 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
         Effect.gen(function* () {
           const plan = yield* repo.get(planId)
           const meal = plan.items.filter(isCookItem).find((m) => m.id === mealId)
+
           if (!meal) return yield* new MealNotFound({ planId, mealId })
+
           if (CookState.isAnyOf(["Cooked"])(meal.state)) return yield* new MealAlreadyHappened({ mealId })
+
           return yield* repo.upsert({
             ...plan,
             items: plan.items.map((i) =>
@@ -159,7 +166,9 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
       planFor: (date) =>
         Effect.gen(function* () {
           const best = relevantPlan(yield* repo.all(), date)
+
           if (!best) return yield* new NoCurrentPlan({ date })
+
           return best
         }),
 
@@ -169,6 +178,7 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
         Effect.gen(function* () {
           const plan = yield* repo.get(planId)
           const updated = yield* validated(planId, { ...plan, items: [...plan.items, task] })
+
           return yield* repo.upsert(updated)
         }),
 
@@ -176,19 +186,23 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
         Effect.gen(function* () {
           const plan = yield* repo.get(planId)
           const updated = yield* validated(planId, { ...plan, items: [...plan.items, item] })
+
           return yield* repo.upsert(updated)
         }),
 
       removeTask: (planId, taskId) =>
         Effect.gen(function* () {
           const plan = yield* repo.get(planId)
+
           if (!plan.items.some((i) => !isCookItem(i) && i.id === taskId)) {
             return yield* new TaskNotFound({ taskId })
           }
+
           const updated = yield* validated(planId, {
             ...plan,
             items: plan.items.filter((i) => isCookItem(i) || i.id !== taskId)
           })
+
           return yield* repo.upsert(updated)
         }),
 
@@ -196,8 +210,11 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
         Effect.gen(function* () {
           const plan = yield* repo.get(planId)
           const meal = plan.items.filter(isCookItem).find((m) => m.id === mealId)
+
           if (!meal) return yield* new MealNotFound({ planId, mealId })
+
           if (CookState.isAnyOf(["Cooked"])(meal.state)) return yield* new MealAlreadyHappened({ mealId })
+
           return yield* repo.upsert({
             ...plan,
             items: plan.items.filter((i) => !(isCookItem(i) && i.id === mealId))
@@ -208,12 +225,16 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
         Effect.gen(function* () {
           const plan = yield* repo.get(planId)
           const item = plan.items.find((i) => i.id === itemId)
+
           if (!item) return yield* new PlanItemNotFound({ planId, itemId })
+
           if (isSettled(item)) return yield* new ItemAlreadySettled({ itemId })
+
           const updated = yield* validated(planId, {
             ...plan,
             items: plan.items.map((i) => (i.id === itemId ? movedTo(i, toDate) : i))
           })
+
           return yield* repo.upsert(updated)
         }),
 
@@ -230,21 +251,27 @@ export const planningLive: Layer.Layer<Planning, never, PlanRepo> = Layer.effect
             if (!candidates.includes(i)) return i
             const target = addDays(i.date, byDays)
             const owner = others.find((p) => planCovers(p, target))
+
             if (owner) {
               stranded.push({
                 itemId: i.id,
                 reason: `${target} belongs to plan ${owner.id}`
               })
+
               return i
             }
+
             moved.push(i.id)
+
             return movedTo(i, target)
           })
 
           const updated = yield* validated(planId, { ...plan, items })
+
           return { plan: yield* repo.upsert(updated), moved, stranded }
         })
     } satisfies PlanningApi
+
     return {
       draftWeek: Effect.fn("Planning.draftWeek")(api.draftWeek),
       activateWeek: Effect.fn("Planning.activateWeek")(api.activateWeek),

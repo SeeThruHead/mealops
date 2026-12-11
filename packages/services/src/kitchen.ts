@@ -82,18 +82,24 @@ export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | Rec
           Effect.gen(function* () {
             const plan = yield* planRepo.get(planId)
             const meal = plan.items.filter(isCookItem).find((m) => m.id === mealId)
+
             if (!meal) return yield* new MealNotFound({ planId, mealId })
+
             if (CookState.isAnyOf(["Cooked"])(meal.state)) return yield* new MealAlreadyCooked({ mealId })
             const recipe = yield* recipeRepo.get(meal.recipeId)
 
             let shortfalls: ReadonlyArray<InsufficientStock> = []
+
             if (meal.cookKind !== "reheat") {
               const stock = yield* stockRepo.all()
+
               const profiles = new Map(
                 (yield* ingredientRepo.all()).map((i) => [i.id, i.measurement])
               )
+
               const order = { fridge: 0, pantry: 1, freezer: 2 } as const
               const sorted = [...stock].sort((a, b) => order[a.location] - order[b.location])
+
               const outcome = consumeForCook(
                 sorted,
                 recipe.ingredients,
@@ -101,6 +107,7 @@ export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | Rec
                 meal.portions,
                 profiles
               )
+
               shortfalls = outcome.shortfalls
               yield* stockRepo.replaceAll(outcome.stockAfter)
             }
@@ -111,22 +118,27 @@ export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | Rec
                 isCookItem(m) && m.id === mealId ? { ...m, state: CookState.cases.Cooked.make({ on: cookedOn }) } : m
               )
             }
+
             const saved = yield* planRepo.upsert(updated)
+
             return { plan: saved, shortfalls }
           }),
 
         completeTask: (planId, taskId) =>
           Effect.gen(function* () {
             const plan = yield* planRepo.get(planId)
+
             if (!plan.items.filter(isPrepItem).some((t) => t.id === taskId)) {
               return yield* new TaskNotFound({ taskId })
             }
+
             const updated: WeekPlan = {
               ...plan,
               items: plan.items.map((t) =>
                 isPrepItem(t) && t.id === taskId ? { ...t, state: TaskState.cases.Done.make({}) } : t
               )
             }
+
             return yield* planRepo.upsert(updated)
           }),
 
@@ -134,20 +146,26 @@ export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | Rec
           Effect.gen(function* () {
             const plan = yield* planRepo.get(planId)
             const make = plan.items.filter(isMakeItem).find((m) => m.id === makeId)
+
             if (!make) return yield* new MakeNotFound({ planId, makeId })
+
             if (MakeState.isAnyOf(["Done"])(make.state)) return yield* new MakeAlreadyDone({ makeId })
             const recipe = yield* recipeRepo.get(make.recipeId)
             const yields = recipe.yields
+
             if (yields === undefined) {
               return yield* new RecipeYieldsNothing({ recipeId: recipe.id })
             }
 
             const stock = yield* stockRepo.all()
+
             const profiles = new Map(
               (yield* ingredientRepo.all()).map((i) => [i.id, i.measurement])
             )
+
             const order = { fridge: 0, pantry: 1, freezer: 2 } as const
             const sorted = [...stock].sort((a, b) => order[a.location] - order[b.location])
+
             const outcome = consumeForCook(
               sorted,
               recipe.ingredients,
@@ -155,11 +173,13 @@ export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | Rec
               make.batches,
               profiles
             )
+
             yield* stockRepo.replaceAll(outcome.stockAfter)
 
             const meta = yield* ingredientRepo
               .get(yields.ingredientId)
               .pipe(Effect.orElseSucceed(() => null))
+
             const produced = IngredientStock.make({
               id: makeStockItemId(`made-${planId}-${makeId}`),
               ingredientId: yields.ingredientId,
@@ -167,6 +187,7 @@ export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | Rec
               quantity: withAmount(yields.quantity, amountOf(yields.quantity) * make.batches),
               note: `made ${madeOn} — ${recipe.name}`
             })
+
             yield* stockRepo.upsert(produced)
 
             const updated: WeekPlan = {
@@ -177,10 +198,13 @@ export const kitchenLive: Layer.Layer<Kitchen, never, StockRepo | PlanRepo | Rec
                   : m
               )
             }
+
             const saved = yield* planRepo.upsert(updated)
+
             return { plan: saved, shortfalls: outcome.shortfalls }
           })
       } satisfies KitchenApi
+
     return {
       cookMeal: Effect.fn("Kitchen.cookMeal")(api.cookMeal),
       completeTask: Effect.fn("Kitchen.completeTask")(api.completeTask),

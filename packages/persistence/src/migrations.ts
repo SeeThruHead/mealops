@@ -3,6 +3,7 @@ import { SqlClient } from "effect/unstable/sql"
 import { WeekPlan as WeekPlanSchema } from "@mealops/domain/entities"
 
 type LegacyEntry = Record<string, unknown>
+
 type LegacyPlanDoc = {
   meals?: Array<LegacyEntry>
   tasks?: Array<LegacyEntry>
@@ -22,6 +23,7 @@ const rewritePlanDocs = (fix: (doc: LegacyPlanDoc) => void) => (sql: SqlClient.S
       (row) => {
         const doc: LegacyPlanDoc = JSON.parse(row.doc)
         fix(doc)
+
         return sql`UPDATE plans SET doc = ${JSON.stringify(doc)} WHERE id = ${row.id}`
       },
       { discard: true }
@@ -98,6 +100,7 @@ const MIGRATIONS: ReadonlyArray<
         if (meal["state"] === undefined) {
           meal["state"] = meal["cooked"] ? { _tag: "Cooked", on: meal["date"] } : { _tag: "Planned" }
         }
+
         delete meal["cooked"]
       })
       tasks.forEach((task) => {
@@ -113,6 +116,7 @@ const MIGRATIONS: ReadonlyArray<
                 ? { _tag: "Placed", ...(order["eta"] !== undefined ? { eta: order["eta"] } : {}) }
                 : { _tag: "Proposed" }
         }
+
         delete order["status"]
         delete order["eta"]
       })
@@ -137,9 +141,11 @@ const MIGRATIONS: ReadonlyArray<
 export const migrate = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient
   yield* sql`CREATE TABLE IF NOT EXISTS _migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT (datetime('now')))`
+
   const applied = new Set(
     (yield* sql`SELECT name FROM _migrations`).map((r) => decodeNameRow(r).name)
   )
+
   yield* Effect.forEach(
     MIGRATIONS.filter(([name]) => !applied.has(name)),
     ([name, up]) =>
@@ -159,9 +165,12 @@ const migratePlanDoc = (doc: unknown): unknown => {
   if (typeof doc !== "object" || doc === null || "items" in doc) return doc
   const record: Record<string, unknown> = { ...doc }
   const { meals, tasks, ...rest } = record
+
   if (!Array.isArray(meals) || !Array.isArray(tasks)) return doc
+
   const tagged = (tag: string) => (entry: unknown) =>
     typeof entry === "object" && entry !== null ? { _tag: tag, ...entry } : entry
+
   return {
     ...rest,
     items: [...meals.map(tagged("Cook")), ...tasks.map(tagged("Prep"))]

@@ -19,6 +19,7 @@ const meta = {
 } satisfies Meta<typeof PlanningGuidanceForm>
 
 export default meta
+
 type Story = StoryObj<typeof meta>
 
 export const Guidance: Story = {

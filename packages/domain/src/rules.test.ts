@@ -31,6 +31,7 @@ describe("quantity arithmetic", () => {
   it("adds same units", () => {
     const sum = addQuantities(grams(100), grams(50))
     expect(Result.isSuccess(sum)).toBe(true)
+
     if (Result.isSuccess(sum)) expect(sum.success).toEqual(grams(150))
   })
   it("refuses to add grams to pieces", () => {
@@ -71,6 +72,7 @@ describe("consumeForCook (MealCooked rule)", () => {
       makePortionCount(2),
       makePortionCount(4)
     )
+
     expect(shortfalls).toHaveLength(0)
     const rice = stockAfter.find((s) => s.ingredientId === "i-rice")
     expect(rice?.quantity).toEqual(grams(700))
@@ -85,6 +87,7 @@ describe("consumeForCook (MealCooked rule)", () => {
       makePortionCount(1),
       makePortionCount(1)
     )
+
     expect(shortfalls).toHaveLength(1)
     expect(shortfalls.at(0)?.ingredientId).toBe("i-chicken")
     expect(stockAfter.find((s) => s.ingredientId === "i-chicken")).toBeUndefined()
@@ -113,6 +116,7 @@ describe("measurement conversions", () => {
     density: makeGramsPerMillilitre(1.2),
     tareGrams: makeGrams(500)
   }
+
   const thighs = { pieceMassGrams: makeGrams(250) }
 
   it("kitchen volume units canonicalize to millilitres", () => {
@@ -154,9 +158,11 @@ describe("consumeForCook with earned conversions", () => {
         quantity: { _tag: "Mass", grams: makeGrams(1000) }
       }
     ]
+
     const profiles = new Map([
       [makeIngredientId("i-thigh"), { pieceMassGrams: makeGrams(250) }]
     ])
+
     const { stockAfter, shortfalls } = consumeForCook(
       stock,
       [{ ingredientId: makeIngredientId("i-thigh"), quantity: { _tag: "Pieces", count: makeCount(2) } }],
@@ -164,6 +170,7 @@ describe("consumeForCook with earned conversions", () => {
       makePortionCount(1),
       profiles
     )
+
     expect(shortfalls).toHaveLength(0)
     expect(stockAfter.at(0)?.quantity).toEqual({ _tag: "Mass", grams: 500 })
   })
@@ -178,12 +185,14 @@ describe("consumeForCook with earned conversions", () => {
         quantity: { _tag: "Mass", grams: makeGrams(500) }
       }
     ]
+
     const { stockAfter, shortfalls } = consumeForCook(
       stock,
       [{ ingredientId: makeIngredientId("i-soy"), quantity: volumeOf(1, "tbsp") }],
       makePortionCount(1),
       makePortionCount(1)
     )
+
     expect(shortfalls).toHaveLength(1)
     expect(stockAfter.at(0)?.quantity).toEqual({ _tag: "Mass", grams: 500 })
   })

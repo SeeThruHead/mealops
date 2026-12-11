@@ -14,6 +14,7 @@ export function Query<A, E>({
   children: (value: A) => ReactNode
 }) {
   if (AsyncResult.isSuccess(result)) return <>{children(result.value)}</>
+
   if (AsyncResult.isFailure(result)) {
     return (
       <ErrorState
@@ -22,5 +23,6 @@ export function Query<A, E>({
       />
     )
   }
+
   return <LoadingState rows={rows} />
 }

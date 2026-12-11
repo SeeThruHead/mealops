@@ -61,21 +61,26 @@ describe("Pantry", () => {
             quantity: pieces(1)
           }
         ])
+
         return yield* pantry.wholePantry()
       })
     )
+
     expect(after.map((i) => i.ingredientId).toSorted()).toEqual(["i-carcass", "i-chicken-breast"])
   })
 
   it("flags staples below par with how empty they are", async () => {
     const par = new Map<IngredientId, Quantity>([[makeIngredientId("i-soy"), grams(500)]])
+
     const low = await runWith(
       [soySauce],
       Effect.gen(function* () {
         const pantry = yield* Pantry
+
         return yield* pantry.belowPar(par)
       })
     )
+
     expect(low).toHaveLength(1)
     expect(low.at(0)?.fraction).toBeCloseTo(0.24)
   })
@@ -86,9 +91,11 @@ describe("Pantry", () => {
       Effect.gen(function* () {
         const pantry = yield* Pantry
         yield* pantry.correctStock(soySauce.id, grams(0))
+
         return yield* pantry.wholePantry()
       })
     )
+
     expect(all).toHaveLength(0)
   })
 })

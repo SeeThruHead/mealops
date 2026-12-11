@@ -50,9 +50,11 @@ describe("Planning", () => {
       [basePlan("p-active", "active")],
       Effect.gen(function* () {
         const planning = yield* Planning
+
         return yield* planning.draftWeek(basePlan("p-new", "draft")).pipe(Effect.flip)
       })
     )
+
     expect(err._tag).toBe("WeekAlreadyPlanned")
   })
 
@@ -62,9 +64,11 @@ describe("Planning", () => {
       Effect.gen(function* () {
         const planning = yield* Planning
         yield* planning.draftWeek({ ...basePlan("p-new", "draft"), theme: "new theme" })
+
         return yield* planning.allPlans()
       })
     )
+
     expect(plans).toHaveLength(1)
     expect(plans.at(0)?.theme).toBe("new theme")
     expect(plans.at(0)?.id).toBe("p-old")
@@ -76,9 +80,11 @@ describe("Planning", () => {
       Effect.gen(function* () {
         const planning = yield* Planning
         yield* planning.activateWeek(makePlanId("p-1"))
+
         return yield* planning.planFor(makeDateISO("2026-07-23"))
       })
     )
+
     expect(found.status).toBe("active")
   })
 
@@ -87,13 +93,16 @@ describe("Planning", () => {
       [basePlan("p-1", "active")],
       Effect.gen(function* () {
         const planning = yield* Planning
+
         const swapped = yield* planning.swapMeal(makePlanId("p-1"), makeMealId("m-1"), {
           recipeId: makeRecipeId("r-reheat-braise"),
           cookKind: "reheat"
         })
+
         return cooksOf(swapped.items).at(0)
       })
     )
+
     expect(result?.recipeId).toBe("r-reheat-braise")
     expect(result?.cookKind).toBe("reheat")
 
@@ -108,11 +117,13 @@ describe("Planning", () => {
       ],
       Effect.gen(function* () {
         const planning = yield* Planning
+
         return yield* planning
           .swapMeal(makePlanId("p-1"), makeMealId("m-1"), { cookKind: "no-cook" })
           .pipe(Effect.flip)
       })
     )
+
     expect(err._tag).toBe("MealAlreadyHappened")
   })
 
@@ -122,9 +133,11 @@ describe("Planning", () => {
       Effect.gen(function* () {
         const planning = yield* Planning
         const updated = yield* planning.removeMeal(makePlanId("p-1"), makeMealId("m-1"))
+
         return cooksOf(updated.items)
       })
     )
+
     expect(meals).toHaveLength(0)
 
     const err = await run(
@@ -138,18 +151,22 @@ describe("Planning", () => {
       ],
       Effect.gen(function* () {
         const planning = yield* Planning
+
         return yield* planning.removeMeal(makePlanId("p-1"), makeMealId("m-1")).pipe(Effect.flip)
       })
     )
+
     expect(err._tag).toBe("MealAlreadyHappened")
 
     const missing = await run(
       [basePlan("p-1", "active")],
       Effect.gen(function* () {
         const planning = yield* Planning
+
         return yield* planning.removeMeal(makePlanId("p-1"), makeMealId("m-ghost")).pipe(Effect.flip)
       })
     )
+
     expect(missing._tag).toBe("MealNotFound")
   })
 
@@ -161,6 +178,7 @@ describe("Planning", () => {
       title: "Whisk & freeze a pint",
       state: { _tag: "Open" } as const
     }
+
     const result = await run(
       [basePlan("p-1", "active")],
       Effect.gen(function* () {
@@ -169,9 +187,11 @@ describe("Planning", () => {
         const dupe = yield* planning.addTask(makePlanId("p-1"), task).pipe(Effect.flip)
         const removed = yield* planning.removeTask(makePlanId("p-1"), makeTaskId("t-new"))
         const missing = yield* planning.removeTask(makePlanId("p-1"), makeTaskId("t-new")).pipe(Effect.flip)
+
         return { withTask, dupe, removed, missing }
       })
     )
+
     expect(prepsOf(result.withTask.items).map((t) => t.id)).toEqual(["t-new"])
     expect(result.dupe._tag).toBe("PlanAmendmentRejected")
     expect(prepsOf(result.removed.items)).toHaveLength(0)
@@ -183,9 +203,11 @@ describe("Planning", () => {
       [basePlan("p-1", "active")],
       Effect.gen(function* () {
         const planning = yield* Planning
+
         return yield* planning.planFor(makeDateISO("2026-07-17"))
       })
     )
+
     expect(upcoming.id).toBe("p-1")
   })
 
@@ -194,9 +216,11 @@ describe("Planning", () => {
       [basePlan("p-1", "active")],
       Effect.gen(function* () {
         const planning = yield* Planning
+
         return yield* planning.rescheduleItem(makePlanId("p-1"), "m-1", makeDateISO("2026-07-23"))
       })
     )
+
     expect(cooksOf(moved.items)).toHaveLength(1)
     expect(cooksOf(moved.items)[0]?.id).toBe("m-1")
     expect(cooksOf(moved.items)[0]?.date).toBe("2026-07-23")
@@ -204,6 +228,7 @@ describe("Planning", () => {
 
   it("a cooked meal cannot be rescheduled", async () => {
     const cooked = basePlan("p-1", "active")
+
     const err = await run(
       [
         {
@@ -215,16 +240,19 @@ describe("Planning", () => {
       ],
       Effect.gen(function* () {
         const planning = yield* Planning
+
         return yield* planning
           .rescheduleItem(makePlanId("p-1"), "m-1", makeDateISO("2026-07-23"))
           .pipe(Effect.flip)
       })
     )
+
     expect(err._tag).toBe("ItemAlreadySettled")
   })
 
   it("slipping a day pushes it and everything after forward, leaving settled items put", async () => {
     const base = basePlan("p-1", "active")
+
     const outcome = await run(
       [
         {
@@ -253,9 +281,11 @@ describe("Planning", () => {
       ],
       Effect.gen(function* () {
         const planning = yield* Planning
+
         return yield* planning.slipDay(makePlanId("p-1"), makeDateISO("2026-07-21"), 1)
       })
     )
+
     expect(outcome.moved).toEqual(["m-1", "t-later"])
     expect(outcome.stranded).toHaveLength(0)
     const byId = new Map<string, string>(outcome.plan.items.map((i) => [i.id, i.date]))
@@ -270,7 +300,9 @@ describe("Planning", () => {
       weekStart: makeWeekStart("2026-07-26"),
       items: []
     }
+
     const base = basePlan("p-1", "active")
+
     const outcome = await run(
       [
         {
@@ -281,9 +313,11 @@ describe("Planning", () => {
       ],
       Effect.gen(function* () {
         const planning = yield* Planning
+
         return yield* planning.slipDay(makePlanId("p-1"), makeDateISO("2026-07-25"), 1)
       })
     )
+
     expect(outcome.moved).toHaveLength(0)
     expect(outcome.stranded).toEqual([
       { itemId: "m-1", reason: "2026-07-26 belongs to plan p-2" }
@@ -295,9 +329,11 @@ describe("Planning", () => {
       [],
       Effect.gen(function* () {
         const planning = yield* Planning
+
         return yield* planning.planFor(makeDateISO("2026-07-23")).pipe(Effect.flip)
       })
     )
+
     expect(err._tag).toBe("NoCurrentPlan")
   })
 })

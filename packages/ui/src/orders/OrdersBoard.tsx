@@ -22,9 +22,11 @@ export function OrdersBoard({ orders }: OrdersBoardProps) {
 
   const filtered =
     vendorFilter === "all" ? orders : orders.filter((o) => o.vendorName === vendorFilter)
+
   const active = [...filtered]
     .filter((o) => o.status !== "arrived")
     .sort((a, b) => (a.orderByDate < b.orderByDate ? -1 : 1))
+
   const history = filtered.filter((o) => o.status === "arrived")
   const [hero, ...upcoming] = active
 

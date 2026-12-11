@@ -12,6 +12,7 @@ describe("decodePayload", () => {
     const value = await Effect.runPromise(
       decodePayload(Ingredient, Option.some(good), Option.none())
     )
+
     expect(value.name).toBe("Quinoa")
   })
 

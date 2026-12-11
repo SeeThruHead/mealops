@@ -38,6 +38,7 @@ import { appearanceSaveMut, guidanceUpdateMut, householdSaveMut, vendorRemoveMut
 export function CalendarContainer({ onSelectDay }: { onSelectDay: (date: string) => void }) {
   const planResult = useAtomValue(planAtom)
   const retry = useAtomRefresh(planAtom)
+
   return (
     <Query result={planResult} onRetry={retry} rows={3}>
       {(plan) =>
@@ -62,6 +63,7 @@ function CalendarView({ plan, onSelectDay }: { plan: WeekPlan; onSelectDay: (dat
   const planMeals = cooksOf(plan.items)
   const planTasks = prepsOf(plan.items)
   const dates = [...new Set(planMeals.map((m) => m.date))]
+
   const days = dates.map((d) => ({
     date: d,
     isDraft: plan.status === "draft",
@@ -102,6 +104,7 @@ function CalendarView({ plan, onSelectDay }: { plan: WeekPlan; onSelectDay: (dat
 export function RecipesContainer() {
   const recipesResult = useAtomValue(recipesAtom)
   const retry = useAtomRefresh(recipesAtom)
+
   return (
     <Query result={recipesResult} onRetry={retry} rows={4}>
       {(recipes) =>
@@ -176,6 +179,7 @@ export function RecipeViewer({ recipe }: { recipe: Recipe }) {
 export function OrdersContainer() {
   const planResult = useAtomValue(planAtom)
   const retry = useAtomRefresh(planAtom)
+
   return (
     <Query result={planResult} onRetry={retry} rows={3}>
       {(plan) => (plan === null ? <EmptyState icon="🛒" title="No active plan" /> : <OrdersView plan={plan} />)}
@@ -225,6 +229,7 @@ function OrdersView({ plan }: { plan: import("@mealops/domain/entities").WeekPla
 export function JournalContainer() {
   const notesResult = useAtomValue(journalAtom)
   const retry = useAtomRefresh(journalAtom)
+
   return (
     <Query result={notesResult} onRetry={retry} rows={3}>
       {(notes) => <JournalView notes={notes} />}
@@ -258,6 +263,7 @@ function VendorSection() {
   const vendors = valueOr(useAtomValue(vendorsAtom), [])
   const save = useAtomSet(vendorSaveMut)
   const remove = useAtomSet(vendorRemoveMut)
+
   return (
     <VendorManager
       vendors={vendors.map((v) => ({
@@ -292,7 +298,9 @@ function VendorSection() {
 function AppearanceSection() {
   const appearance = valueOrNull(useAtomValue(appearanceAtom))
   const save = useAtomSet(appearanceSaveMut)
+
   if (!appearance) return null
+
   return (
     <PalettePicker
       value={appearance.palette}
@@ -304,6 +312,7 @@ function AppearanceSection() {
 export function SettingsContainer() {
   const guidanceResult = useAtomValue(guidanceAtom)
   const retry = useAtomRefresh(guidanceAtom)
+
   return (
     <Query result={guidanceResult} onRetry={retry} rows={2}>
       {(guidance) => <SettingsView guidance={guidance} />}

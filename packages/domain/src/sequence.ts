@@ -17,6 +17,7 @@ export const LeadDays = Schema.Number.check(
   Schema.isInt(),
   Schema.isBetween({ minimum: 0, maximum: 7 })
 ).pipe(Schema.brand("LeadDays"))
+
 export type LeadDays = typeof LeadDays.Type
 
 export const OwnedPrep = Schema.Struct({
@@ -26,6 +27,7 @@ export const OwnedPrep = Schema.Struct({
   leadDays: LeadDays,
   state: TaskState
 })
+
 export type OwnedPrep = typeof OwnedPrep.Type
 
 export const QueuedMeal = Schema.TaggedStruct("Meal", {
@@ -37,6 +39,7 @@ export const QueuedMeal = Schema.TaggedStruct("Meal", {
   prep: Schema.Array(OwnedPrep),
   state: CookState
 })
+
 export type QueuedMeal = typeof QueuedMeal.Type
 
 export const QueuedMake = Schema.TaggedStruct("Make", {
@@ -45,6 +48,7 @@ export const QueuedMake = Schema.TaggedStruct("Make", {
   batches: PortionCount,
   state: MakeState
 })
+
 export type QueuedMake = typeof QueuedMake.Type
 
 export const QueuedPrep = Schema.TaggedStruct("Prep", {
@@ -53,9 +57,11 @@ export const QueuedPrep = Schema.TaggedStruct("Prep", {
   details: Schema.optionalKey(Schema.String),
   state: TaskState
 })
+
 export type QueuedPrep = typeof QueuedPrep.Type
 
 export const QueueEntry = Schema.Union([QueuedMeal, QueuedMake, QueuedPrep]).pipe(Schema.toTaggedUnion("_tag"))
+
 export type QueueEntry = typeof QueueEntry.Type
 
 export const isQueuedMeal = Schema.is(QueuedMeal)
@@ -67,6 +73,7 @@ export const FixedDay = Schema.Struct({
   reason: Schema.String.check(Schema.isNonEmpty()),
   entries: Schema.Array(QueueEntry)
 })
+
 export type FixedDay = typeof FixedDay.Type
 
 const allUnique = (ids: ReadonlyArray<string>): boolean => new Set(ids).size === ids.length
@@ -96,6 +103,7 @@ export const FlowPlan = Schema.Struct({
       allUnique(p.fixedDays.map((d) => d.date)) || "a date can have at most one fixed day"
   )
 )
+
 export type FlowPlan = typeof FlowPlan.Type
 
 const SLOT_RANK: Record<string, number> = {
@@ -145,6 +153,7 @@ export const queueFromDatedItems = (items: ReadonlyArray<DayItem>): ReadonlyArra
 export const DayShape = Schema.Struct({
   slots: Schema.Array(MealSlot).check(Schema.isNonEmpty())
 })
+
 export type DayShape = typeof DayShape.Type
 
 export interface PlacedPrep {
@@ -174,9 +183,11 @@ interface Bucket {
 
 const bucketQueue = (queue: ReadonlyArray<QueueEntry>, perDay: number): ReadonlyArray<Bucket> => {
   const empty: Bucket = { meals: [], makes: [], tasks: [] }
+
   const filled = queue.reduce((buckets: ReadonlyArray<Bucket>, entry) => {
     const head = buckets.at(-1) ?? empty
     const rest = buckets.slice(0, -1)
+
     return isQueuedMake(entry)
       ? [...rest, { ...head, makes: [...head.makes, entry] }]
       : isQueuedPrep(entry)
@@ -185,6 +196,7 @@ const bucketQueue = (queue: ReadonlyArray<QueueEntry>, perDay: number): Readonly
           ? [...rest, { ...head, meals: [...head.meals, entry] }]
           : [...buckets, { meals: [entry], makes: [], tasks: [] }]
   }, [empty])
+
   return filled.filter((b) => b.meals.length + b.makes.length + b.tasks.length > 0)
 }
 
@@ -234,6 +246,7 @@ export const projectQueue = (
         .map((prep) => {
           const wanted = addDays(day.date, -prep.leadDays)
           const late = wanted < today
+
           return { prep, forMeal: meal.id, on: late ? today : wanted, late }
         })
     )

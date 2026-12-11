@@ -32,6 +32,7 @@ const basisFromQuantity = (q: Quantity): { basisAmount: number; basisUnit: "g" |
 export function PantryContainer() {
   const stockResult = useAtomValue(pantryAtom)
   const retry = useAtomRefresh(pantryAtom)
+
   return (
     <Query result={stockResult} onRetry={retry} rows={5}>
       {(stock) => <PantryView stock={stock} />}
@@ -43,12 +44,14 @@ function PantryView({ stock }: { stock: ReadonlyArray<StockHolding> }) {
   const ingredients = valueOr(useAtomValue(ingredientsAtom), [])
   const nameOf = new Map(ingredients.map((i) => [i.id, i.name]))
   const categoryOf = new Map(ingredients.map((i) => [i.id, i.category]))
+
   const parOf = new Map(
     ingredients.flatMap((i) => (i.parLevel !== undefined ? [[i.id, i.parLevel] as const] : []))
   )
 
   const items: ReadonlyArray<PantryItem> = stock.map((s) => {
       const par = parOf.get(s.ingredientId)
+
       return {
         id: s.id,
         ingredientId: s.ingredientId,
@@ -65,9 +68,11 @@ function PantryView({ stock }: { stock: ReadonlyArray<StockHolding> }) {
 
   const forecast = valueOr(useAtomValue(pantryForecastAtom), [])
   const saveIngredient = useAtomSet(ingredientSaveMut)
+
   const ingredientById = new Map<string, (typeof ingredients)[number]>(
     ingredients.map((i) => [i.id, i])
   )
+
   const configs: ReadonlyMap<string, IngredientConfigVM> = new Map(
     ingredients.map((i) => [
       i.id,
@@ -97,12 +102,15 @@ function PantryView({ stock }: { stock: ReadonlyArray<StockHolding> }) {
       configs={configs}
       onSaveConfig={(v) => {
         const existing = ingredientById.get(v.id)
+
         if (existing === undefined) return
+
         const measurement = {
           ...(v.density !== undefined ? { density: makeGramsPerMillilitre(v.density) } : {}),
           ...(v.pieceMassGrams !== undefined ? { pieceMassGrams: makeGrams(v.pieceMassGrams) } : {}),
           ...(v.tareGrams !== undefined ? { tareGrams: makeGrams(v.tareGrams) } : {})
         }
+
         saveIngredient({
           ingredient: {
             ...existing,

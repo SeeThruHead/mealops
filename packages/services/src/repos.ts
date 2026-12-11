@@ -22,22 +22,26 @@ export const stockRepoInMemory = (
   Layer.effect(StockRepo)(
     Effect.sync(() => {
       const items = new Map<StockItemId, StockHolding>(initial.map((i) => [i.id, i]))
+
       return {
         all: () => Effect.sync(() => [...items.values()]),
         get: (id) =>
           Effect.suspend(() => {
             const item = items.get(id)
+
             return item ? Effect.succeed(item) : Effect.fail(new StockNotFound({ id }))
           }),
         upsert: (item) =>
           Effect.sync(() => {
             items.set(item.id, item)
+
             return item
           }),
         remove: (id) =>
           Effect.suspend(() => {
             if (!items.has(id)) return Effect.fail(new StockNotFound({ id }))
             items.delete(id)
+
             return Effect.void
           }),
         replaceAll: (next) =>
@@ -71,16 +75,19 @@ export const recipeRepoInMemory = (
   Layer.effect(RecipeRepo)(
     Effect.sync(() => {
       const recipes = new Map<RecipeId, Recipe>(initial.map((r) => [r.id, r]))
+
       return {
         all: () => Effect.sync(() => [...recipes.values()]),
         get: (id) =>
           Effect.suspend(() => {
             const r = recipes.get(id)
+
             return r ? Effect.succeed(r) : Effect.fail(new RecipeNotFound({ id }))
           }),
         upsert: (recipe) =>
           Effect.sync(() => {
             recipes.set(recipe.id, recipe)
+
             return recipe
           }),
         remove: (id) =>
@@ -109,16 +116,19 @@ export const planRepoInMemory = (
   Layer.effect(PlanRepo)(
     Effect.sync(() => {
       const plans = new Map<PlanId, WeekPlan>(initial.map((p) => [p.id, p]))
+
       return {
         all: () => Effect.sync(() => [...plans.values()]),
         get: (id) =>
           Effect.suspend(() => {
             const p = plans.get(id)
+
             return p ? Effect.succeed(p) : Effect.fail(new PlanNotFound({ id }))
           }),
         upsert: (plan) =>
           Effect.sync(() => {
             plans.set(plan.id, plan)
+
             return plan
           })
       } satisfies PlanRepoApi
@@ -148,16 +158,19 @@ export const ingredientRepoInMemory = (
   Layer.effect(IngredientRepo)(
     Effect.sync(() => {
       const items = new Map<IngredientId, Ingredient>(initial.map((i) => [i.id, i]))
+
       return {
         all: () => Effect.sync(() => [...items.values()]),
         get: (id) =>
           Effect.suspend(() => {
             const i = items.get(id)
+
             return i ? Effect.succeed(i) : Effect.fail(new IngredientNotFound({ id }))
           }),
         upsert: (ingredient) =>
           Effect.sync(() => {
             items.set(ingredient.id, ingredient)
+
             return ingredient
           })
       } satisfies IngredientRepoApi
@@ -188,16 +201,19 @@ export const vendorRepoInMemory = (
   Layer.effect(VendorRepo)(
     Effect.sync(() => {
       const items = new Map<VendorId, Vendor>(initial.map((v) => [v.id, v]))
+
       return {
         all: () => Effect.sync(() => [...items.values()]),
         get: (id) =>
           Effect.suspend(() => {
             const v = items.get(id)
+
             return v ? Effect.succeed(v) : Effect.fail(new VendorNotFound({ id }))
           }),
         upsert: (vendor) =>
           Effect.sync(() => {
             items.set(vendor.id, vendor)
+
             return vendor
           }),
         remove: (id) =>
@@ -225,10 +241,12 @@ export const journalRepoInMemory = (
   Layer.effect(JournalRepo)(
     Effect.sync(() => {
       const notes = new Map<string, JournalNote>(initial.map((n) => [n.id, n]))
+
       return {
         append: (note) =>
           Effect.sync(() => {
             notes.set(note.id, note)
+
             return note
           }),
         newestFirst: () =>
@@ -256,6 +274,7 @@ export const householdRepoInMemory = (initial?: Household): Layer.Layer<Househol
   Layer.effect(HouseholdRepo)(
     Effect.sync(() => {
       let household: Household | undefined = initial
+
       return {
         get: () =>
           Effect.suspend(() =>
@@ -264,6 +283,7 @@ export const householdRepoInMemory = (initial?: Household): Layer.Layer<Househol
         save: (h) =>
           Effect.sync(() => {
             household = h
+
             return h
           })
       } satisfies HouseholdRepoApi

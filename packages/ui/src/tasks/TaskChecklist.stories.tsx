@@ -12,6 +12,7 @@ const sundayTasks: ReadonlyArray<KitchenTask> = [
 
 function Harness() {
   const [tasks, setTasks] = useState(sundayTasks)
+
   return (
     <KitchenSchedule
       dayLabel="Sunday Jul 20"
@@ -29,6 +30,7 @@ const meta = {
 } satisfies Meta<typeof Harness>
 
 export default meta
+
 type Story = StoryObj<typeof meta>
 
 export const SundayReset: Story = {

@@ -56,6 +56,7 @@ describe("projectQueue", () => {
         { id: "t-pint", title: "Whisk & freeze a pint", leadDays: 1, state: { _tag: "Open" } }
       ])
     ]
+
     const p = plan(withPrep)
     expect(layout(p, "2026-07-21")).toEqual([
       "2026-07-21: m-1+m-2+m-3+t-pint",
@@ -75,6 +76,7 @@ describe("projectQueue", () => {
       [meal("m-1", "r-a"), meal("m-2", "r-b")],
       [{ date: "2026-07-22", reason: "eating out", entries: [] }]
     )
+
     const days = project(p, "2026-07-22").days
     expect(days.map((d) => `${d.date}:${d.meals.length}`)).toEqual(["2026-07-22:0", "2026-07-23:2"])
   })
@@ -84,6 +86,7 @@ describe("projectQueue", () => {
       [meal("m-1", "r-a"), meal("m-2", "r-b")],
       [{ date: "2026-07-26", reason: "roast day", entries: [meal("m-roast", "r-roast")] }]
     )
+
     const days = project(p, "2026-07-25").days
     expect(days.map((d) => `${d.date}:${d.meals.map((m) => m.id).join(",")}`)).toEqual([
       "2026-07-25:m-1,m-2",
@@ -97,6 +100,7 @@ describe("projectQueue", () => {
         { id: "t-late", title: "Thaw the patties", leadDays: 1, state: { _tag: "Open" } }
       ])
     ])
+
     const projection = project(p, "2026-07-21")
     expect(projection.latePrep.map((x) => x.prep.id)).toEqual(["t-late"])
     expect(projection.days.at(0)?.prep.map((x) => x.prep.id)).toEqual(["t-late"])
@@ -148,6 +152,7 @@ describe("projectQueue", () => {
         state: { _tag: "Open" as const }
       }
     ]
+
     const queue = queueFromDatedItems(dated)
     expect(queue.map((e) => e.id)).toEqual(["t-1", "m-lunch", "m-dinner"])
     expect(queue.every((e) => !("date" in e))).toBe(true)

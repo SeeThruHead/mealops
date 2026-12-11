@@ -43,16 +43,20 @@ export const pantryLive: Layer.Layer<Pantry, never, StockRepo> = Layer.effect(Pa
         Effect.gen(function* () {
           yield* repo.get(sourceId)
           yield* repo.remove(sourceId)
+
           return yield* Effect.forEach(products, (p) => repo.upsert(p))
         }),
 
       correctStock: (id, quantity) =>
         Effect.gen(function* () {
           const item = yield* repo.get(id)
+
           if (quantityIsEmpty(quantity)) {
             yield* repo.remove(id)
+
             return null
           }
+
           return yield* repo.upsert({ ...item, quantity })
         }),
 
@@ -66,7 +70,9 @@ export const pantryLive: Layer.Layer<Pantry, never, StockRepo> = Layer.effect(Pa
                   (sum, i) => sum + amountOf(i.quantity),
                   0
                 )
+
               const have: Quantity = withAmount(par, total)
+
               return isBelowPar(have, par)
                 ? [
                     {
@@ -80,6 +86,7 @@ export const pantryLive: Layer.Layer<Pantry, never, StockRepo> = Layer.effect(Pa
           )
         )
     } satisfies PantryApi
+
     return {
       wholePantry: Effect.fn("Pantry.wholePantry")(api.wholePantry),
       inLocation: Effect.fn("Pantry.inLocation")(api.inLocation),

@@ -8,6 +8,7 @@ const meta = {
 } satisfies Meta<typeof CookTypeBadge>
 
 export default meta
+
 type Story = StoryObj<typeof meta>
 
 export const Cook: Story = {
@@ -23,12 +24,14 @@ export const Reheat: Story = {
     await expect(canvas.getByText("Reheat")).toBeInTheDocument()
   }
 }
+
 export const NoCook: Story = {
   args: { cookType: "no-cook" },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("No cook")).toBeInTheDocument()
   }
 }
+
 export const Prep: Story = {
   args: { cookType: "prep" },
   play: async ({ canvas }) => {

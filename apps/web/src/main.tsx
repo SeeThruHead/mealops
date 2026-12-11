@@ -8,6 +8,7 @@ import { ThemeRoot } from "./ThemeRoot.tsx"
 import { App } from "./App.tsx"
 
 const rootElement = document.getElementById("root")
+
 if (rootElement === null) throw new Error("root element missing")
 
 ReactDOM.createRoot(rootElement).render(

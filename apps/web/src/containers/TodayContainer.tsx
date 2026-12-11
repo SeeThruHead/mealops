@@ -30,16 +30,19 @@ export function TodayContainer({
   if (AsyncResult.isFailure(planResult)) {
     return <ErrorState detail="Could not reach the MealOps server." onRetry={refreshPlan} />
   }
+
   if (!AsyncResult.isSuccess(planResult)) return <LoadingState rows={4} />
   const plan = planResult.value
   const planMeals = plan === null ? [] : cooksOf(plan.items)
   const planTasks = plan === null ? [] : prepsOf(plan.items)
 
   const recipeById = new Map(recipes.map((r) => [r.id, r]))
+
   const meals = planMeals
     .filter((m) => m.date === date)
     .map((m) => {
       const recipe = recipeById.get(m.recipeId)
+
       return {
         id: m.id,
         title: recipe?.name ?? m.recipeId,
@@ -95,23 +98,28 @@ export function TodayContainer({
       nudges={[]}
       onMealCooked={(mealId) => {
         const meal = planMeals.find((m) => m.id === mealId)
+
         if (plan && meal) cook({ planId: plan.id, mealId: meal.id, date })
       }}
       onOpenRecipe={(mealId) => {
         const meal = planMeals.find((m) => (m.id) === mealId)
+
         if (meal) onOpenRecipe(meal.recipeId)
       }}
       onTaskToggle={(taskId) => {
         const task = planTasks.find((t) => t.id === taskId)
+
         if (plan && task) completeTask({ planId: plan.id, taskId: task.id })
       }}
       onThawToggle={() => {}}
       onOrderPlaced={(orderId) => {
         const order = plan?.orders.find((o) => o.id === orderId)
+
         if (plan && order) placeOrder({ planId: plan.id, orderId: order.id })
       }}
       onOrderArrived={(orderId) => {
         const order = plan?.orders.find((o) => o.id === orderId)
+
         if (plan && order) arriveOrder({ planId: plan.id, orderId: order.id, date })
       }}
     />

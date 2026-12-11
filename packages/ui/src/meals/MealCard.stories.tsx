@@ -17,6 +17,7 @@ const meta = {
 } satisfies Meta<typeof MealCard>
 
 export default meta
+
 type Story = StoryObj<typeof meta>
 
 export const WokNight: Story = {

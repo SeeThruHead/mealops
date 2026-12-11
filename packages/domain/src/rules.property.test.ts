@@ -114,25 +114,33 @@ describe("consumeForCook properties", () => {
         fc.array(lineArb, { minLength: 1, maxLength: 4 }),
         (stock, lines) => {
           const recipe = recipeOf(lines)
+
           const { stockAfter, shortfalls } = consumeForCook(
             stock,
             recipe.ingredients,
             makePortionCount(1),
             makePortionCount(1)
           )
+
           const before = new Map(stock.map((s) => [s.id, amountOf(s.quantity)]))
           stockAfter.map((s) => {
             expect(amountOf(s.quantity)).toBeGreaterThan(0)
+
             return expect(amountOf(s.quantity)).toBeLessThanOrEqual(before.get(s.id) ?? 0)
           })
+
           const totalBefore = (ing: string) =>
             stock.filter((s) => String(s.ingredientId) === ing).reduce((n, s) => n + amountOf(s.quantity), 0)
+
           const totalAfter = (ing: string) =>
             stockAfter.filter((s) => String(s.ingredientId) === ing).reduce((n, s) => n + amountOf(s.quantity), 0)
+
           const need = lines.reduce((acc: ReadonlyMap<string, number>, line) => {
             const k = String(line.ingredientId)
+
             return new Map([...acc, [k, (acc.get(k) ?? 0) + amountOf(line.quantity)]])
           }, new Map<string, number>())
+
           ;[...need].map(([ing, needed]) =>
             expect(totalBefore(ing) - totalAfter(ing)).toBe(Math.min(needed, totalBefore(ing)))
           )

@@ -79,6 +79,7 @@ export function RecipeCard({
   )
 
   if (!onOpen) return card
+
   return (
     <UnstyledButton
       onClick={onOpen}

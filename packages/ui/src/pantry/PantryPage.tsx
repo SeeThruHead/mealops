@@ -35,6 +35,7 @@ export function PantryBrowser({ items, onConfigure }: {
   ].sort()
 
   const q = search.trim().toLowerCase()
+
   const filtered = [...items]
     .filter((i) => i.location === location)
     .filter((i) => (q === "" ? true : i.name.toLowerCase().includes(q)))
@@ -51,7 +52,11 @@ export function PantryBrowser({ items, onConfigure }: {
       <Group gap="sm" align="center">
         <SegmentedControl
           value={location}
-          onChange={(v) => { const loc = asStockLocation(v); if (loc) setLocation(loc) }}
+          onChange={(v) => {
+            const loc = asStockLocation(v)
+
+            if (loc) setLocation(loc)
+          }}
           data={LOCATIONS.map((loc) => ({
             value: loc,
             label: `${loc.charAt(0).toUpperCase() + loc.slice(1)} · ${count(loc)}`
@@ -67,7 +72,11 @@ export function PantryBrowser({ items, onConfigure }: {
         />
         <Select
           value={sort}
-          onChange={(v) => { const s = asPantrySort(v); if (s) setSort(s) }}
+          onChange={(v) => {
+            const s = asPantrySort(v)
+
+            if (s) setSort(s)
+          }}
           aria-label="Sort by"
           data={[
             { value: "name", label: "Name" },
@@ -108,6 +117,7 @@ export function PantryBrowser({ items, onConfigure }: {
 
 const categoryTone = (category: string): string => {
   const key = asIngredientCategory(category)
+
   return key ? tokens.ingredientCategory[key] : "stone"
 }
 
@@ -140,6 +150,7 @@ function GroupRows({ category, rows, onConfigure }: {
       </Table.Tr>
       {rows.map((item) => {
         const configureId = item.ingredientId
+
         return (
         <Table.Tr key={item.id}>
           <Table.Td>
@@ -191,6 +202,7 @@ export interface PantryPageProps {
 export function PantryPage({ items, forecast, configs, onSaveConfig }: PantryPageProps) {
   const [configuring, setConfiguring] = useState<string | null>(null)
   const active = configuring !== null ? (configs?.get(configuring) ?? null) : null
+
   return (
     <Stack maw={1360}>
       <Title order={2}>Pantry</Title>

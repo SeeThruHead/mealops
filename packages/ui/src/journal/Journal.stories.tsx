@@ -35,6 +35,7 @@ const meta = {
 } satisfies Meta<typeof JournalTimeline>
 
 export default meta
+
 type Story = StoryObj<typeof meta>
 
 export const Timeline: Story = {

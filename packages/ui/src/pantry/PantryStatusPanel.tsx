@@ -45,11 +45,14 @@ export function PantryStatusPanel({ items }: PantryStatusPanelProps) {
       </Group>
     )
   }
+
   return (
     <Stack gap="md">
       {TIERS.map((tier) => {
         const lines = items.filter((i) => i.tier === tier.key)
+
         if (lines.length === 0) return null
+
         return (
           <Stack key={tier.key} gap={6}>
             <Group gap={6} c={`${tier.color}.6`}>

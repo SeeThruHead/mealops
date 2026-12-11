@@ -7,6 +7,7 @@ const rtkFind = (
   pantry: ReadonlyArray<StockHolding>,
   ingredientId: string
 ): StockHolding | undefined => pantry.find((s) => s.ingredientId === ingredientId)
+
 import {
   makeDateISO,
   makeGrams,
@@ -105,9 +106,11 @@ describe("Kitchen", () => {
         const pantry = yield* Pantry
         const report = yield* kitchen.cookMeal(plan.id, makeMealId("m-braise"), makeDateISO("2026-07-21"))
         const fridge = yield* pantry.inLocation("fridge")
+
         return { report, fridge }
       })
     )
+
     expect(result.report.shortfalls).toHaveLength(0)
     expect(cooksOf(result.report.plan.items).at(0)?.state).toEqual({ _tag: "Cooked", on: "2026-07-21" })
     const chuck = result.fridge.find((s) => s.ingredientId === "i-chuck")
@@ -120,11 +123,13 @@ describe("Kitchen", () => {
       Effect.gen(function* () {
         const kitchen = yield* Kitchen
         yield* kitchen.cookMeal(plan.id, makeMealId("m-braise"), makeDateISO("2026-07-21"))
+
         return yield* kitchen
           .cookMeal(plan.id, makeMealId("m-braise"), makeDateISO("2026-07-21"))
           .pipe(Effect.flip)
       })
     )
+
     expect(outcome._tag).toBe("MealAlreadyCooked")
   })
 
@@ -145,6 +150,7 @@ describe("Kitchen", () => {
         }
       ]
     }
+
     const layer = Layer.mergeAll(kitchenLive, pantryLive).pipe(
       Layer.provide(
         Layer.mergeAll(
@@ -155,14 +161,17 @@ describe("Kitchen", () => {
         )
       )
     )
+
     const result = await Effect.runPromise(
       Effect.gen(function* () {
         const kitchen = yield* Kitchen
         const pantry = yield* Pantry
         const rep = yield* kitchen.cookMeal(reheatPlan.id, makeMealId("m-reheat"), makeDateISO("2026-07-22"))
+
         return { rep, pantry: yield* pantry.wholePantry() }
       }).pipe(Effect.provide(layer), Effect.orDie)
     )
+
     expect(cooksOf(result.rep.plan.items).at(0)?.state).toEqual({ _tag: "Cooked", on: "2026-07-22" })
     expect(result.rep.shortfalls).toHaveLength(0)
     expect(result.pantry).toEqual(stock)
@@ -172,9 +181,11 @@ describe("Kitchen", () => {
     const updated = await run(
       Effect.gen(function* () {
         const kitchen = yield* Kitchen
+
         return yield* kitchen.completeTask(plan.id, makeTaskId("t-butcher"))
       })
     )
+
     expect(prepsOf(updated.items).find((t) => t.id === "t-butcher")?.state).toEqual({ _tag: "Done" })
   })
 })
@@ -192,6 +203,7 @@ describe("Kitchen.makeItem (produce recipes)", () => {
     steps: ["Slice.", "Brine."],
     tags: ["make"]
   }
+
   const makePlan: WeekPlan = {
     id: makePlanId("p-make"),
     weekStart: makeWeekStart("2026-07-19"),
@@ -209,6 +221,7 @@ describe("Kitchen.makeItem (produce recipes)", () => {
     ],
     orders: []
   }
+
   const layer = Layer.mergeAll(kitchenLive, pantryLive).pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -226,9 +239,11 @@ describe("Kitchen.makeItem (produce recipes)", () => {
         const kitchen = yield* Kitchen
         const pantry = yield* Pantry
         const rep = yield* kitchen.makeItem(makePlan.id, makeTaskId("mk-1"), makeDateISO("2026-07-20"))
+
         return { rep, pantry: yield* pantry.wholePantry() }
       }).pipe(Effect.provide(layer), Effect.orDie)
     )
+
     expect(rtkFind(result.pantry, "i-pickled-onions")?.quantity).toEqual({ _tag: "Mass", grams: 600 })
     expect(rtkFind(result.pantry, "i-chuck")?.quantity).toEqual(grams(1100))
     expect(result.rep.shortfalls).toHaveLength(0)
@@ -238,6 +253,7 @@ describe("Kitchen.makeItem (produce recipes)", () => {
 
   it("a make against a recipe without yields is a typed error", async () => {
     const noYield: Recipe = { ...sauceRecipe, id: makeRecipeId("r-plain"), yields: undefined }
+
     const badPlan: WeekPlan = {
       ...makePlan,
       id: makePlanId("p-bad"),
@@ -252,6 +268,7 @@ describe("Kitchen.makeItem (produce recipes)", () => {
         }
       ]
     }
+
     const badLayer = Layer.mergeAll(kitchenLive, pantryLive).pipe(
       Layer.provide(
         Layer.mergeAll(
@@ -262,14 +279,17 @@ describe("Kitchen.makeItem (produce recipes)", () => {
         )
       )
     )
+
     const err = await Effect.runPromise(
       Effect.gen(function* () {
         const kitchen = yield* Kitchen
+
         return yield* kitchen
           .makeItem(badPlan.id, makeTaskId("mk-2"), makeDateISO("2026-07-20"))
           .pipe(Effect.flip)
       }).pipe(Effect.provide(badLayer), Effect.orDie)
     )
+
     expect(err._tag).toBe("RecipeYieldsNothing")
   })
 })

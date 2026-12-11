@@ -44,7 +44,8 @@
     ],
     "sth/no-tag-compare": "error",
     "sth/no-tag-literal": "error",
-    "sth/unknown-at-edge": "error"
+    "sth/unknown-at-edge": "error",
+    "sth/require-readable-spacing": "error"
   },
   "jsPlugins": [
     "./lint/mealops-plugin.ts",

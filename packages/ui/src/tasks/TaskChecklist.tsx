@@ -32,10 +32,12 @@ export function TaskChecklist({ tasks, onToggle }: TaskChecklistProps) {
       </Text>
     )
   }
+
   return (
     <Stack gap="xs">
       {tasks.map((task) => {
         const { color, icon, label } = kindConfig[task.kind]
+
         const checkbox = (
           <Checkbox
             size="md"
@@ -56,6 +58,7 @@ export function TaskChecklist({ tasks, onToggle }: TaskChecklistProps) {
             }
           />
         )
+
         return (
           <Card key={task.id} py="xs">
             {checkbox}
@@ -80,6 +83,7 @@ export interface KitchenScheduleProps {
 
 export function KitchenSchedule({ dayLabel, tasks, onToggle }: KitchenScheduleProps) {
   const done = tasks.filter((t) => t.done).length
+
   return (
     <Stack gap="xs">
       <Group justify="space-between">

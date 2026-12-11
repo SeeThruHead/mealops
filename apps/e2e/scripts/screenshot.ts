@@ -14,6 +14,7 @@ const { values, positionals } = parseArgs({
 })
 
 const out = positionals[0]
+
 if (!out) {
   console.error(
     'usage: bun scripts/screenshot.ts <out.png> [--url http://host:port] [--today YYYY-MM-DD] [--click "Button name"]...'
@@ -22,16 +23,20 @@ if (!out) {
 }
 
 const browser = await chromium.launch()
+
 const page = await browser.newPage({
   viewport: { width: Number(values.width), height: Number(values.height) }
 })
+
 if (values.today) {
   const today = values.today
   await page.addInitScript((d) => {
     Object.assign(globalThis, { __MEALOPS_TODAY__: d })
   }, today)
 }
+
 await page.goto(values.url, { waitUntil: "networkidle" })
+
 await values.click.reduce(
   (previous, name) =>
     previous.then(async () => {
@@ -40,6 +45,9 @@ await values.click.reduce(
     }),
   Promise.resolve()
 )
+
 await page.screenshot({ path: out })
+
 await browser.close()
+
 console.log(out)

@@ -53,6 +53,7 @@ export interface AppFrameProps {
 
 export function AppFrame({ nav = DEFAULT_NAV, activeKey, onNavigate, userName, children }: AppFrameProps) {
   const [opened, { toggle, close }] = useDisclosure()
+
   return (
     <AppShell
       header={{ height: 56 }}
@@ -115,6 +116,7 @@ export function AppFrame({ nav = DEFAULT_NAV, activeKey, onNavigate, userName, c
 
 function SchemeToggle() {
   const { colorScheme, toggleColorScheme } = useMantineColorScheme()
+
   return (
     <Button
       variant="subtle"

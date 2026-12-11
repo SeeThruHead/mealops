@@ -74,6 +74,7 @@ export function VendorManager({ vendors, onSave, onRemove }: VendorManagerProps)
                   data={kindOptions}
                   onChange={(k) => {
                     const kind = asAcquisitionKind(k)
+
                     if (kind) {
                       onSave({ ...v, kind, leadDays: kind === "Delivery" ? (v.leadDays ?? 2) : undefined })
                     }
@@ -119,7 +120,11 @@ export function VendorManager({ vendors, onSave, onRemove }: VendorManagerProps)
             label="Method"
             value={kind}
             data={kindOptions}
-            onChange={(k) => { const kind = asAcquisitionKind(k); if (kind) setKind(kind) }}
+            onChange={(k) => {
+              const kind = asAcquisitionKind(k)
+
+              if (kind) setKind(kind)
+            }}
             w={130}
           />
           {kind === "Delivery" && (

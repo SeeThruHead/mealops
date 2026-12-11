@@ -3,6 +3,7 @@ import { PALETTES, paletteDark, paletteTuples, type PaletteKey } from "./palette
 
 export const buildTokens = (key: PaletteKey) => {
   const p = PALETTES[key]
+
   return {
     palette: key,
     ground: p.ground,
@@ -34,8 +35,11 @@ export const buildTokens = (key: PaletteKey) => {
 export const tokens = buildTokens("hearth")
 
 export type MacroKey = keyof typeof tokens.macro
+
 export type StockLocation = keyof typeof tokens.stockLocation
+
 export type OrderStatusKey = keyof typeof tokens.orderStatus
+
 export type IngredientCategoryKey = keyof typeof tokens.ingredientCategory
 
 export const memberOf =
@@ -49,11 +53,13 @@ export const asStockLocation = memberOf(stockLocations)
 export const ingredientCategoryKeys = [
   "produce", "protein", "dairy", "grain", "sauce", "spice", "frozen", "staple", "other"
 ] as const satisfies ReadonlyArray<IngredientCategoryKey>
+
 export const asIngredientCategory = memberOf(ingredientCategoryKeys)
 
 export const surfaceResolver = (key: PaletteKey): CSSVariablesResolver => {
   const p = PALETTES[key]
   const d = paletteDark(p)
+
   return () => ({
     variables: {},
     light: {
@@ -74,13 +80,16 @@ export const surfaceResolver = (key: PaletteKey): CSSVariablesResolver => {
 export const buildTheme = (key: PaletteKey) => {
   const p = PALETTES[key]
   const t = paletteTuples(p)
+
   const colors: Record<string, MantineColorsTuple> = {
     terracotta: t.accent,
     sage: t.good,
     amber: t.warn,
     stone: t.neutral
   }
+
   const built = buildTokens(key)
+
   return createTheme({
     primaryColor: "terracotta",
     primaryShade: 5,
@@ -111,4 +120,5 @@ export const buildTheme = (key: PaletteKey) => {
 export const mealopsTheme = buildTheme("hearth")
 
 export type { MantineTheme }
+
 export { PALETTES, paletteKeys, type Palette, type PaletteKey } from "./palettes.ts"

@@ -9,6 +9,7 @@ const meta = {
 } satisfies Meta<typeof MealSlotBadge>
 
 export default meta
+
 type Story = StoryObj<typeof meta>
 
 export const Dinner: Story = {

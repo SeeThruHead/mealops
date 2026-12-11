@@ -88,6 +88,7 @@ const run = <A, E>(program: (client: Client) => Effect.Effect<A, E>): Promise<A>
     Effect.scoped(
       Effect.gen(function* () {
         const client = yield* RpcTest.makeClient(MealOpsRpcs)
+
         return yield* program(client)
       })
     ).pipe(Effect.provide(testLayer), Effect.orDie)
@@ -98,13 +99,17 @@ describe("MealOpsRpcs handlers (in-memory transport)", () => {
     const result = await run((c) =>
       Effect.gen(function* () {
         const fresh = yield* c.guidanceRead()
+
         const saved = yield* c.guidanceUpdate({
           value: { calorieTarget: makeKcal(1800), proteinTarget: makeProteinGrams(140), guidance: "heart health" }
         })
+
         const readBack = yield* c.guidanceRead()
+
         return { fresh, saved, readBack }
       })
     )
+
     expect(result.fresh).toEqual(defaultGuidance)
     expect(result.readBack).toEqual(result.saved)
     expect(result.readBack.calorieTarget).toBe(1800)
@@ -121,9 +126,11 @@ describe("MealOpsRpcs handlers (in-memory transport)", () => {
       Effect.gen(function* () {
         yield* c.planDraft({ plan: emptyWeek })
         yield* c.planActivate({ planId: emptyWeek.id })
+
         return yield* c.planDraft({ plan: { ...emptyWeek, id: makePlanId("p-2") } }).pipe(Effect.flip)
       })
     )
+
     expect(failure._tag).toBe("RpcFailure")
     expect(failure.reason).toBe("WeekAlreadyPlanned")
   })
@@ -132,6 +139,7 @@ describe("MealOpsRpcs handlers (in-memory transport)", () => {
     const failure = await run((c) =>
       c.pantryTransform({ sourceId: makeStockItemId("s-ghost"), products: [] }).pipe(Effect.flip)
     )
+
     expect(failure._tag).toBe("RpcFailure")
     expect(failure.reason).toBe("StockNotFound")
     expect(failure.detail).toContain("s-ghost")

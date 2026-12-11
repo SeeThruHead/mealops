@@ -41,8 +41,10 @@ const useDash = () => {
   const [focus, setFocus] = useState<Focus>("calendar")
   const [fullscreen, setFullscreen] = useState(false)
   const detail: MockDayDetail = mockDays[day] ?? fallbackDay
+
   return { day, setDay, focus, setFocus, fullscreen, setFullscreen, detail }
 }
+
 type Dash = ReturnType<typeof useDash>
 
 function MonthCalendar({ selected, onSelect }: { selected: number; onSelect: (d: number) => void }) {
@@ -50,6 +52,7 @@ function MonthCalendar({ selected, onSelect }: { selected: number; onSelect: (d:
     ...Array.from({ length: mockMonth.firstWeekday }, () => null),
     ...Array.from({ length: mockMonth.daysInMonth }, (_, i) => i + 1)
   ]
+
   return (
     <div>
       <Group justify="space-between" mb={6}>
@@ -121,6 +124,7 @@ function TemporalColumn({ dash }: { dash: Dash }) {
     ["orders", "Orders"],
     ["recipes", "Recipes"]
   ]
+
   return (
     <Stack gap="md">
       <Group gap={6}>
@@ -190,6 +194,7 @@ function OpsColumn() {
       </Stack>
     </div>
   )
+
   return (
     <Stack gap="md">
       <div>
@@ -248,6 +253,7 @@ function ExpandableMeal({ meal, defaultOpen = false }: { meal: MockDayDetail["me
   const [cooked, setCooked] = useState(meal.cooked)
   const [open, setOpen] = useState(defaultOpen)
   const body = mockRecipeBodies[meal.title]
+
   return (
     <Card padding="md" radius="lg">
       <Group justify="space-between" wrap="nowrap" align="flex-start">
@@ -345,6 +351,7 @@ function ActionPane({ dash }: { dash: Dash }) {
 
 function TaskRow({ title, initial }: { title: string; initial: boolean }) {
   const [done, setDone] = useState(initial)
+
   return (
     <Checkbox
       checked={done}
@@ -365,6 +372,7 @@ function DayStrip({ dash }: { dash: Dash }) {
   const [showPast, setShowPast] = useState(false)
   const [nearEdge, setNearEdge] = useState(false)
   const days = mockStripDays.filter((d) => showPast || d.num >= TODAY)
+
   return (
     <Box
       style={{ position: "relative" }}
@@ -415,6 +423,7 @@ function DayStrip({ dash }: { dash: Dash }) {
       <Group gap="sm" wrap="nowrap" align="stretch" style={{ overflowX: "auto", scrollbarWidth: "none" }}>
         {days.map((d) => {
           const selected = d.num === dash.day
+
           return (
             <UnstyledButton
               key={d.num}
@@ -515,6 +524,7 @@ function Shell({ dash, dayStrip = false }: { dash: Dash; dayStrip?: boolean }) {
       </Box>
     )
   }
+
   return (
     <Box
       p="lg"
@@ -558,10 +568,12 @@ function Shell({ dash, dayStrip = false }: { dash: Dash; dayStrip?: boolean }) {
 
 export function R3Refined() {
   const dash = useDash()
+
   return <Shell dash={dash} />
 }
 
 export function R3WithDayStrip() {
   const dash = useDash()
+
   return <Shell dash={dash} dayStrip />
 }

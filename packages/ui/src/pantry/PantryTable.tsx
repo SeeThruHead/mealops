@@ -24,6 +24,7 @@ export interface ParLevelIndicatorProps {
 export function ParLevelIndicator({ fraction }: ParLevelIndicatorProps) {
   const pct = Math.max(0, Math.min(1, fraction)) * 100
   const color = pct < 35 ? "red" : pct < 70 ? "yellow" : "green"
+
   return (
     <Tooltip label={`${Math.round(pct)}% of par level`}>
       <Progress value={pct} color={color} w={90} aria-label={`${Math.round(pct)}% of par level`} />
@@ -41,10 +42,18 @@ const LOCATIONS: ReadonlyArray<StockLocation> = ["fridge", "freezer", "pantry"]
 
 export function StockLocationTabs({ items, activeLocation, onLocationChange }: StockLocationTabsProps) {
   return (
-    <Tabs value={activeLocation} onChange={(v) => { const loc = asStockLocation(v); if (loc) onLocationChange(loc) }}>
+    <Tabs
+      value={activeLocation}
+      onChange={(v) => {
+        const loc = asStockLocation(v)
+
+        if (loc) onLocationChange(loc)
+      }}
+    >
       <Tabs.List>
         {LOCATIONS.map((loc) => {
           const count = items.filter((i) => i.location === loc).length
+
           return (
             <Tabs.Tab
               key={loc}
@@ -71,6 +80,7 @@ export interface PantryTableProps {
 
 export function PantryTable({ items, location }: PantryTableProps) {
   const visible = items.filter((i) => i.location === location)
+
   if (visible.length === 0) {
     return (
       <Text c="dimmed" py="md" ta="center">
@@ -78,6 +88,7 @@ export function PantryTable({ items, location }: PantryTableProps) {
       </Text>
     )
   }
+
   return (
     <Table>
       <Table.Thead>

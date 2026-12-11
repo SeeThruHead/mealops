@@ -115,9 +115,11 @@ const contract = (name: string, layer: () => Layer.Layer<Repos, unknown>) => {
           const loaded = yield* repo.get(stockItem.id)
           yield* repo.remove(stockItem.id)
           const miss = yield* repo.get(stockItem.id).pipe(Effect.flip)
+
           return { loaded, miss }
         })
       )
+
       expect(result.loaded).toEqual(stockItem)
       expect(result.miss._tag).toBe("StockNotFound")
     })
@@ -125,14 +127,17 @@ const contract = (name: string, layer: () => Layer.Layer<Repos, unknown>) => {
     it("replaceAll swaps the whole pantry; duplicate ids are last-write-wins", async () => {
       const other: StockHolding = { ...stockItem, id: makeStockItemId("s-2") }
       const dupe: StockHolding = { ...stockItem, id: makeStockItemId("s-2") }
+
       const result = await run(
         Effect.gen(function* () {
           const repo = yield* StockRepo
           yield* repo.upsert(stockItem)
           yield* repo.replaceAll([other, dupe])
+
           return yield* repo.all()
         })
       )
+
       expect(result).toHaveLength(1)
       expect(result.at(0)?.id).toBe("s-2")
     })
@@ -145,6 +150,7 @@ const contract = (name: string, layer: () => Layer.Layer<Repos, unknown>) => {
           yield* recipes.upsert(recipe)
           yield* plans.upsert(plan)
           yield* plans.upsert({ ...plan, status: "active" })
+
           return {
             recipe: yield* recipes.get(recipe.id),
             plan: yield* plans.get(plan.id),
@@ -152,6 +158,7 @@ const contract = (name: string, layer: () => Layer.Layer<Repos, unknown>) => {
           }
         })
       )
+
       expect(result.recipe).toEqual(recipe)
       expect(result.plan.status).toBe("active")
       expect(result.plan.items).toEqual(plan.items)
@@ -166,9 +173,11 @@ const contract = (name: string, layer: () => Layer.Layer<Repos, unknown>) => {
           const loaded = yield* repo.get(ingredient.id)
           const all = yield* repo.all()
           const miss = yield* repo.get(makeIngredientId("i-missing")).pipe(Effect.flip)
+
           return { loaded, all, miss }
         })
       )
+
       expect(result.loaded).toEqual(ingredient)
       expect(result.all).toHaveLength(1)
       expect(result.miss._tag).toBe("IngredientNotFound")
@@ -182,9 +191,11 @@ const contract = (name: string, layer: () => Layer.Layer<Repos, unknown>) => {
           yield* repo.save(household)
           const loaded = yield* repo.get()
           const updated = yield* repo.get()
+
           return { empty, loaded, updated }
         })
       )
+
       expect(result.empty._tag).toBe("NoHousehold")
       expect(result.loaded).toEqual(household)
     })
@@ -199,9 +210,11 @@ const contract = (name: string, layer: () => Layer.Layer<Repos, unknown>) => {
           const switched = yield* repo.get(vendor.id)
           yield* repo.remove(vendor.id)
           const miss = yield* repo.get(vendor.id).pipe(Effect.flip)
+
           return { loaded, switched, miss }
         })
       )
+
       expect(result.loaded).toEqual(vendor)
       expect(result.switched.method._tag).toBe("WalkUp")
       expect(result.miss._tag).toBe("VendorNotFound")
@@ -214,9 +227,11 @@ const contract = (name: string, layer: () => Layer.Layer<Repos, unknown>) => {
           const fresh = yield* repo.get()
           yield* repo.save({ calorieTarget: makeKcal(1800), proteinTarget: makeProteinGrams(140), guidance: "heart health first" })
           const saved = yield* repo.get()
+
           return { fresh, saved }
         })
       )
+
       expect(result.fresh).toEqual(defaultGuidance)
       expect(result.saved.calorieTarget).toBe(1800)
       expect(result.saved.guidance).toBe("heart health first")
@@ -229,9 +244,11 @@ const contract = (name: string, layer: () => Layer.Layer<Repos, unknown>) => {
           const fresh = yield* repo.get()
           yield* repo.save({ palette: "oxblood", colorScheme: "dark" })
           const saved = yield* repo.get()
+
           return { fresh, saved }
         })
       )
+
       expect(result.fresh).toEqual(defaultAppearance)
       expect(result.saved.palette).toBe("oxblood")
       expect(result.saved.colorScheme).toBe("dark")
@@ -255,23 +272,28 @@ const contract = (name: string, layer: () => Layer.Layer<Repos, unknown>) => {
             text: "newer",
             tags: []
           })
+
           return yield* journal.newestFirst()
         })
       )
+
       expect(timeline.map((n) => n.text)).toEqual(["newer", "older"])
     })
 
     it("journal same-minute notes tie-break by id; duplicate id overwrites", async () => {
       const at = makeDateTimeMinute("2026-07-16 09:00")
+
       const timeline = await run(
         Effect.gen(function* () {
           const journal = yield* JournalRepo
           yield* journal.append({ id: makeNoteId("n-a"), at, author: "user", text: "first", tags: [] })
           yield* journal.append({ id: makeNoteId("n-b"), at, author: "user", text: "second", tags: [] })
           yield* journal.append({ id: makeNoteId("n-b"), at, author: "user", text: "second-edited", tags: [] })
+
           return yield* journal.newestFirst()
         })
       )
+
       expect(timeline.map((n) => n.text)).toEqual(["second-edited", "first"])
     })
   })

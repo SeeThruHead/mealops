@@ -20,5 +20,6 @@ export const withClient = <A, E>(
 ): Effect.Effect<A, E> =>
   Effect.gen(function* () {
     const client = yield* clientEffect
+
     return yield* use(client)
   }).pipe(Effect.scoped, Effect.provide(protocol))

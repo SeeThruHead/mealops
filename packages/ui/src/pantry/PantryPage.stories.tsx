@@ -25,6 +25,7 @@ const meta = {
 } satisfies Meta<typeof PantryPage>
 
 export default meta
+
 type Story = StoryObj<typeof meta>
 
 export const TwoColumn: Story = {

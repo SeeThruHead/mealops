@@ -158,6 +158,7 @@ const meta = {
 } satisfies Meta<typeof Dashboard>
 
 export default meta
+
 type Story = StoryObj<typeof meta>
 
 export const Landing: Story = {

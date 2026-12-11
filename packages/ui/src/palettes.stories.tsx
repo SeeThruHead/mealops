@@ -7,12 +7,14 @@ import { buildTheme } from "./theme.ts"
 function Swatch({ paletteKey }: { paletteKey: PaletteKey }) {
   const p = PALETTES[paletteKey]
   const t = paletteTuples(p)
+
   const roles: ReadonlyArray<[string, string]> = [
     ["accent", t.accent[5]],
     ["good", t.good[5]],
     ["warn", t.warn[5]],
     ["neutral", t.neutral[5]]
   ]
+
   return (
     <Card padding="md" radius="lg" style={{ background: p.card, border: `1px solid ${p.border}` }}>
       <Box p="sm" mb="sm" style={{ background: p.ground, borderRadius: 10, border: `1px solid ${p.border}` }}>
@@ -35,6 +37,7 @@ function Swatch({ paletteKey }: { paletteKey: PaletteKey }) {
 
 function SampleScreen({ paletteKey }: { paletteKey: PaletteKey }) {
   const p = PALETTES[paletteKey]
+
   return (
     <MantineProvider theme={buildTheme(paletteKey)} forceColorScheme="light">
       <Box p="lg" style={{ background: p.ground }}>
@@ -83,6 +86,7 @@ const meta = {
 } satisfies Meta
 
 export default meta
+
 type Story = StoryObj
 
 export const SwatchSheet: Story = {

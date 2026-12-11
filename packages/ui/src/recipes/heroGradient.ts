@@ -19,5 +19,6 @@ export const heroGradient = (name: string): string => {
   const hash = name.split("").reduce((sum, unit) => (sum * 31 + unit.charCodeAt(0)) | 0, 0)
   const [a, b, c] = PALETTES[Math.abs(hash) % PALETTES.length] ?? ["#E9D6C7", "#B3A089", "#544D47"]
   const angle = 100 + (Math.abs(hash >> 4) % 60)
+
   return `linear-gradient(${angle}deg, ${stop(a)} 0%, ${stop(b)} 55%, ${stop(c)} 100%)`
 }

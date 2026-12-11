@@ -6,6 +6,7 @@ import type { PaletteKey } from "../palettes.ts"
 
 function Harness({ onChange = fn() }: { onChange?: (k: PaletteKey) => void }) {
   const [value, setValue] = useState<PaletteKey>("hearth")
+
   return (
     <PalettePicker
       value={value}
@@ -23,6 +24,7 @@ const meta = {
 } satisfies Meta<typeof Harness>
 
 export default meta
+
 type Story = StoryObj<typeof meta>
 
 export const PickOne: Story = {

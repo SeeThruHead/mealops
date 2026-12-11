@@ -49,6 +49,7 @@ const meta = {
 } satisfies Meta<typeof OrdersBoard>
 
 export default meta
+
 type Story = StoryObj<typeof meta>
 
 export const Board: Story = {

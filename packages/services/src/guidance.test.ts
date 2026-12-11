@@ -21,9 +21,11 @@ describe("Guidance", () => {
           guidance: "No shellfish. Salmon only fish."
         })
         yield* guidance.appendGuidance("Burn down the freezer chicken.")
+
         return yield* guidance.read()
       })
     )
+
     expect(result.calorieTarget).toBe(1800)
     expect(result.guidance).toBe("No shellfish. Salmon only fish.\nBurn down the freezer chicken.")
   })

@@ -16,5 +16,6 @@ export interface MealSlotBadgeProps {
 
 export function MealSlotBadge({ slot }: MealSlotBadgeProps) {
   const { color, label } = config[slot]
+
   return <Badge color={color}>{label}</Badge>
 }

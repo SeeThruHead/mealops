@@ -57,7 +57,9 @@ const { handler } = HttpRouter.toWebHandler(RpcRoute)
 const staticFile = async (pathname: string): Promise<Response | null> => {
   const rel = pathname === "/" ? "/index.html" : pathname
   const file = Bun.file(`${STATIC_DIR}${rel}`)
+
   if (await file.exists()) return new Response(file)
+
   return null
 }
 
@@ -65,18 +67,23 @@ Bun.serve({
   port: PORT,
   fetch: async (request) => {
     const url = new URL(request.url)
+
     if (url.pathname === "/rpc" || url.pathname === "/rpc/") {
 
       const normalized =
         url.pathname === "/rpc"
           ? request
           : new Request(new URL("/rpc", url.origin), request)
+
       return handler(normalized)
     }
+
     if (url.pathname === "/api/health") return Response.json({ ok: true })
+
     if (url.pathname === "/otlp" && request.method === "POST") {
 
       const target = process.env.MEALOPS_OTLP
+
       return target
         ? fetch(target, {
             method: "POST",
@@ -85,17 +92,22 @@ Bun.serve({
           }).then((r) => new Response(null, { status: r.status }))
         : new Response(null, { status: 404 })
     }
+
     if (url.pathname === "/api/me") {
 
       const name =
         request.headers.get("remote-user") ??
         request.headers.get("x-forwarded-user") ??
         "local"
+
       return Response.json({ name })
     }
+
     const file = await staticFile(url.pathname)
+
     if (file) return file
     const index = await staticFile("/")
+
     return index ?? new Response("not found", { status: 404 })
   }
 })

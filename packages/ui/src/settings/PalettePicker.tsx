@@ -13,6 +13,7 @@ export function PalettePicker({ value, onChange }: PalettePickerProps) {
         const p = PALETTES[key]
         const t = paletteTuples(p)
         const selected = key === value
+
         return (
           <UnstyledButton
             key={key}

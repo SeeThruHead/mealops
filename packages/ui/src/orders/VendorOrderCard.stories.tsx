@@ -22,6 +22,7 @@ const meta = {
 } satisfies Meta<typeof VendorOrderCard>
 
 export default meta
+
 type Story = StoryObj<typeof meta>
 
 export const ProposedDueToday: Story = {
@@ -46,6 +47,7 @@ function IntakeHarness() {
     { id: "1", name: "Salmon fillets", quantity: "2 × 150 g" },
     { id: "2", name: "Whole chicken", quantity: "1" }
   ])
+
   return (
     <VendorOrderCard
       vendorName="Fishmonger"

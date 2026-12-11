@@ -18,6 +18,7 @@ const cardMeta = {
 } satisfies Meta<typeof RecipeCard>
 
 export default cardMeta
+
 type CardStory = StoryObj<typeof cardMeta>
 
 export const Card: CardStory = {
@@ -68,6 +69,7 @@ export const Detail: StoryObj = {
 
 function KitchenModeHarness() {
   const [done, setDone] = useState<ReadonlySet<number>>(new Set())
+
   return (
     <RecipeDetail
       name="Braise day"
@@ -78,11 +80,13 @@ function KitchenModeHarness() {
       onToggleStep={(i) =>
         setDone((prev) => {
           const next = new Set(prev)
+
           if (next.has(i)) {
             next.delete(i)
           } else {
             next.add(i)
           }
+
           return next
         })
       }

@@ -139,6 +139,7 @@ function MonthCalendar({ month, today, selected, onSelect }: {
     ...Array.from({ length: month.firstWeekday }, () => null),
     ...Array.from({ length: month.daysInMonth }, (_, i) => i + 1)
   ]
+
   return (
     <div>
       <Group justify="space-between" mb={6}>
@@ -156,6 +157,7 @@ function MonthCalendar({ month, today, selected, onSelect }: {
           const f = month.flags[date] ?? {}
           const isSelected = date === selected
           const isToday = date === today
+
           return (
             <Grid.Col span={1} key={i}>
               <UnstyledButton
@@ -195,6 +197,7 @@ function OrderRow({ order }: { order: DashOrderVM }) {
   const [open, setOpen] = useState(false)
   const shown = open ? order.items : order.items.slice(0, 6)
   const hidden = order.items.length - shown.length
+
   return (
     <Group wrap="nowrap" align="baseline">
       <Text size="xs" fw={700} w={56} c="dimmed" style={{ flexShrink: 0 }}>{order.when}</Text>
@@ -233,6 +236,7 @@ function OrderRows({ orders }: { orders: ReadonlyArray<DashOrderVM> }) {
   if (orders.length === 0) {
     return <Text size="sm" c="dimmed" mt={4}>Nothing on order.</Text>
   }
+
   return (
     <Stack gap={8} mt={4}>
       {orders.map((o) => (
@@ -251,11 +255,13 @@ function TemporalPane({ month, today, selected, onSelect, orders, recipesIndex }
   recipesIndex: ReadonlyArray<DashRecipeVM>
 }) {
   const [focus, setFocus] = useState<Focus>("calendar")
+
   const tabs: ReadonlyArray<[Focus, string]> = [
     ["calendar", "Calendar"],
     ["orders", "Orders"],
     ["recipes", "Recipes"]
   ]
+
   return (
     <Stack gap="md">
       <Group gap={6}>
@@ -316,6 +322,7 @@ const TIER_META = [
 
 function OpsPane({ ops }: { ops: DashOpsVM }) {
   const targets = ops.targets
+
   return (
     <Stack gap="md">
       <div>
@@ -323,8 +330,10 @@ function OpsPane({ ops }: { ops: DashOpsVM }) {
         <Box mt={6}>
           {TIER_META.map((tier) => {
             const lines = ops.forecast.filter((f) => f.tier === tier.key)
+
             if (lines.length === 0) return null
             const shown = lines.slice(0, 5)
+
             return (
               <div key={tier.key}>
                 <Group gap={6} mb={2}>
@@ -472,6 +481,7 @@ function MealCardRow({ meal, defaultOpen, wide = false, onCook, onRemove }: {
   onRemove?: () => void
 }) {
   const [open, setOpen] = useState(defaultOpen)
+
   return (
     <Card padding="md" radius="lg">
       <Group justify="space-between" wrap="nowrap" align="flex-start">
@@ -564,6 +574,7 @@ const isAction = (meal: DashMealVM): boolean => meal.kind !== "no-cook"
 
 function MakeRow({ make, onMake }: { make: DashMakeVM; onMake?: () => void }) {
   const [open, setOpen] = useState(false)
+
   return (
     <Card padding="md" radius="lg">
       <Group justify="space-between" wrap="nowrap" align="flex-start">
@@ -614,6 +625,7 @@ function MakeRow({ make, onMake }: { make: DashMakeVM; onMake?: () => void }) {
 
 function TaskRow({ task, onToggle }: { task: DashTaskVM; onToggle?: () => void }) {
   const [open, setOpen] = useState(false)
+
   return (
     <Card padding="md" radius="lg">
       <Group justify="space-between" wrap="nowrap" align="flex-start">
@@ -774,6 +786,7 @@ function DayStrip({ strip, today, selected, onSelect }: {
   const [showPast, setShowPast] = useState(false)
   const [nearEdge, setNearEdge] = useState(false)
   const days = strip.filter((d) => showPast || d.date >= today)
+
   const toggleStyle = {
     position: "absolute" as const,
     left: -12,
@@ -784,6 +797,7 @@ function DayStrip({ strip, today, selected, onSelect }: {
     pointerEvents: nearEdge ? ("auto" as const) : ("none" as const),
     transition: "opacity 120ms ease"
   }
+
   return (
     <Box
       style={{ position: "relative" }}
@@ -810,6 +824,7 @@ function DayStrip({ strip, today, selected, onSelect }: {
       <Group gap="sm" wrap="nowrap" align="stretch" style={{ overflowX: "auto", scrollbarWidth: "none" }}>
         {days.map((d) => {
           const isSelected = d.date === selected
+
           if (d.unplanned) {
             return (
               <Card
@@ -831,6 +846,7 @@ function DayStrip({ strip, today, selected, onSelect }: {
               </Card>
             )
           }
+
           return (
             <UnstyledButton
               key={d.date}
@@ -908,6 +924,7 @@ export function Dashboard(props: DashboardProps) {
   const [selected, setSelected] = useState(props.today)
   const [cooking, setCooking] = useState(false)
   const day = props.days.find((d) => d.date === selected) ?? emptyDay(selected, props.days.length > 0)
+
   const nextPlanned =
     day.meals.length === 0
       ? [...props.days].sort((a, b) => (a.date < b.date ? -1 : 1)).find((d) => d.date > selected && d.meals.length > 0)

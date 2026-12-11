@@ -23,6 +23,7 @@ export function JournalTimeline({ notes }: JournalTimelineProps) {
       </Text>
     )
   }
+
   return (
     <Stack gap="sm">
       {notes.map((note) => (
@@ -58,6 +59,7 @@ export interface NoteComposerProps {
 
 export function NoteComposer({ onSubmit, placeholder = "Log anything: labs, BP, how the week actually went…" }: NoteComposerProps) {
   const [text, setText] = useState("")
+
   return (
     <Stack gap="xs">
       <Textarea

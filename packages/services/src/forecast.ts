@@ -31,12 +31,14 @@ export const forecastLive: Layer.Layer<
           const ingredients = yield* ingredientRepo.all()
           const meals = cooksOf(relevantPlan(plans, today)?.items ?? [])
           const nameOf = new Map(ingredients.map((i) => [i.id, i.name]))
+
           return projectDepletion(stock, meals, recipes, ingredients, today).map((p) => ({
             ...p,
             name: nameOf.get(p.ingredientId) ?? String(p.ingredientId)
           }))
         })
     } satisfies ForecastApi
+
     return {
       depletion: Effect.fn("Forecast.depletion")(api.depletion)
     } satisfies ForecastApi

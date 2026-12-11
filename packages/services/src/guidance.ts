@@ -23,11 +23,13 @@ export const guidanceRepoInMemory = (
   Layer.effect(GuidanceRepo)(
     Effect.sync(() => {
       let current = initial
+
       return {
         get: () => Effect.sync(() => current),
         save: (g) =>
           Effect.sync(() => {
             current = g
+
             return g
           })
       } satisfies GuidanceRepoApi
@@ -48,6 +50,7 @@ export class Guidance extends Context.Service<Guidance, PlanningGuidanceApi>()(
 export const guidanceLive: Layer.Layer<Guidance, never, GuidanceRepo> = Layer.effect(Guidance)(
   Effect.gen(function* () {
     const repo = yield* GuidanceRepo
+
     const api = {
       read: () => repo.get(),
       update: (g) => repo.save(g),
@@ -58,6 +61,7 @@ export const guidanceLive: Layer.Layer<Guidance, never, GuidanceRepo> = Layer.ef
           )
         )
     } satisfies PlanningGuidanceApi
+
     return {
       read: Effect.fn("Guidance.read")(api.read),
       update: Effect.fn("Guidance.update")(api.update),

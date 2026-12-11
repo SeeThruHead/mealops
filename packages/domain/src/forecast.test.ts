@@ -69,6 +69,7 @@ describe("projectDepletion", () => {
       [ing("rice", g(1000))],
       TODAY
     )
+
     expect(result).toHaveLength(1)
     expect(result.at(0)?.tier).toBe("low-now")
   })
@@ -81,6 +82,7 @@ describe("projectDepletion", () => {
       [ing("chicken")],
       TODAY
     )
+
     expect(result).toHaveLength(1)
     expect(result.at(0)?.tier).toBe("low-during-week")
     expect(result.at(0)?.projected).toEqual(g(0))
@@ -94,6 +96,7 @@ describe("projectDepletion", () => {
       [ing("rice", g(1000))],
       TODAY
     )
+
     expect(result).toHaveLength(1)
     expect(result.at(0)?.tier).toBe("low-after-week")
     expect(result.at(0)?.projected).toEqual(g(600))
@@ -110,6 +113,7 @@ describe("projectDepletion", () => {
       [ing("chicken")],
       TODAY
     )
+
     expect(result).toHaveLength(0)
   })
 
@@ -121,6 +125,7 @@ describe("projectDepletion", () => {
       [ing("eggs", pcs(12)), ing("rice", g(1000))],
       TODAY
     )
+
     expect(result.map((r) => r.tier)).toEqual(["low-now", "low-after-week"])
     expect(result.at(0)?.ingredientId).toBe("eggs")
   })

@@ -69,12 +69,15 @@ const withRpc = <A, E>(f: (client: MealOpsClient) => Effect.Effect<A, E>) =>
   Effect.gen(function* () {
     const { url } = yield* root
     const base = url.replace(/\/+$/, "")
+
     const protocol = RpcClient.layerProtocolHttp({ url: `${base}/rpc` }).pipe(
       Layer.provide(FetchHttpClient.layer),
       Layer.provide(RpcSerialization.layerNdjson)
     )
+
     return yield* Effect.gen(function* () {
       const client = yield* RpcClient.make(MealOpsRpcs)
+
       return yield* f(client)
     }).pipe(Effect.scoped, Effect.provide(protocol))
   })
@@ -88,6 +91,7 @@ const jsonFlag = Flag.string("json").pipe(
   Flag.withDescription("Inline JSON payload"),
   Flag.optional
 )
+
 const fileFlag = Flag.fileText("file").pipe(
   Flag.withDescription("Path to a JSON payload file"),
   Flag.optional
@@ -105,8 +109,11 @@ export const decodePayload = <S extends Schema.ConstraintDecoder<unknown>>(
       if (Option.isSome(json) && Option.isSome(file)) {
         throw new Error("--json and --file are mutually exclusive — pass exactly one")
       }
+
       const raw = Option.getOrUndefined(json) ?? Option.getOrUndefined(file)
+
       if (raw === undefined) throw new Error("provide the payload with --json or --file")
+
       return Schema.decodeUnknownSync(schema)(JSON.parse(raw))
     },
     catch: (e) => new PayloadError({ reason: e instanceof Error ? e.message : String(e) })
@@ -135,6 +142,7 @@ const saveCommand = <S extends Schema.ConstraintDecoder<unknown>, A, E>(
   ).pipe(Command.withDescription(description))
 
 const guidanceShow = listCommand("show", "Read targets + free-text guidance", (c) => c.guidanceRead())
+
 const guidanceSet = Command.make(
   "set",
   {
@@ -146,6 +154,7 @@ const guidanceSet = Command.make(
     withRpc((c) =>
       Effect.gen(function* () {
         const current = yield* c.guidanceRead()
+
         return yield* c.guidanceUpdate({
           value: {
             calorieTarget: Option.getOrElse(calories, () => current.calorieTarget),
@@ -156,6 +165,7 @@ const guidanceSet = Command.make(
       })
     ).pipe(Effect.flatMap(show))
 ).pipe(Command.withDescription("Update targets/guidance (unset fields keep their value)"))
+
 const guidance = Command.make("guidance").pipe(
   Command.withDescription("The agent's memory: targets and preferences"),
   Command.withSubcommands([guidanceShow, guidanceSet])
@@ -188,7 +198,9 @@ const quantityFromFlags = (v: QuantityFlagValues): Effect.Effect<Quantity, Paylo
     Option.map(v.tbsp, (n) => volumeOf(n, "tbsp")),
     Option.map(v.cup, (n) => volumeOf(n, "cup"))
   ].flatMap((o) => (Option.isSome(o) ? [o.value] : []))
+
   const [quantity, ...extra] = given
+
   return quantity === undefined || extra.length > 0
     ? Effect.fail(
         new PayloadError({ reason: "pass exactly one of --grams, --ml, --pieces, --tsp, --tbsp, --cup" })
@@ -203,8 +215,10 @@ const updateRecipe = (
   withRpc((c) =>
     Effect.gen(function* () {
       const existing = (yield* c.recipesAll()).find((r) => r.id === id)
+
       if (existing === undefined) return yield* new PayloadError({ reason: `no recipe ${id}` })
       const next = yield* f(existing)
+
       return yield* c.recipeSave({ recipe: next })
     })
   ).pipe(Effect.flatMap(show))
@@ -225,6 +239,7 @@ const recipe = Command.make("recipe").pipe(
       withRpc((c) => c.recipesAll()).pipe(
         Effect.flatMap((all) => {
           const r = all.find((x) => x.id === id)
+
           return r === undefined
             ? Effect.fail(new PayloadError({ reason: `no recipe ${id}` }))
             : show(r)
@@ -256,6 +271,7 @@ const recipe = Command.make("recipe").pipe(
                   }
                 }
               : {}
+
           return Effect.succeed({
             ...r,
             ...Option.match(name, { onNone: () => ({}), onSome: (v) => ({ name: v }) }),
@@ -286,7 +302,9 @@ const recipe = Command.make("recipe").pipe(
                 quantity,
                 ...Option.match(note, { onNone: () => ({}), onSome: (n) => ({ note: n }) })
               }
+
               const exists = r.ingredients.some((i) => i.ingredientId === ingredient)
+
               return {
                 ...r,
                 ingredients: exists
@@ -341,6 +359,7 @@ const recipe = Command.make("recipe").pipe(
               onNone: () => ({ ...r, steps: [...r.steps, text] }),
               onSome: (n) => {
                 const i = Math.max(0, Math.min(r.steps.length, n - 1))
+
                 return { ...r, steps: [...r.steps.slice(0, i), text, ...r.steps.slice(i)] }
               }
             })
@@ -384,22 +403,27 @@ const calibrate = Command.make(
   ({ id, tbspWeighs, density, pieceMass, tare }) =>
     Effect.gen(function* () {
       const fromTbsp = Option.map(tbspWeighs, (g) => makeGramsPerMillilitre(g / 15))
+
       const densityGiven = Option.orElse(
         Option.map(density, makeGramsPerMillilitre),
         () => fromTbsp
       )
+
       if (Option.isNone(densityGiven) && Option.isNone(pieceMass) && Option.isNone(tare)) {
         return yield* new PayloadError({
           reason: "pass at least one of --tbsp-weighs, --density, --piece-mass, --tare"
         })
       }
+
       const result = yield* withRpc((c) =>
         Effect.gen(function* () {
           const all = yield* c.ingredientsAll()
           const existing = all.find((i) => i.id === id)
+
           if (existing === undefined) {
             return yield* new PayloadError({ reason: `no ingredient ${id}` })
           }
+
           const measurement = {
             ...existing.measurement,
             ...Option.match(densityGiven, { onNone: () => ({}), onSome: (d) => ({ density: d }) }),
@@ -412,9 +436,11 @@ const calibrate = Command.make(
               onSome: (g) => ({ tareGrams: makeGrams(g) })
             })
           }
+
           return yield* c.ingredientSave({ ingredient: { ...existing, measurement } })
         })
       )
+
       yield* show(result)
     })
 ).pipe(
@@ -430,8 +456,10 @@ const updateIngredient = (
   withRpc((c) =>
     Effect.gen(function* () {
       const existing = (yield* c.ingredientsAll()).find((i) => i.id === id)
+
       if (existing === undefined) return yield* new PayloadError({ reason: `no ingredient ${id}` })
       const next = yield* f(existing)
+
       return yield* c.ingredientSave({ ingredient: next })
     })
   ).pipe(Effect.flatMap(show))
@@ -444,6 +472,7 @@ const ingredient = Command.make("ingredient").pipe(
       withRpc((c) => c.ingredientsAll()).pipe(
         Effect.flatMap((all) => {
           const i = all.find((x) => x.id === id)
+
           return i === undefined
             ? Effect.fail(new PayloadError({ reason: `no ingredient ${id}` }))
             : show(i)
@@ -515,10 +544,13 @@ const vendorSetFold = Command.make(
     withRpc((c) =>
       Effect.gen(function* () {
         const vendor = (yield* c.vendorsAll()).find((v) => v.id === id)
+
         if (vendor === undefined) return yield* new PayloadError({ reason: `no vendor ${id}` })
+
         if (!AcquisitionMethod.isAnyOf(["Delivery"])(vendor.method)) {
           return yield* new PayloadError({ reason: `${id} is not a delivery vendor` })
         }
+
         return yield* c.vendorSave({
           vendor: { ...vendor, method: { ...vendor.method, foldBelow: makeCount(below) } }
         })
@@ -533,6 +565,7 @@ const householdSetStore = Command.make(
     withRpc((c) =>
       Effect.gen(function* () {
         const household = yield* c.householdRead()
+
         return yield* c.householdSave({ household: { ...household, defaultStore: id } })
       })
     ).pipe(Effect.flatMap(show))
@@ -574,23 +607,29 @@ const pantry = Command.make("pantry").pipe(
         withRpc((c) =>
           Effect.gen(function* () {
             const stock = (yield* c.pantryAll()).find((s) => s.id === id)
+
             if (stock === undefined) {
               return yield* new PayloadError({ reason: `no stock item ${id}` })
             }
+
             const profile = Option.fromUndefinedOr(
               (yield* c.ingredientsAll()).find((i) => i.id === stock.ingredientId)?.measurement
             )
+
             const tare = Option.flatMap(profile, tareOf)
             const net = netOfTare(gross, profile)
+
             const failure = Option.match(tare, {
               onNone: () =>
                 `no tare recorded for ${stock.ingredientId} — run: ingredient calibrate ${stock.ingredientId} --tare <grams>`,
               onSome: (t) => `gross ${gross} g is lighter than the ${t} g tare`
             })
+
             const quantity = yield* Option.match(net, {
               onNone: () => Effect.fail(new PayloadError({ reason: failure })),
               onSome: Effect.succeed
             })
+
             return yield* c.pantryCorrect({ id, quantity })
           })
         ).pipe(Effect.flatMap(show))
@@ -622,11 +661,14 @@ const pantry = Command.make("pantry").pipe(
           Option.map(ml, (n): Quantity => Quantity.cases.Volume.make({ millilitres: makeMillilitres(n) })),
           Option.map(pieces, (n): Quantity => Quantity.cases.Pieces.make({ count: makeCount(n) }))
         ].flatMap((o) => (Option.isSome(o) ? [o.value] : []))
+
         return Effect.gen(function* () {
           const [quantity, ...extra] = given
+
           if (quantity === undefined || extra.length > 0) {
             return yield* new PayloadError({ reason: "pass exactly one of --grams, --ml, --pieces" })
           }
+
           const result = yield* withRpc((c) => c.pantryCorrect({ id, quantity }))
           yield* show(result)
         })
@@ -638,6 +680,7 @@ const pantry = Command.make("pantry").pipe(
 const nextDay = (date: DateISO): DateISO => {
   const dt = new Date(`${date}T00:00:00Z`)
   dt.setUTCDate(dt.getUTCDate() + 1)
+
   return makeDateISO(dt.toISOString().slice(0, 10))
 }
 
@@ -680,6 +723,7 @@ const dayClear = Command.make(
             tags: ["off-plan"]
           }
         })
+
         return yield* c.planFor({ date })
       })
     ).pipe(Effect.flatMap(show))
@@ -723,6 +767,7 @@ const daySlip = Command.make(
             tags: ["off-plan", "slip"]
           }
         })
+
         return outcome
       })
     ).pipe(Effect.flatMap(show))
@@ -774,6 +819,7 @@ const plan = Command.make("plan").pipe(
           Effect.gen(function* () {
             const plan = yield* c.planFor({ date })
             const shape = Schema.decodeUnknownSync(DayShape)({ slots: slots.split(",") })
+
             const flow = Schema.decodeUnknownSync(FlowPlan)({
               id: plan.id,
               status: plan.status,
@@ -782,7 +828,9 @@ const plan = Command.make("plan").pipe(
               fixedDays: [],
               orders: []
             })
+
             const projection = projectQueue(flow, date, shape, addDays)
+
             return {
               days: projection.days.map((d) => ({
                 date: d.date,
@@ -870,9 +918,11 @@ const plan = Command.make("plan").pipe(
             : Option.isSome(kind)
               ? { cookKind: kind.value }
               : null
+
           if (change === null) {
             return yield* new PayloadError({ reason: "pass --recipe and/or --kind" })
           }
+
           const result = yield* withRpc((c) => c.planSwapMeal({ planId, mealId: meal, change }))
           yield* show(result)
         })

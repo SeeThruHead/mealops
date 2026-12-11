@@ -44,6 +44,7 @@ export class RpcFailure extends Schema.TaggedErrorClass<RpcFailure>("mealops/Rpc
 const failWith = <E extends { _tag: string }>(error: E) => {
   const { _tag, ...props } = { ...error }
   const detail = JSON.stringify(props)
+
   return Effect.fail(
     new RpcFailure({ reason: error._tag, ...(detail === "{}" ? {} : { detail }) })
   )

@@ -9,6 +9,7 @@ export function ThemeRoot({ children }: { children: ReactNode }) {
   const palette = appearance?.palette
   const theme = useMemo(() => (palette ? buildTheme(palette) : mealopsTheme), [palette])
   const paletteKey = palette ?? "hearth"
+
   return (
     <MantineProvider
       theme={theme}

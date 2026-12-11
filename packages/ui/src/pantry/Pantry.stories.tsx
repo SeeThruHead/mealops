@@ -18,6 +18,7 @@ const items: ReadonlyArray<PantryItem> = [
 
 function PantryHarness({ initial = "freezer" }: { initial?: StockLocation }) {
   const [loc, setLoc] = useState<StockLocation>(initial)
+
   return (
     <Stack>
       <StockLocationTabs items={items} activeLocation={loc} onLocationChange={setLoc} />
@@ -32,6 +33,7 @@ const meta = {
 } satisfies Meta<typeof PantryHarness>
 
 export default meta
+
 type Story = StoryObj<typeof meta>
 
 export const FreezerHoldings: Story = {

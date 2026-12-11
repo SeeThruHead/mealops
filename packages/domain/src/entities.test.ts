@@ -39,6 +39,7 @@ describe("StockItem", () => {
       location: "freezer",
       quantity: { _tag: "Pieces", count: 6 }
     })
+
     expect(s).toMatchObject({ _tag: "IngredientStock", location: "freezer" })
   })
   it("rejects unknown locations and negative quantities", () => {

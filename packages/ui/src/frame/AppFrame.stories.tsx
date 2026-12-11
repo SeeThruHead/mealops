@@ -9,6 +9,7 @@ const onRetrySpy = fn()
 
 function Harness() {
   const [active, setActive] = useState("today")
+
   return (
     <AppFrame activeKey={active} onNavigate={setActive} userName="Shane">
       <Text>Active page: {active}</Text>
@@ -23,6 +24,7 @@ const meta = {
 } satisfies Meta<typeof Harness>
 
 export default meta
+
 type Story = StoryObj<typeof meta>
 
 export const Shell: Story = {

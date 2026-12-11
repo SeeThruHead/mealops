@@ -34,6 +34,7 @@ const Kicker = ({ children }: { children: string }) => (
 const numberOr = (v: string | number, fallback: number | undefined): number | undefined => {
   if (v === "") return undefined
   const n = typeof v === "number" ? v : Number(v)
+
   return Number.isFinite(n) ? n : fallback
 }
 
@@ -46,9 +47,11 @@ function ConfigForm({ ingredient, onClose, onSave }: {
   const [pieceMass, setPieceMass] = useState(ingredient.pieceMassGrams)
   const [tare, setTare] = useState(ingredient.tareGrams)
   const [basisAmount, setBasisAmount] = useState(ingredient.nutrition?.basisAmount)
+
   const [basisUnit, setBasisUnit] = useState<NutritionBasisUnit>(
     ingredient.nutrition?.basisUnit ?? "g"
   )
+
   const [kcal, setKcal] = useState(ingredient.nutrition?.kcal)
   const [proteinG, setProteinG] = useState(ingredient.nutrition?.proteinG)
   const [carbsG, setCarbsG] = useState(ingredient.nutrition?.carbsG)

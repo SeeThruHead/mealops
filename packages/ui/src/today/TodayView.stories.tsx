@@ -70,6 +70,7 @@ const meta = {
 } satisfies Meta<typeof TodayView>
 
 export default meta
+
 type Story = StoryObj<typeof meta>
 
 export const BrainDeadWednesday: Story = {
@@ -82,6 +83,7 @@ export const BrainDeadWednesday: Story = {
     await expect(args.onOrderArrived).toHaveBeenCalledWith("o1")
 
     const [, secondCook] = canvas.getAllByRole("button", { name: /Mark cooked/ })
+
     if (secondCook === undefined) throw new Error("expected a second cook button")
     await userEvent.click(secondCook)
     await expect(args.onMealCooked).toHaveBeenCalledWith("m2")

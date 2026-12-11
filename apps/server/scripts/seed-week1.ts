@@ -211,13 +211,16 @@ const RECIPES: ReadonlyArray<Recipe> = [
 ]
 
 const W = "2026-07-19"
+
 const day = (offset: number) => {
   const d = new Date(`${W}T00:00:00Z`)
   d.setUTCDate(d.getUTCDate() + offset)
+
   return makeDateISO(d.toISOString().slice(0, 10))
 }
 
 let mealSeq = 0
+
 const meal = (offset: number, slot: "breakfast" | "lunch" | "dinner" | "dessert", recipeId: string, cookKind: "cook" | "reheat" | "no-cook" | "prep", portions = 1) =>
   CookItem.make({
     id: makeMealId(`m-w1-${++mealSeq}`),
@@ -302,6 +305,7 @@ const program = Effect.gen(function* () {
     { id: makeVendorId("butcher"), name: "Butcher", method: AcquisitionMethod.cases.WalkUp.make({}) },
     { id: makeVendorId("fishmonger"), name: "Fishmonger", method: AcquisitionMethod.cases.WalkUp.make({}) }
   ]
+
   yield* Effect.forEach(VENDORS, (vendor) => client.vendorSave({ vendor }), { discard: true })
 
   yield* Effect.forEach(INGREDIENTS, (ingredient) => client.ingredientSave({ ingredient }), { discard: true })
@@ -339,4 +343,5 @@ const program = Effect.gen(function* () {
 })
 
 await Effect.runPromise(program.pipe(Effect.provide(protocol), Effect.scoped, Effect.orDie))
+
 console.log("SEED COMPLETE")

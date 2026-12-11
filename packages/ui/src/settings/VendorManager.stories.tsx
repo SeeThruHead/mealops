@@ -10,6 +10,7 @@ const initial: ReadonlyArray<VendorVM> = [
 
 function Harness({ onSave = fn(), onRemove = fn() }) {
   const [vendors, setVendors] = useState<ReadonlyArray<VendorVM>>(initial)
+
   return (
     <VendorManager
       vendors={vendors}
@@ -31,6 +32,7 @@ const meta = {
 } satisfies Meta<typeof Harness>
 
 export default meta
+
 type Story = StoryObj<typeof meta>
 
 export const ManageVendors: Story = {

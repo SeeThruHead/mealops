@@ -17,6 +17,7 @@ export interface PlanningGuidanceFormProps {
 export function PlanningGuidanceForm({ value, onSave }: PlanningGuidanceFormProps) {
   const [draft, setDraft] = useState(value)
   const dirty = JSON.stringify(draft) !== JSON.stringify(value)
+
   return (
     <Card>
       <Stack>
@@ -70,6 +71,7 @@ export interface HouseholdSettingsFormProps {
 export function HouseholdSettingsForm({ value, onSave }: HouseholdSettingsFormProps) {
   const [draft, setDraft] = useState(value)
   const dirty = JSON.stringify(draft) !== JSON.stringify(value)
+
   return (
     <Card>
       <Stack>

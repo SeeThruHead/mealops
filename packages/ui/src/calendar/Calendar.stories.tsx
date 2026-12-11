@@ -52,6 +52,7 @@ function Harness({
   onSelectMarker?: ReturnType<typeof fn>
 }) {
   const [zoom, setZoom] = useState<CalendarZoom>(initialZoom)
+
   return (
     <Calendar
       days={week}
@@ -71,6 +72,7 @@ const meta = {
 } satisfies Meta<typeof Harness>
 
 export default meta
+
 type Story = StoryObj<typeof meta>
 
 export const WeekView: Story = {
