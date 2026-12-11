@@ -1,8 +1,8 @@
 import { Grid, Modal, Stack, Title } from "@mantine/core"
 import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react"
 import { useState } from "react"
-import type { Recipe } from "@mealops/domain/entities"
-import { cooksOf, prepsOf } from "@mealops/domain/entities"
+import type { Recipe, WeekPlan } from "@mealops/domain/entities"
+import { AcquisitionMethod, CookState, OrderState, cooksOf, prepsOf } from "@mealops/domain/entities"
 import { makeKcal, makeLeadTimeDays, makeProteinGrams, makeVendorId } from "@mealops/domain/primitives"
 import {
   Calendar,
@@ -51,7 +51,7 @@ export function CalendarContainer({ onSelectDay }: { onSelectDay: (date: string)
   )
 }
 
-function CalendarView({ plan, onSelectDay }: { plan: NonNullable<ReturnType<typeof valueOrNull<import("@mealops/domain/entities").WeekPlan | null, unknown>>>; onSelectDay: (date: string) => void }) {
+function CalendarView({ plan, onSelectDay }: { plan: WeekPlan; onSelectDay: (date: string) => void }) {
   const recipes = valueOr(useAtomValue(recipesAtom), [])
   const vendors = valueOr(useAtomValue(vendorsAtom), [])
   const vendorName = (id: string) => vendors.find((v) => (v.id) === id)?.name ?? id
@@ -71,7 +71,7 @@ function CalendarView({ plan, onSelectDay }: { plan: NonNullable<ReturnType<type
         id: m.id,
         slot: m.slot,
         title: nameOf.get(m.recipeId) ?? (m.recipeId),
-        cooked: m.state._tag === "Cooked"
+        cooked: CookState.isAnyOf(["Cooked"])(m.state)
       })),
     markers: [
       ...planTasks
@@ -206,7 +206,7 @@ function OrdersView({ plan }: { plan: import("@mealops/domain/entities").WeekPla
           status: orderStatusKey(o),
           orderByDate: o.orderBy,
           etaDate: orderEta(o),
-          dueToday: o.state._tag === "Proposed" && (o.orderBy) <= (date),
+          dueToday: OrderState.isAnyOf(["Proposed"])(o.state) && (o.orderBy) <= (date),
           notes: o.notes,
           items: o.items.map((i, idx) => ({
             id: `${o.id}-${idx}`,
@@ -264,7 +264,11 @@ function VendorSection() {
         id: v.id,
         name: v.name,
         kind: v.method._tag,
-        leadDays: v.method._tag === "Delivery" ? (v.method.leadTimeDays) : undefined
+        leadDays: AcquisitionMethod.match(v.method, {
+          Delivery: (delivery) => delivery.leadTimeDays,
+          WalkUp: () => undefined,
+          SelfSourced: () => undefined
+        })
       }))}
       onSave={(vm) =>
         save({
@@ -273,10 +277,10 @@ function VendorSection() {
             name: vm.name,
             method:
               vm.kind === "Delivery"
-                ? { _tag: "Delivery", leadTimeDays: makeLeadTimeDays(vm.leadDays ?? 0) }
+                ? AcquisitionMethod.cases.Delivery.make({ leadTimeDays: makeLeadTimeDays(vm.leadDays ?? 0) })
                 : vm.kind === "WalkUp"
-                  ? { _tag: "WalkUp" }
-                  : { _tag: "SelfSourced" }
+                  ? AcquisitionMethod.cases.WalkUp.make({})
+                  : AcquisitionMethod.cases.SelfSourced.make({})
           }
         })
       }

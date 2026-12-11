@@ -1,7 +1,8 @@
 import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react"
 import * as AsyncResult from "effect/unstable/reactivity/AsyncResult"
 import type { CookItem, Recipe, WeekPlan } from "@mealops/domain/entities"
-import { cooksOf, makesOf, prepsOf } from "@mealops/domain/entities"
+import { AcquisitionMethod, CookState, MakeState, OrderState, TaskState, cooksOf, makesOf, prepsOf } from "@mealops/domain/entities"
+import { amountOf } from "@mealops/domain/rules"
 import {
   Dashboard,
   ErrorState,
@@ -35,9 +36,6 @@ const shortDay = (iso: string) => {
 
 const slotAbbrev: Record<string, string> = { breakfast: "B", lunch: "L", dinner: "D", dessert: "Ds", snack: "S" }
 const SLOT_ORDER: Record<string, number> = { breakfast: 0, lunch: 1, dinner: 2, dessert: 3, snack: 4 }
-
-const amountOf = (q: { _tag: string; grams?: number; millilitres?: number; count?: number }): number =>
-  (q.grams ?? q.millilitres ?? q.count ?? 0)
 
 const addDaysISO = (iso: string, days: number): string => {
   const d = new Date(`${iso}T00:00:00Z`)
@@ -102,7 +100,7 @@ export function DashboardContainer() {
       proteinG: recipe?.macrosPerServing?.protein,
       minutes: recipe?.totalMinutes,
       summary: recipe?.summary,
-      cooked: m.state._tag === "Cooked",
+      cooked: CookState.isAnyOf(["Cooked"])(m.state),
       recipe: recipe
         ? {
             ingredients: recipe.ingredients.map((i) => ({
@@ -134,7 +132,7 @@ export function DashboardContainer() {
           id: m.id,
           title: recipe?.name ?? (m.recipeId),
           batches: m.batches,
-          done: m.state._tag === "Done",
+          done: MakeState.isAnyOf(["Done"])(m.state),
           recipe: recipe
             ? {
                 ingredients: recipe.ingredients.map((i) => ({
@@ -153,7 +151,7 @@ export function DashboardContainer() {
         id: t.id,
         title: t.title,
         details: t.details,
-        done: t.state._tag === "Done"
+        done: TaskState.isAnyOf(["Done"])(t.state)
       }))
   }))
 
@@ -165,7 +163,7 @@ export function DashboardContainer() {
         d,
         {
           planned: true,
-          cooked: meals.length > 0 && meals.every((m) => m.state._tag === "Cooked"),
+          cooked: meals.length > 0 && meals.every((m) => CookState.isAnyOf(["Cooked"])(m.state)),
           marker:
             planTasks.some((t) => (t.date) === d) ||
             (plan?.orders ?? []).some((o) => (o.orderBy) === d || (orderEta(o)) === d)
@@ -204,7 +202,7 @@ export function DashboardContainer() {
           ? `${order.vendor} arrives`
           : `${order.vendor} order due`
         : firstTask?.title,
-      allCooked: meals.length > 0 && meals.every((m) => m.state._tag === "Cooked")
+      allCooked: meals.length > 0 && meals.every((m) => CookState.isAnyOf(["Cooked"])(m.state))
     }
   })
   const lastDate = planDates.at(-1) ?? date
@@ -218,16 +216,16 @@ export function DashboardContainer() {
   ]
 
   const orders: ReadonlyArray<DashOrderVM> = (plan?.orders ?? [])
-    .filter((o) => o.state._tag !== "Arrived")
+    .filter((o) => !OrderState.isAnyOf(["Arrived"])(o.state))
     .sort((a, b) => ((a.orderBy) < (b.orderBy) ? -1 : 1))
     .map((o) => ({
       id: o.id,
       when: (o.orderBy) <= date ? "Today" : shortDay(o.orderBy),
       vendor: o.vendor,
       status:
-        o.state._tag === "Proposed"
+        OrderState.isAnyOf(["Proposed"])(o.state)
           ? "order by"
-          : o.state._tag === "Placed" && o.state.eta !== undefined
+          : OrderState.isAnyOf(["Placed"])(o.state) && o.state.eta !== undefined
             ? `arrives ${shortDay(o.state.eta)}`
             : "placed",
       detail: `${o.items.length} ${o.items.length === 1 ? "item" : "items"}`,
@@ -235,7 +233,7 @@ export function DashboardContainer() {
         name: ingredientName(i.ingredientId),
         quantity: quantityLabel(i.quantity)
       })),
-      urgent: o.state._tag === "Proposed" && (o.orderBy) <= date
+      urgent: OrderState.isAnyOf(["Proposed"])(o.state) && (o.orderBy) <= date
     }))
 
   const weekRecipeIds = [...new Set(planMeals.map((m) => m.recipeId))]
@@ -244,7 +242,7 @@ export function DashboardContainer() {
     .filter((r): r is Recipe => r !== undefined)
     .map((r) => {
       const firstUncooked = planMeals.find(
-        (m) => (m.recipeId) === (r.id) && m.state._tag === "Planned"
+        (m) => (m.recipeId) === (r.id) && CookState.isAnyOf(["Planned"])(m.state)
       )
       return {
         name: r.name,
@@ -291,12 +289,11 @@ export function DashboardContainer() {
         weekBars,
         vendors: vendors.map((v) => ({
           name: v.name,
-          lead:
-            v.method._tag === "Delivery"
-              ? `${v.method.leadTimeDays} day${(v.method.leadTimeDays) > 1 ? "s" : ""}`
-              : v.method._tag === "WalkUp"
-                ? "walk-up"
-                : "self-sourced"
+          lead: AcquisitionMethod.match(v.method, {
+            Delivery: (delivery) => `${delivery.leadTimeDays} day${delivery.leadTimeDays > 1 ? "s" : ""}`,
+            WalkUp: () => "walk-up",
+            SelfSourced: () => "self-sourced"
+          })
         })),
         guidance: guidance?.guidance || undefined
       }}

@@ -1,5 +1,6 @@
 import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react"
-import type { Quantity, StockHolding } from "@mealops/domain/entities"
+import { Quantity, type StockHolding } from "@mealops/domain/entities"
+import { amountOf, isSameUnit } from "@mealops/domain/rules"
 import {
   makeCount,
   makeGrams,
@@ -16,17 +17,17 @@ import { Query } from "./Query.tsx"
 
 const basisToQuantity = (amount: number, unit: "g" | "ml" | "pieces"): Quantity =>
   unit === "g"
-    ? { _tag: "Mass", grams: makeGrams(amount) }
+    ? Quantity.cases.Mass.make({ grams: makeGrams(amount) })
     : unit === "ml"
-      ? { _tag: "Volume", millilitres: makeMillilitres(amount) }
-      : { _tag: "Pieces", count: makeCount(Math.round(amount)) }
+      ? Quantity.cases.Volume.make({ millilitres: makeMillilitres(amount) })
+      : Quantity.cases.Pieces.make({ count: makeCount(Math.round(amount)) })
 
 const basisFromQuantity = (q: Quantity): { basisAmount: number; basisUnit: "g" | "ml" | "pieces" } =>
-  q._tag === "Mass"
-    ? { basisAmount: q.grams, basisUnit: "g" }
-    : q._tag === "Volume"
-      ? { basisAmount: q.millilitres, basisUnit: "ml" }
-      : { basisAmount: q.count, basisUnit: "pieces" }
+  Quantity.match(q, {
+    Mass: (mass) => ({ basisAmount: mass.grams, basisUnit: "g" as const }),
+    Volume: (volume) => ({ basisAmount: volume.millilitres, basisUnit: "ml" as const }),
+    Pieces: (pieces) => ({ basisAmount: pieces.count, basisUnit: "pieces" as const })
+  })
 
 export function PantryContainer() {
   const stockResult = useAtomValue(pantryAtom)
@@ -48,18 +49,16 @@ function PantryView({ stock }: { stock: ReadonlyArray<StockHolding> }) {
 
   const items: ReadonlyArray<PantryItem> = stock.map((s) => {
       const par = parOf.get(s.ingredientId)
-      const amount = (q: typeof s.quantity) =>
-        q._tag === "Mass" ? q.grams : q._tag === "Volume" ? q.millilitres : q.count
       return {
         id: s.id,
         ingredientId: s.ingredientId,
         name: nameOf.get(s.ingredientId) ?? (s.ingredientId),
         quantity: quantityLabel(s.quantity),
-        quantityValue: amount(s.quantity),
+        quantityValue: amountOf(s.quantity),
         location: s.location,
         category: categoryOf.get(s.ingredientId),
         parFraction:
-          par && par._tag === s.quantity._tag ? amount(s.quantity) / amount(par) : undefined,
+          par && isSameUnit(par, s.quantity) ? amountOf(s.quantity) / amountOf(par) : undefined,
         note: s.note
       }
     })
@@ -129,11 +128,7 @@ function PantryView({ stock }: { stock: ReadonlyArray<StockHolding> }) {
         available: quantityLabel(f.available),
         projected: quantityLabel(f.projected),
         needed:
-          (f.available._tag === "Mass"
-            ? f.available.grams
-            : f.available._tag === "Volume"
-              ? f.available.millilitres
-              : f.available.count) === 0
+          amountOf(f.available) === 0
             ? quantityLabel(f.needed)
             : undefined
       }))}

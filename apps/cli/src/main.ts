@@ -16,14 +16,19 @@ import {
 } from "@mealops/domain/sequence"
 import { cooksOf, makesOf, prepsOf } from "@mealops/domain/entities"
 import {
+  AcquisitionMethod,
+  CookState,
   Household,
   Ingredient,
+  MakeItem,
+  MakeState,
   PrepItem,
+  Quantity,
   Recipe,
   StockHolding,
+  TaskState,
   Vendor,
-  WeekPlan,
-  type Quantity
+  WeekPlan
 } from "@mealops/domain/entities"
 import {
   DateISO,
@@ -74,7 +79,7 @@ const withRpc = <A, E>(f: (client: MealOpsClient) => Effect.Effect<A, E>) =>
     }).pipe(Effect.scoped, Effect.provide(protocol))
   })
 
-const show = (value: unknown) => Console.log(JSON.stringify(value, null, 2))
+const show = <A>(value: A) => Console.log(JSON.stringify(value, null, 2))
 
 const dateArg = (name: string) => Argument.string(name).pipe(Argument.withSchema(DateISO))
 const planArg = () => Argument.string("planId").pipe(Argument.withSchema(PlanId))
@@ -176,9 +181,9 @@ type QuantityFlagValues = {
 
 const quantityFromFlags = (v: QuantityFlagValues): Effect.Effect<Quantity, PayloadError> => {
   const given: Array<Quantity> = [
-    Option.map(v.grams, (n): Quantity => ({ _tag: "Mass", grams: makeGrams(n) })),
-    Option.map(v.ml, (n): Quantity => ({ _tag: "Volume", millilitres: makeMillilitres(n) })),
-    Option.map(v.pieces, (n): Quantity => ({ _tag: "Pieces", count: makeCount(n) })),
+    Option.map(v.grams, (n): Quantity => Quantity.cases.Mass.make({ grams: makeGrams(n) })),
+    Option.map(v.ml, (n): Quantity => Quantity.cases.Volume.make({ millilitres: makeMillilitres(n) })),
+    Option.map(v.pieces, (n): Quantity => Quantity.cases.Pieces.make({ count: makeCount(n) })),
     Option.map(v.tsp, (n) => volumeOf(n, "tsp")),
     Option.map(v.tbsp, (n) => volumeOf(n, "tbsp")),
     Option.map(v.cup, (n) => volumeOf(n, "cup"))
@@ -511,7 +516,7 @@ const vendorSetFold = Command.make(
       Effect.gen(function* () {
         const vendor = (yield* c.vendorsAll()).find((v) => v.id === id)
         if (vendor === undefined) return yield* new PayloadError({ reason: `no vendor ${id}` })
-        if (vendor.method._tag !== "Delivery") {
+        if (!AcquisitionMethod.isAnyOf(["Delivery"])(vendor.method)) {
           return yield* new PayloadError({ reason: `${id} is not a delivery vendor` })
         }
         return yield* c.vendorSave({
@@ -613,9 +618,9 @@ const pantry = Command.make("pantry").pipe(
       },
       ({ id, grams, ml, pieces }) => {
         const given = [
-          Option.map(grams, (n): Quantity => ({ _tag: "Mass", grams: makeGrams(n) })),
-          Option.map(ml, (n): Quantity => ({ _tag: "Volume", millilitres: makeMillilitres(n) })),
-          Option.map(pieces, (n): Quantity => ({ _tag: "Pieces", count: makeCount(n) }))
+          Option.map(grams, (n): Quantity => Quantity.cases.Mass.make({ grams: makeGrams(n) })),
+          Option.map(ml, (n): Quantity => Quantity.cases.Volume.make({ millilitres: makeMillilitres(n) })),
+          Option.map(pieces, (n): Quantity => Quantity.cases.Pieces.make({ count: makeCount(n) }))
         ].flatMap((o) => (Option.isSome(o) ? [o.value] : []))
         return Effect.gen(function* () {
           const [quantity, ...extra] = given
@@ -650,8 +655,8 @@ const dayClear = Command.make(
     withRpc((c) =>
       Effect.gen(function* () {
         const plan = yield* c.planFor({ date })
-        const meals = cooksOf(plan.items).filter((m) => m.date === date && m.state._tag === "Planned")
-        const tasks = prepsOf(plan.items).filter((t) => t.date === date && t.state._tag === "Open")
+        const meals = cooksOf(plan.items).filter((m) => m.date === date && CookState.isAnyOf(["Planned"])(m.state))
+        const tasks = prepsOf(plan.items).filter((t) => t.date === date && TaskState.isAnyOf(["Open"])(t.state))
         yield* Effect.forEach(
           meals,
           (m) => c.planRemoveMeal({ planId: plan.id, mealId: m.id }),
@@ -825,16 +830,15 @@ const plan = Command.make("plan").pipe(
         withRpc((c) =>
           c.planAddItem({
             planId: id,
-            item: {
-              _tag: "Make",
+            item: MakeItem.make({
               id: makeTaskId(
                 Option.getOrElse(makeId, () => `mk-${recipe.replace(/^r-/, "")}-${date}`)
               ),
               date,
               recipeId: recipe,
               batches: makePortionCount(batches),
-              state: { _tag: "Open" }
-            }
+              state: MakeState.cases.Open.make({})
+            })
           })
         ).pipe(Effect.flatMap(show))
     ).pipe(

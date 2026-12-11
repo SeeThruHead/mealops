@@ -74,19 +74,6 @@
         "sth/unknown-at-edge": "off",
         "sth/no-tag-literal": "off"
       }
-    },
-    {
-      "files": [
-        "apps/cli/**",
-        "apps/server/**",
-        "apps/web/**",
-        "packages/ui/**"
-      ],
-      "rules": {
-        "sth/no-tag-compare": "off",
-        "sth/no-tag-literal": "off",
-        "sth/unknown-at-edge": "off"
-      }
     }
   ]
 }

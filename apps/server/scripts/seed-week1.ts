@@ -2,7 +2,7 @@ import { Effect, Layer } from "effect"
 import { FetchHttpClient } from "effect/unstable/http"
 import { RpcClient, RpcSerialization } from "effect/unstable/rpc"
 import { MealOpsRpcs } from "@mealops/services/rpc"
-import type { Quantity, Recipe, StockHolding } from "@mealops/domain/entities"
+import { AcquisitionMethod, CookItem, CookState, IngredientStock, PrepItem, Quantity, TaskState, type Recipe, type StockHolding } from "@mealops/domain/entities"
 import {
   makeCount,
   makeDateISO,
@@ -27,9 +27,9 @@ import {
 
 const URL = process.env.MEALOPS_URL ?? "http://localhost:8484"
 
-const g = (n: number): Quantity => ({ _tag: "Mass", grams: makeGrams(n) })
-const ml = (n: number): Quantity => ({ _tag: "Volume", millilitres: makeMillilitres(n) })
-const pcs = (n: number): Quantity => ({ _tag: "Pieces", count: makeCount(n) })
+const g = (n: number): Quantity => Quantity.cases.Mass.make({ grams: makeGrams(n) })
+const ml = (n: number): Quantity => Quantity.cases.Volume.make({ millilitres: makeMillilitres(n) })
+const pcs = (n: number): Quantity => Quantity.cases.Pieces.make({ count: makeCount(n) })
 
 const ing = (
   id: string,
@@ -76,17 +76,17 @@ const INGREDIENTS = [
 ] as const
 
 const BOOTSTRAP_STOCK: ReadonlyArray<StockHolding> = [
-  { _tag: "IngredientStock", id: makeStockItemId("s-breasts"), ingredientId: makeIngredientId("i-chicken-breast"), location: "freezer", quantity: g(1800), note: "6 breasts — eat these down" },
-  { _tag: "IngredientStock", id: makeStockItemId("s-patties"), ingredientId: makeIngredientId("i-ground-beef"), location: "freezer", quantity: g(1360), note: "8 patties — break up as ground beef" },
-  { _tag: "IngredientStock", id: makeStockItemId("s-mixveg"), ingredientId: makeIngredientId("i-mixed-veg"), location: "freezer", quantity: pcs(2) },
-  { _tag: "IngredientStock", id: makeStockItemId("s-rice"), ingredientId: makeIngredientId("i-jasmine-rice"), location: "pantry", quantity: g(2500) },
-  { _tag: "IngredientStock", id: makeStockItemId("s-soy"), ingredientId: makeIngredientId("i-soy"), location: "pantry", quantity: ml(350) },
-  { _tag: "IngredientStock", id: makeStockItemId("s-darksoy"), ingredientId: makeIngredientId("i-dark-soy"), location: "pantry", quantity: ml(200) },
-  { _tag: "IngredientStock", id: makeStockItemId("s-oyster"), ingredientId: makeIngredientId("i-oyster"), location: "pantry", quantity: ml(250) },
-  { _tag: "IngredientStock", id: makeStockItemId("s-fishsauce"), ingredientId: makeIngredientId("i-fish-sauce"), location: "pantry", quantity: ml(250) },
-  { _tag: "IngredientStock", id: makeStockItemId("s-gochujang"), ingredientId: makeIngredientId("i-gochujang"), location: "fridge", quantity: g(200) },
-  { _tag: "IngredientStock", id: makeStockItemId("s-oats"), ingredientId: makeIngredientId("i-oats"), location: "pantry", quantity: g(400) },
-  { _tag: "IngredientStock", id: makeStockItemId("s-protein"), ingredientId: makeIngredientId("i-protein-powder"), location: "pantry", quantity: g(500) }
+  IngredientStock.make({ id: makeStockItemId("s-breasts"), ingredientId: makeIngredientId("i-chicken-breast"), location: "freezer", quantity: g(1800), note: "6 breasts — eat these down" }),
+  IngredientStock.make({ id: makeStockItemId("s-patties"), ingredientId: makeIngredientId("i-ground-beef"), location: "freezer", quantity: g(1360), note: "8 patties — break up as ground beef" }),
+  IngredientStock.make({ id: makeStockItemId("s-mixveg"), ingredientId: makeIngredientId("i-mixed-veg"), location: "freezer", quantity: pcs(2) }),
+  IngredientStock.make({ id: makeStockItemId("s-rice"), ingredientId: makeIngredientId("i-jasmine-rice"), location: "pantry", quantity: g(2500) }),
+  IngredientStock.make({ id: makeStockItemId("s-soy"), ingredientId: makeIngredientId("i-soy"), location: "pantry", quantity: ml(350) }),
+  IngredientStock.make({ id: makeStockItemId("s-darksoy"), ingredientId: makeIngredientId("i-dark-soy"), location: "pantry", quantity: ml(200) }),
+  IngredientStock.make({ id: makeStockItemId("s-oyster"), ingredientId: makeIngredientId("i-oyster"), location: "pantry", quantity: ml(250) }),
+  IngredientStock.make({ id: makeStockItemId("s-fishsauce"), ingredientId: makeIngredientId("i-fish-sauce"), location: "pantry", quantity: ml(250) }),
+  IngredientStock.make({ id: makeStockItemId("s-gochujang"), ingredientId: makeIngredientId("i-gochujang"), location: "fridge", quantity: g(200) }),
+  IngredientStock.make({ id: makeStockItemId("s-oats"), ingredientId: makeIngredientId("i-oats"), location: "pantry", quantity: g(400) }),
+  IngredientStock.make({ id: makeStockItemId("s-protein"), ingredientId: makeIngredientId("i-protein-powder"), location: "pantry", quantity: g(500) })
 ]
 
 const recipe = (
@@ -218,16 +218,16 @@ const day = (offset: number) => {
 }
 
 let mealSeq = 0
-const meal = (offset: number, slot: "breakfast" | "lunch" | "dinner" | "dessert", recipeId: string, cookKind: "cook" | "reheat" | "no-cook" | "prep", portions = 1) => ({
-  _tag: "Cook" as const,
-  id: makeMealId(`m-w1-${++mealSeq}`),
-  date: day(offset),
-  slot,
-  recipeId: makeRecipeId(recipeId),
-  cookKind,
-  portions: makePortionCount(portions),
-  state: { _tag: "Planned" as const }
-})
+const meal = (offset: number, slot: "breakfast" | "lunch" | "dinner" | "dessert", recipeId: string, cookKind: "cook" | "reheat" | "no-cook" | "prep", portions = 1) =>
+  CookItem.make({
+    id: makeMealId(`m-w1-${++mealSeq}`),
+    date: day(offset),
+    slot,
+    recipeId: makeRecipeId(recipeId),
+    cookKind,
+    portions: makePortionCount(portions),
+    state: CookState.cases.Planned.make({})
+  })
 
 const MEALS = [
 
@@ -253,14 +253,14 @@ const MEALS = [
   meal(6, "dinner", "r-braise-tacos", "reheat")
 ]
 
-const task = (id: string, offset: number, title: string, details?: string) => ({
-  _tag: "Prep" as const,
-  id: makeTaskId(id),
-  date: day(offset),
-  title,
-  ...(details ? { details } : {}),
-  state: { _tag: "Open" as const }
-})
+const task = (id: string, offset: number, title: string, details?: string) =>
+  PrepItem.make({
+    id: makeTaskId(id),
+    date: day(offset),
+    title,
+    ...(details ? { details } : {}),
+    state: TaskState.cases.Open.make({})
+  })
 
 const TASKS = [
   task("t-butcher", 0, "Butcher the whole chicken", "Bird from the butcher walk. Carcass to a bag for tomorrow's stock."),
@@ -298,9 +298,9 @@ const program = Effect.gen(function* () {
   })
 
   const VENDORS = [
-    { id: makeVendorId("voila"), name: "Voilà", method: { _tag: "Delivery", leadTimeDays: makeLeadTimeDays(2) } as const },
-    { id: makeVendorId("butcher"), name: "Butcher", method: { _tag: "WalkUp" } as const },
-    { id: makeVendorId("fishmonger"), name: "Fishmonger", method: { _tag: "WalkUp" } as const }
+    { id: makeVendorId("voila"), name: "Voilà", method: AcquisitionMethod.cases.Delivery.make({ leadTimeDays: makeLeadTimeDays(2) }) },
+    { id: makeVendorId("butcher"), name: "Butcher", method: AcquisitionMethod.cases.WalkUp.make({}) },
+    { id: makeVendorId("fishmonger"), name: "Fishmonger", method: AcquisitionMethod.cases.WalkUp.make({}) }
   ]
   yield* Effect.forEach(VENDORS, (vendor) => client.vendorSave({ vendor }), { discard: true })
 

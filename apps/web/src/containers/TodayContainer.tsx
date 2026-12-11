@@ -1,5 +1,5 @@
 import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react"
-import { cooksOf, prepsOf } from "@mealops/domain/entities"
+import { CookState, OrderState, TaskState, cooksOf, prepsOf } from "@mealops/domain/entities"
 import * as AsyncResult from "effect/unstable/reactivity/AsyncResult"
 import type { DateISO } from "@mealops/domain/primitives"
 import { ErrorState, LoadingState, TodayView, type KitchenTask } from "@mealops/ui"
@@ -49,7 +49,7 @@ export function TodayContainer({
         kcalPerPortion: recipe?.macrosPerServing?.kcal,
         proteinGPerPortion: recipe?.macrosPerServing?.protein,
         portions: m.portions,
-        cooked: m.state._tag === "Cooked"
+        cooked: CookState.isAnyOf(["Cooked"])(m.state)
       }
     })
 
@@ -60,7 +60,7 @@ export function TodayContainer({
       title: t.title,
       kind: "prep",
       details: t.details,
-      done: t.state._tag === "Done"
+      done: TaskState.isAnyOf(["Done"])(t.state)
     }))
 
   const orderCards = plan
@@ -71,7 +71,7 @@ export function TodayContainer({
         status: orderStatusKey(o),
         orderByDate: o.orderBy,
         etaDate: orderEta(o),
-        dueToday: o.state._tag === "Proposed",
+        dueToday: OrderState.isAnyOf(["Proposed"])(o.state),
         items: o.items.map((i, idx) => ({
           id: `${o.id}-${idx}`,
           name: ingredients.find((n) => n.id === i.ingredientId)?.name ?? (i.ingredientId),

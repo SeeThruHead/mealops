@@ -560,21 +560,7 @@ function MealCardRow({ meal, defaultOpen, wide = false, onCook, onRemove }: {
   )
 }
 
-type DayTimelineItem =
-  | { readonly _tag: "meal"; readonly meal: DashMealVM }
-  | { readonly _tag: "make"; readonly make: DashMakeVM }
-  | { readonly _tag: "task"; readonly task: DashTaskVM }
-
 const isAction = (meal: DashMealVM): boolean => meal.kind !== "no-cook"
-
-const dayTimeline = (day: DashDayVM): ReadonlyArray<DayTimelineItem> => {
-  const actions = day.meals.filter(isAction)
-  return [
-    ...actions.map((meal): DayTimelineItem => ({ _tag: "meal", meal })),
-    ...day.makes.map((make): DayTimelineItem => ({ _tag: "make", make })),
-    ...day.tasks.map((task): DayTimelineItem => ({ _tag: "task", task }))
-  ]
-}
 
 function MakeRow({ make, onMake }: { make: DashMakeVM; onMake?: () => void }) {
   const [open, setOpen] = useState(false)
@@ -736,30 +722,30 @@ function ActionPane({ day, cooking, nextPlanned, onJumpToPlanned, onToggleCookin
         </Stack>
       )}
       <Stack gap="sm">
-        {dayTimeline(day).map((item) =>
-          item._tag === "meal" ? (
-            <MealCardRow
-              key={`${item.meal.id}-${cooking}`}
-              meal={item.meal}
-              defaultOpen={cooking}
-              wide={cooking}
-              onCook={onCookMeal && !item.meal.cooked ? () => onCookMeal(item.meal.id) : undefined}
-              onRemove={onRemoveMeal && !item.meal.cooked ? () => onRemoveMeal(item.meal.id) : undefined}
-            />
-          ) : item._tag === "make" ? (
-            <MakeRow
-              key={item.make.id}
-              make={item.make}
-              onMake={onMakeItem && !item.make.done ? () => onMakeItem(item.make.id) : undefined}
-            />
-          ) : (
-            <TaskRow
-              key={item.task.id}
-              task={item.task}
-              onToggle={onToggleTask && !item.task.done ? () => onToggleTask(item.task.id) : undefined}
-            />
-          )
-        )}
+        {day.meals.filter(isAction).map((meal) => (
+          <MealCardRow
+            key={`${meal.id}-${cooking}`}
+            meal={meal}
+            defaultOpen={cooking}
+            wide={cooking}
+            onCook={onCookMeal && !meal.cooked ? () => onCookMeal(meal.id) : undefined}
+            onRemove={onRemoveMeal && !meal.cooked ? () => onRemoveMeal(meal.id) : undefined}
+          />
+        ))}
+        {day.makes.map((make) => (
+          <MakeRow
+            key={make.id}
+            make={make}
+            onMake={onMakeItem && !make.done ? () => onMakeItem(make.id) : undefined}
+          />
+        ))}
+        {day.tasks.map((task) => (
+          <TaskRow
+            key={task.id}
+            task={task}
+            onToggle={onToggleTask && !task.done ? () => onToggleTask(task.id) : undefined}
+          />
+        ))}
       </Stack>
       {day.meals.some((m) => !isAction(m)) && (
         <div>

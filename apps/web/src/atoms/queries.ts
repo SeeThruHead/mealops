@@ -47,7 +47,7 @@ export const meAtom = appRuntime.atom(
 export const valueOrNull = <A, E>(r: AsyncResult.AsyncResult<A, E>): A | null =>
   AsyncResult.isSuccess(r) ? r.value : null
 
-export const planOrNull = (r: AsyncResult.AsyncResult<WeekPlan | null, unknown>): WeekPlan | null =>
+export const planOrNull = <E>(r: AsyncResult.AsyncResult<WeekPlan | null, E>): WeekPlan | null =>
   AsyncResult.isSuccess(r) ? r.value : null
 
 export const valueOr = <A, E>(r: AsyncResult.AsyncResult<A, E>, fallback: A): A =>
