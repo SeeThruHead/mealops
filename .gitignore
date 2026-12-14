@@ -9,5 +9,7 @@ storybook-static/
 test-results/
 playwright-report/
 
-# vendored reference checkout (cloned, not committed)
+# vendored reference checkouts (cloned, not committed)
 docs/effect-smol/
+docs/mealie/
+docs/tandoor/
