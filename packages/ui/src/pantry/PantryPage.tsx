@@ -41,11 +41,13 @@ export function PantryBrowser({ items, onConfigure }: {
 
   const count = (loc: StockLocation) => items.filter((i) => i.location === loc).length
 
-  const groups = new Map<string, Array<PantryItem>>()
-  for (const item of filtered) {
-    const key = item.category ?? "other"
-    groups.set(key, [...(groups.get(key) ?? []), item])
-  }
+  const groups = filtered.reduce(
+    (byCategory, item) => {
+      const key = item.category ?? "other"
+      return new Map(byCategory).set(key, [...(byCategory.get(key) ?? []), item])
+    },
+    new Map<string, ReadonlyArray<PantryItem>>()
+  )
 
   return (
     <Stack gap="sm">

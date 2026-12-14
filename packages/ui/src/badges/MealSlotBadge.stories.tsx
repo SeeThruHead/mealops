@@ -30,8 +30,8 @@ export const AllSlots: Story = {
     </Group>
   ),
   play: async ({ canvas }) => {
-    for (const label of ["Breakfast", "Lunch", "Dinner", "Dessert", "Snack"]) {
-      await expect(canvas.getByText(label)).toBeInTheDocument()
-    }
+    ;["Breakfast", "Lunch", "Dinner", "Dessert", "Snack"].forEach((label) =>
+      expect(canvas.getByText(label)).toBeInTheDocument()
+    )
   }
 }

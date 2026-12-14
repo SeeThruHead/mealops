@@ -16,8 +16,7 @@ const deepen = (color: string, t = 0.45): string =>
 const stop = (color: string) => `light-dark(${color}, ${deepen(color)})`
 
 export const heroGradient = (name: string): string => {
-  let hash = 0
-  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) | 0
+  const hash = Array.from({ length: name.length }, (_, i) => name.charCodeAt(i)).reduce((acc, code) => (acc * 31 + code) | 0, 0)
   const [a, b, c] = PALETTES[Math.abs(hash) % PALETTES.length] ?? ["#E9D6C7", "#B3A089", "#544D47"]
   const angle = 100 + (Math.abs(hash >> 4) % 60)
   return `linear-gradient(${angle}deg, ${stop(a)} 0%, ${stop(b)} 55%, ${stop(c)} 100%)`

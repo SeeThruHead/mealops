@@ -302,11 +302,11 @@ const program = Effect.gen(function* () {
     { id: makeVendorId("butcher"), name: "Butcher", method: { _tag: "WalkUp" } as const },
     { id: makeVendorId("fishmonger"), name: "Fishmonger", method: { _tag: "WalkUp" } as const }
   ]
-  for (const v of VENDORS) yield* client.vendorSave({ vendor: v })
+  yield* Effect.forEach(VENDORS, (vendor) => client.vendorSave({ vendor }), { discard: true })
 
-  for (const i of INGREDIENTS) yield* client.ingredientSave({ ingredient: i })
-  for (const s of BOOTSTRAP_STOCK) yield* client.pantryArrived({ item: s })
-  for (const r of RECIPES) yield* client.recipeSave({ recipe: r })
+  yield* Effect.forEach(INGREDIENTS, (ingredient) => client.ingredientSave({ ingredient }), { discard: true })
+  yield* Effect.forEach(BOOTSTRAP_STOCK, (item) => client.pantryArrived({ item }), { discard: true })
+  yield* Effect.forEach(RECIPES, (recipe) => client.recipeSave({ recipe }), { discard: true })
 
   const draft = yield* client.planDraft({
     plan: {
@@ -335,9 +335,7 @@ const program = Effect.gen(function* () {
   })
 
   console.log(`plan ${active.id} ACTIVE — ${active.items.length} items`)
-  for (const o of withOrders.orders) {
-    console.log(`  order [${o.vendor}] by ${o.orderBy}: ${o.items.length} items`)
-  }
+  withOrders.orders.forEach((o) => console.log(`  order [${o.vendor}] by ${o.orderBy}: ${o.items.length} items`))
 })
 
 await Effect.runPromise(program.pipe(Effect.provide(protocol), Effect.scoped, Effect.orDie))

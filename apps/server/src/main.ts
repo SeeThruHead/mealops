@@ -61,6 +61,16 @@ const staticFile = async (pathname: string): Promise<Response | null> => {
   return null
 }
 
+const forwardOtlp = async (request: Request): Promise<Response> => {
+  const target = process.env.MEALOPS_OTLP
+  if (!target) return new Response(null, { status: 404 })
+  return fetch(target, {
+    method: "POST",
+    headers: { "content-type": request.headers.get("content-type") ?? "application/json" },
+    body: await request.arrayBuffer()
+  }).then((r) => new Response(null, { status: r.status }))
+}
+
 Bun.serve({
   port: PORT,
   fetch: async (request) => {
@@ -74,16 +84,7 @@ Bun.serve({
       return handler(normalized)
     }
     if (url.pathname === "/api/health") return Response.json({ ok: true })
-    if (url.pathname === "/otlp" && request.method === "POST") {
-
-      const target = process.env.MEALOPS_OTLP
-      if (!target) return new Response(null, { status: 404 })
-      return fetch(target, {
-        method: "POST",
-        headers: { "content-type": request.headers.get("content-type") ?? "application/json" },
-        body: await request.arrayBuffer()
-      }).then((r) => new Response(null, { status: r.status }))
-    }
+    if (url.pathname === "/otlp" && request.method === "POST") return forwardOtlp(request)
     if (url.pathname === "/api/me") {
 
       const name =

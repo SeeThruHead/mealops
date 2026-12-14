@@ -61,15 +61,37 @@ const decodeNameRow = Schema.decodeUnknownSync(NameRow)
 const DocRow = Schema.Struct({ doc: Schema.String })
 const decodeDocRow = Schema.decodeUnknownSync(DocRow)
 
-const rewritePlanDocs = (fix: (doc: LegacyPlanDoc) => void) => (sql: SqlClient.SqlClient) =>
+const rewritePlanDocs = (fix: (doc: LegacyPlanDoc) => LegacyPlanDoc) => (sql: SqlClient.SqlClient) =>
   Effect.gen(function* () {
     const rows = (yield* sql`SELECT id, doc FROM plans`).map((r) => decodeIdDocRow(r))
-    for (const row of rows) {
-      const doc: LegacyPlanDoc = JSON.parse(row.doc)
-      fix(doc)
-      yield* sql`UPDATE plans SET doc = ${JSON.stringify(doc)} WHERE id = ${row.id}`
-    }
+    yield* Effect.forEach(
+      rows,
+      (row) => sql`UPDATE plans SET doc = ${JSON.stringify(fix(JSON.parse(row.doc)))} WHERE id = ${row.id}`,
+      { discard: true }
+    )
   })
+
+const withoutKeys = (entry: LegacyEntry, keys: ReadonlyArray<string>): LegacyEntry =>
+  Object.fromEntries(Object.entries(entry).filter(([key]) => !keys.includes(key)))
+
+const legacyMealState = (meal: LegacyEntry): unknown =>
+  meal["cooked"] ? { _tag: "Cooked", on: meal["date"] } : { _tag: "Planned" }
+
+const legacyTaskState = (task: LegacyEntry): unknown => (task["done"] ? { _tag: "Done" } : { _tag: "Open" })
+
+const legacyOrderState = (order: LegacyEntry): unknown => {
+  if (order["status"] === "arrived") return { _tag: "Arrived", on: order["eta"] ?? order["orderBy"] }
+  if (order["status"] === "placed") return { _tag: "Placed", ...(order["eta"] !== undefined ? { eta: order["eta"] } : {}) }
+  return { _tag: "Proposed" }
+}
+
+const withEventState = (
+  legacyState: (entry: LegacyEntry) => unknown,
+  legacyKeys: ReadonlyArray<string>
+) => (entry: LegacyEntry): LegacyEntry => ({
+  ...withoutKeys(entry, legacyKeys),
+  state: entry["state"] === undefined ? legacyState(entry) : entry["state"]
+})
 
 const MIGRATIONS: ReadonlyArray<
   readonly [name: string, up: string | ((sql: SqlClient.SqlClient) => Effect.Effect<void, unknown>)]
@@ -133,30 +155,12 @@ const MIGRATIONS: ReadonlyArray<
   ],
   [
     "0011_event_states",
-    rewritePlanDocs((doc) => {
-      for (const meal of doc.meals ?? []) {
-        if (meal["state"] === undefined) {
-          meal["state"] = meal["cooked"] ? { _tag: "Cooked", on: meal["date"] } : { _tag: "Planned" }
-        }
-        delete meal["cooked"]
-      }
-      for (const task of doc.tasks ?? []) {
-        if (task["state"] === undefined) task["state"] = task["done"] ? { _tag: "Done" } : { _tag: "Open" }
-        delete task["done"]
-      }
-      for (const order of doc.orders ?? []) {
-        if (order["state"] === undefined) {
-          order["state"] =
-            order["status"] === "arrived"
-              ? { _tag: "Arrived", on: order["eta"] ?? order["orderBy"] }
-              : order["status"] === "placed"
-                ? { _tag: "Placed", ...(order["eta"] !== undefined ? { eta: order["eta"] } : {}) }
-                : { _tag: "Proposed" }
-        }
-        delete order["status"]
-        delete order["eta"]
-      }
-    })
+    rewritePlanDocs((doc) => ({
+      ...doc,
+      ...(doc.meals ? { meals: doc.meals.map(withEventState(legacyMealState, ["cooked"])) } : {}),
+      ...(doc.tasks ? { tasks: doc.tasks.map(withEventState(legacyTaskState, ["done"])) } : {}),
+      ...(doc.orders ? { orders: doc.orders.map(withEventState(legacyOrderState, ["status", "eta"])) } : {})
+    }))
   ],
   [
     "0012_stock_doc_only",
@@ -180,15 +184,17 @@ export const migrate = Effect.gen(function* () {
   const applied = new Set(
     (yield* sql`SELECT name FROM _migrations`).map((r) => decodeNameRow(r).name)
   )
-  for (const [name, up] of MIGRATIONS) {
-    if (applied.has(name)) continue
-    yield* sql.withTransaction(
-      Effect.gen(function* () {
-        yield* typeof up === "string" ? sql.unsafe(up) : up(sql)
-        yield* sql`INSERT INTO _migrations (name) VALUES (${name})`
-      })
-    )
-  }
+  yield* Effect.forEach(
+    MIGRATIONS.filter(([name]) => !applied.has(name)),
+    ([name, up]) =>
+      sql.withTransaction(
+        Effect.gen(function* () {
+          yield* typeof up === "string" ? sql.unsafe(up) : up(sql)
+          yield* sql`INSERT INTO _migrations (name) VALUES (${name})`
+        })
+      ),
+    { discard: true }
+  )
 })
 
 const decodeStock = Schema.decodeUnknownSync(StockHoldingSchema)
@@ -258,10 +264,12 @@ export const sqliteRepos = Layer.effectContext(
         sql.withTransaction(
           Effect.gen(function* () {
             yield* sql`DELETE FROM stock_items`
-            for (const item of items) {
-              yield* sql`INSERT INTO stock_items (id, doc) VALUES (${item.id}, ${JSON.stringify(item)})
-                ON CONFLICT(id) DO UPDATE SET doc = excluded.doc`
-            }
+            yield* Effect.forEach(
+              items,
+              (item) => sql`INSERT INTO stock_items (id, doc) VALUES (${item.id}, ${JSON.stringify(item)})
+                ON CONFLICT(id) DO UPDATE SET doc = excluded.doc`,
+              { discard: true }
+            )
           })
         ).pipe(Effect.orDie)
     }

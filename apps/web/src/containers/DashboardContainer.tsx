@@ -158,17 +158,14 @@ export function DashboardContainer() {
   }))
 
   const [y, mo] = [Number(date.slice(0, 4)), Number(date.slice(5, 7))]
-  const monthFlags: Record<string, { planned?: boolean; marker?: boolean; cooked?: boolean }> = {}
-  for (const d of planDates) {
-    const meals = planMeals.filter((m) => (m.date) === d)
-    monthFlags[d] = {
-      planned: true,
-      cooked: meals.length > 0 && meals.every((m) => m.state._tag === "Cooked"),
-      marker:
-        planTasks.some((t) => (t.date) === d) ||
-        (plan?.orders ?? []).some((o) => (o.orderBy) === d || (orderEta(o)) === d)
-    }
-  }
+  const monthFlags: Record<string, { planned?: boolean; marker?: boolean; cooked?: boolean }> = Object.fromEntries(
+    planDates.map((d) => {
+      const meals = planMeals.filter((m) => (m.date) === d)
+      const hasTask = planTasks.some((t) => (t.date) === d)
+      const hasOrder = (plan?.orders ?? []).some((o) => (o.orderBy) === d || (orderEta(o)) === d)
+      return [d, { planned: true, cooked: meals.length > 0 && meals.every((m) => m.state._tag === "Cooked"), marker: hasTask || hasOrder }]
+    })
+  )
   const month: DashMonthVM = {
     label: new Date(`${date}T00:00:00`).toLocaleDateString("en-US", { month: "long", year: "numeric" }),
     firstWeekday: new Date(y, mo - 1, 1).getDay(),
@@ -178,7 +175,7 @@ export function DashboardContainer() {
   }
 
   const target = (guidance?.calorieTarget) ?? 0
-  const strip: Array<DashStripDayVM> = planDates.map((d) => {
+  const plannedStrip: ReadonlyArray<DashStripDayVM> = planDates.map((d) => {
     const meals = planMeals
       .filter((m) => (m.date) === d)
       .sort((a, b) => (SLOT_ORDER[a.slot] ?? 9) - (SLOT_ORDER[b.slot] ?? 9))
@@ -204,10 +201,12 @@ export function DashboardContainer() {
     }
   })
   const lastDate = planDates.at(-1) ?? date
-  for (let i = 1; strip.length < 12 && i <= 7; i++) {
-    const d = addDaysISO(lastDate, i)
-    strip.push({ date: d, label: shortDay(d), meals: [], taskCount: 0, allCooked: false, unplanned: true })
-  }
+  const unplannedDayCount = Math.min(7, Math.max(0, 12 - plannedStrip.length))
+  const unplannedStrip: ReadonlyArray<DashStripDayVM> = Array.from({ length: unplannedDayCount }, (_, index) => {
+    const d = addDaysISO(lastDate, index + 1)
+    return { date: d, label: shortDay(d), meals: [], taskCount: 0, allCooked: false, unplanned: true }
+  })
+  const strip: ReadonlyArray<DashStripDayVM> = [...plannedStrip, ...unplannedStrip]
 
   const orders: ReadonlyArray<DashOrderVM> = (plan?.orders ?? [])
     .filter((o) => o.state._tag !== "Arrived")
